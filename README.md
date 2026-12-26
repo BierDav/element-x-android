@@ -19,6 +19,7 @@ Compared to the previous-generation [Element Classic](https://github.com/element
 * [Translations](#translations)
 * [Rust SDK](#rust-sdk)
 * [Status](#status)
+* [Install the QuickMe nightly](#install-the-quickme-nightly)
 * [Minimum SDK version](#minimum-sdk-version)
 * [Contributing](#contributing)
 * [Build instructions](#build-instructions)
@@ -68,6 +69,12 @@ We're doing this as a way to share code between platforms and while we've seen p
 ## Status
 
 This project is actively developed and supported. New users are recommended to use Element X instead of the previous-generation app.
+
+## Install the QuickMe nightly
+
+[Add Element X QuickMe Nightly to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22at.quickme.element.nightly%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FBierDav%2Felement-x-android%22%2C%22author%22%3A%22BierDav%22%2C%22name%22%3A%22Element%20X%20QuickMe%20Nightly%22%7D)
+
+This installs the latest signed Android APK from this fork.
 
 ## Minimum SDK version
 
