@@ -12,15 +12,28 @@
 3. Sign in and verify the new Matrix device. The separate package
    `at.quickme.element.nightly` has its own data. Keep the official client until you
    have verified the new session and can read encrypted history.
-4. Allow notifications. This is the F-Droid flavour with UnifiedPush. Install a
-   [distributor](https://unifiedpush.org/users/distributors/) such as ntfy, select it
-   in notification settings and run the notification troubleshooter. Check delivery
-   with the screen locked. Google's Firebase push service for the official package
-   is unavailable. Android can delay background work, so test incoming calls too.
+4. Allow notifications. Once the session is verified, the F-Droid build registers
+   the built-in QuickMe distributor automatically. Existing distributor choices
+   are kept. To switch, select **QuickMe** in notification settings. Run the
+   notification troubleshooter and check delivery and calls with the screen locked.
+   If Android delays notifications, check the app's battery restrictions.
 
 Keep Obtainium checking daily and accept Android's installation prompts. Updates use the
 same signing certificate and retain local data. The APK certificate SHA-256 is
 `936ff0c8410f64bfb8116f6f30f76b1f97817ca3f6ef7c41a6738221a4606369`.
+
+## Notifications and crash reports
+
+A quiet ongoing notification keeps the connection to `matrix-push.quickme.at`
+open. Each account on this installation has a separate random subscription URL.
+Keep this URL private. The homeserver sends event and room IDs and counts to the
+gateway. Element fetches message content from the homeserver. The gateway buffers
+notifications in memory for up to an hour so the app can catch up after a disconnect.
+Turning off notifications for this device or signing out ends the subscription.
+
+The fork automatically sends Android crash reports to `sentry.quickme.at`.
+PostHog and Element analytics are disabled. The app skips the analytics prompt
+and does not record session replays, interaction breadcrumbs or performance traces.
 
 ## Check an over-the-air update
 

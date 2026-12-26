@@ -24,6 +24,11 @@
         android:theme="@style/Theme.ElementX"
         tools:targetApi="33">
 
+        <!-- CrashInitializer installs Sentry alongside the local crash handler. -->
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

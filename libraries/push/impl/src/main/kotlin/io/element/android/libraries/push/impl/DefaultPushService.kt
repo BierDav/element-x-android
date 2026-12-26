@@ -94,6 +94,10 @@ class DefaultPushService(
             return Result.failure<Unit>(PusherRegistrationFailure.AccountNotVerified())
                 .also { Timber.w("Account is not verified") }
         }
+        // Session verification also runs on subsequent launches. Respect a previous opt-out.
+        if (!userPushStoreFactory.getOrCreate(matrixClient.sessionId).getNotificationEnabledForDevice().first()) {
+            return Result.success(Unit)
+        }
         Timber.d("Ensure pusher is registered")
         val currentPushProvider = getCurrentPushProvider(matrixClient.sessionId)
         val result = if (currentPushProvider == null) {

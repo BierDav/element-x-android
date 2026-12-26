@@ -79,6 +79,8 @@ class DefaultRegisterUnifiedPushUseCaseTest : RobolectricTest() {
         return DefaultRegisterUnifiedPushUseCase(
             context = context,
             endpointRegistrationHandler = endpointRegistrationHandler,
+            store = FakeUnifiedPushStore(),
+            newGatewayHandler = FakeUnifiedPushNewGatewayHandler(),
         )
     }
 }
