@@ -344,6 +344,21 @@ class DefaultPushServiceTest {
     }
 
     @Test
+    fun `ensurePusher - does not restart push when notifications are disabled on this device`() = runTest {
+        val store = FakeUserPushStore().apply { setNotificationEnabledForDevice(false) }
+        val pushService = createDefaultPushService(
+            userPushStoreFactory = FakeUserPushStoreFactory { store },
+            pushProviders = setOf(FakePushProvider()),
+        )
+        val client = FakeMatrixClient(
+            sessionVerificationService = FakeSessionVerificationService(initialSessionVerifiedStatus = SessionVerifiedStatus.Verified)
+        )
+
+        assertThat(pushService.ensurePusherIsRegistered(client).isSuccess).isTrue()
+        assertThat(store.getPushProviderName()).isNull()
+    }
+
+    @Test
     fun `ensurePusher - error when account is not verified`() = runTest {
         val sessionVerificationService = FakeSessionVerificationService(
             initialSessionVerifiedStatus = SessionVerifiedStatus.NotVerified

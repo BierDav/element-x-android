@@ -15,13 +15,16 @@ plugins {
 
 android {
     namespace = "io.element.android.libraries.pushproviders.unifiedpush"
+    testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
 setupDependencyInjection()
 
 dependencies {
     implementation(projects.features.enterprise.api)
+    implementation(libs.androidx.corektx)
     implementation(projects.libraries.androidutils)
+    implementation(projects.libraries.designsystem)
     implementation(projects.libraries.core)
     implementation(projects.libraries.matrix.api)
     implementation(projects.libraries.push.api)

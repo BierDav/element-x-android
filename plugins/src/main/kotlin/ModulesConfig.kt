@@ -33,10 +33,7 @@ object ModulesConfig {
             AnalyticsConfig.Disabled
         }
     } else {
-        println("Analytics enabled with Posthog and Sentry")
-        AnalyticsConfig.Enabled(
-            withPosthog = true,
-            withSentry = true,
-        )
+        // QuickMe reports crashes independently. No analytics providers, consent prompt or tracking ID.
+        AnalyticsConfig.Disabled
     }
 }
