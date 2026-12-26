@@ -18,7 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -33,10 +35,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import io.element.android.features.messages.impl.timeline.components.MessageShieldData
 import io.element.android.features.messages.impl.timeline.components.aCriticalShield
 import io.element.android.features.messages.impl.timeline.model.NewEventState
+import io.element.android.features.messages.impl.timeline.model.ReadReceiptData
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
+import io.element.android.features.messages.impl.timeline.model.TimelineItemReadReceipts
 import io.element.android.features.messages.impl.timeline.model.event.aTimelineItemTextContent
 import io.element.android.features.messages.impl.timeline.model.event.aTimelineItemUnknownContent
 import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemLastForwardIndicatorModel
@@ -54,6 +57,7 @@ import io.element.android.libraries.matrix.api.timeline.item.event.TextMessageTy
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.matrix.test.AN_EVENT_ID
 import io.element.android.libraries.matrix.test.A_USER_ID
+import io.element.android.libraries.matrix.test.A_USER_ID_2
 import io.element.android.libraries.matrix.ui.messages.reply.InReplyToDetails
 import io.element.android.libraries.matrix.ui.messages.reply.aProfileDetailsReady
 import io.element.android.libraries.testtags.TestTags
@@ -70,6 +74,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Ignore
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 class TimelineViewTest : RobolectricTest() {
     @Test
@@ -153,13 +158,12 @@ class TimelineViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `show shield dialog`() = runAndroidComposeUiTest {
+    fun `encryption shield warning is not shown on message timestamps`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<TimelineEvent>()
         setTimelineView(
             state = aTimelineState(
                 timelineItems = persistentListOf<TimelineItem>(
                     aTimelineItemEvent(
-                        // Do not use a Text because EditorStyledText cannot be used in UI test.
                         content = aTimelineItemTextContent(),
                         messageShield = MessageShield.UnverifiedIdentity(true),
                     ),
@@ -168,13 +172,58 @@ class TimelineViewTest : RobolectricTest() {
             ),
         )
         val contentDescription = activity!!.getString(CommonStrings.a11y_encryption_details)
-        onNodeWithContentDescription(contentDescription).performClick()
-        eventsRecorder.assertList(
-            listOf(
-                TimelineEvent.OnScrollFinished(0),
-                TimelineEvent.ShowShieldDialog(MessageShieldData(MessageShield.UnverifiedIdentity(true))),
-            )
+        onNodeWithContentDescription(contentDescription).assertDoesNotExist()
+        eventsRecorder.assertSingle(TimelineEvent.OnScrollFinished(0))
+    }
+
+    @Test
+    @Config(qualifiers = "h1024dp")
+    fun `outgoing messages propagate read receipt status from other users`() = runAndroidComposeUiTest {
+        val newestUnread = aTimelineItemEvent(
+            eventId = EventId("\$newest_unread"),
+            isMine = true,
+            content = aTimelineItemTextContent(body = "Newest unread"),
+            sendState = LocalEventSendState.Sent(EventId("\$newest_unread")),
+            timelineItemReactions = aTimelineItemReactions(count = 0),
         )
+        val readDirectly = aTimelineItemEvent(
+            eventId = EventId("\$read_directly"),
+            isMine = true,
+            content = aTimelineItemTextContent(body = "Read directly"),
+            timelineItemReactions = aTimelineItemReactions(count = 0),
+            readReceiptState = TimelineItemReadReceipts(
+                receipts = persistentListOf(
+                    ReadReceiptData(userId = A_USER_ID_2, formattedDate = "12:34"),
+                ),
+            ),
+        )
+        val olderAlsoRead = aTimelineItemEvent(
+            eventId = EventId("\$older_also_read"),
+            isMine = true,
+            content = aTimelineItemTextContent(body = "Older also read"),
+            timelineItemReactions = aTimelineItemReactions(count = 0),
+        )
+        val state = aTimelineState(
+            timelineItems = persistentListOf(newestUnread, readDirectly, olderAlsoRead),
+            timelineRoomInfo = aTimelineRoomInfo(currentUserId = A_USER_ID, renderReadReceipts = true),
+        )
+        assertThat(state.isOutgoingMessageRead(newestUnread.id)).isFalse()
+        assertThat(state.isOutgoingMessageRead(readDirectly.id)).isTrue()
+        assertThat(state.isOutgoingMessageRead(olderAlsoRead.id)).isTrue()
+
+        var clickedReceiptEvent: TimelineItem.Event? = null
+        setTimelineView(
+            state = state,
+            onReadReceiptClick = { clickedReceiptEvent = it },
+        )
+        val currentActivity = checkNotNull(activity)
+        onNodeWithContentDescription(currentActivity.getString(CommonStrings.common_sent), useUnmergedTree = true).assertIsDisplayed()
+        val readDescription = currentActivity.getString(CommonStrings.a11y_read_receipts_tap_to_show_all_android)
+        val readNodes = onAllNodesWithContentDescription(readDescription, useUnmergedTree = true)
+        readNodes.assertCountEquals(2)
+        // Tapping the read receipt timestamp on the message that holds the receipt invokes the callback
+        readNodes.onFirst().performClick()
+        assertThat(clickedReceiptEvent).isEqualTo(readDirectly)
     }
 
     @Test

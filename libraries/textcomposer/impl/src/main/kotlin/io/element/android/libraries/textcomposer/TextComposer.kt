@@ -11,7 +11,6 @@ package io.element.android.libraries.textcomposer
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -134,6 +132,8 @@ fun TextComposer(
     showTextFormatting: Boolean = false,
     isInThreadTimeline: Boolean = false,
     onAddEmoji: (() -> Unit)? = null,
+    isEmojiPickerVisible: Boolean = false,
+    onTakePhoto: (() -> Unit)? = null,
 ) {
     val markdown = when (state) {
         is TextEditorState.Markdown -> state.state.text.value()
@@ -164,12 +164,56 @@ fun TextComposer(
         stringResource(id = R.string.rich_text_editor_composer_placeholder)
     }
     val canSendTextMessage = markdown.isNotBlank() || composerMode is MessageComposerMode.Attachment
+    val showInlineAttachments = composerMode !is MessageComposerMode.Attachment && composerMode !is MessageComposerMode.EditCaption
+    val showInlineCamera = showInlineAttachments && onTakePhoto != null && markdown.isEmpty()
+
+    val leadingInputAction: (@Composable () -> Unit)? = onAddEmoji?.let { onClick ->
+        @Composable {
+            AddEmojiButton(
+                isEmojiPickerVisible = isEmojiPickerVisible,
+                onClick = onClick,
+            )
+        }
+    }
+    val trailingInputActions: (@Composable () -> Unit)? = if (showInlineAttachments) {
+        @Composable {
+            Row(
+                modifier = Modifier.padding(end = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                InlineComposerIconButton(
+                    imageVector = CompoundIcons.Attachment(),
+                    contentDescription = stringResource(R.string.rich_text_editor_a11y_add_attachment),
+                    onClick = onAddAttachment,
+                )
+                if (showInlineCamera) {
+                    InlineComposerIconButton(
+                        imageVector = CompoundIcons.TakePhoto(),
+                        contentDescription = stringResource(CommonStrings.action_take_photo),
+                        onClick = onTakePhoto,
+                    )
+                }
+            }
+        }
+    } else {
+        null
+    }
 
     val textInput: @Composable () -> Unit = when (state) {
         is TextEditorState.Rich -> {
             val coroutineScope = rememberCoroutineScope()
             val view = LocalView.current
-            remember(state.richTextEditorState, composerMode, onResetComposerMode, onError) {
+            remember(
+                state.richTextEditorState,
+                composerMode,
+                onResetComposerMode,
+                onError,
+                isEmojiPickerVisible,
+                showInlineCamera,
+                onAddEmoji,
+                onAddAttachment,
+                onTakePhoto,
+            ) {
                 @Composable {
                     TextInputBox(
                         modifier = Modifier
@@ -188,6 +232,8 @@ fun TextComposer(
                         composerMode = composerMode,
                         onResetComposerMode = onResetComposerMode,
                         isTextEmpty = state.richTextEditorState.messageHtml.isEmpty(),
+                        leadingContent = leadingInputAction,
+                        trailingContent = trailingInputActions,
                     ) {
                         RichTextEditor(
                             state = state.richTextEditorState,
@@ -214,9 +260,8 @@ fun TextComposer(
                     composerMode = composerMode,
                     onResetComposerMode = onResetComposerMode,
                     isTextEmpty = state.state.text.value().isEmpty(),
-                    trailingContent = onAddEmoji?.let { onClick ->
-                        @Composable { AddEmojiButton(onClick = onClick) }
-                    },
+                    leadingContent = leadingInputAction,
+                    trailingContent = trailingInputActions,
                 ) {
                     MarkdownTextInput(
                         state = state.state,
@@ -488,16 +533,14 @@ private fun StandardLayout(
                 MessageComposerMode.Normal,
                 is MessageComposerMode.Edit,
                 is MessageComposerMode.Reply -> {
-                    val endPadding = if (voiceMessageState is VoiceMessageState.Idle) 0.dp else 3.dp
-                    // To avoid loosing keyboard focus, the IconButton has to be defined here and has to be always enabled.
-                    IconButton(
-                        modifier = Modifier
-                            .padding(top = 5.dp, bottom = 5.dp, start = 3.dp, end = endPadding)
-                            .size(48.dp),
-                        onClick = {
-                            if (voiceMessageState is VoiceMessageState.Idle) {
-                                onAddAttachment()
-                            } else {
+                    if (voiceMessageState is VoiceMessageState.Idle) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                    } else {
+                        IconButton(
+                            modifier = Modifier
+                                .padding(top = 5.dp, bottom = 5.dp, start = 3.dp, end = 3.dp)
+                                .size(48.dp),
+                            onClick = {
                                 when (voiceMessageState) {
                                     is VoiceMessageState.Preview -> if (!voiceMessageState.isSending) {
                                         onDeleteVoiceMessage()
@@ -505,21 +548,8 @@ private fun StandardLayout(
                                     is VoiceMessageState.Recording ->
                                         onVoiceRecorderEvent(VoiceMessageRecorderEvent.Cancel)
                                 }
-                            }
-                        },
-                    ) {
-                        if (voiceMessageState is VoiceMessageState.Idle) {
-                            Icon(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .size(30.dp)
-                                    .background(ElementTheme.colors.iconPrimary)
-                                    .padding(3.dp),
-                                imageVector = CompoundIcons.Plus(),
-                                contentDescription = stringResource(R.string.rich_text_editor_a11y_add_attachment),
-                                tint = ElementTheme.colors.iconOnSolidPrimary
-                            )
-                        } else {
+                            },
+                        ) {
                             when (voiceMessageState) {
                                 is VoiceMessageState.Preview ->
                                     VoiceMessageDeleteButtonIcon(enabled = !voiceMessageState.isSending)
@@ -652,19 +682,18 @@ private fun TextInputBox(
     onResetComposerMode: () -> Unit,
     isTextEmpty: Boolean,
     modifier: Modifier = Modifier,
+    leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     textInput: @Composable () -> Unit,
 ) {
     val bgColor = ElementTheme.colors.bgSubtleSecondary
-    val borderColor = ElementTheme.colors.borderDisabled
     val roundedCorners = textInputRoundedCornerShape(composerMode = composerMode)
 
     Column(
         modifier = Modifier
             .clip(roundedCorners)
-            .border(0.5.dp, borderColor, roundedCorners)
             .background(color = bgColor)
-            .requiredHeightIn(min = 42.dp)
+            .requiredHeightIn(min = 44.dp)
             .fillMaxSize()
             .then(modifier),
     ) {
@@ -679,9 +708,15 @@ private fun TextInputBox(
         }
 
         Row(verticalAlignment = Alignment.Bottom) {
+            leadingContent?.invoke()
             Box(
                 modifier = Modifier
-                    .padding(top = 1.dp, bottom = 4.dp, start = 12.dp, end = if (trailingContent != null) 0.dp else 12.dp)
+                    .padding(
+                        top = 1.dp,
+                        bottom = 4.dp,
+                        start = if (leadingContent != null) 0.dp else 12.dp,
+                        end = if (trailingContent != null) 0.dp else 12.dp,
+                    )
                     .weight(1f)
                     .then(Modifier.testTag(TestTags.textEditor)),
                 contentAlignment = Alignment.CenterStart,
@@ -711,13 +746,13 @@ private fun TextInputBox(
 }
 
 @Composable
-private fun AddEmojiButton(onClick: () -> Unit) {
-    // The box is sized exactly to one line of the text input (34 dp plus the 4 dp bottom padding), so the
-    // button neither expands the composer nor drifts off the centre line of the text. The 40 dp button
-    // overflows the box by equal margins top and bottom while retaining its full touch target.
+private fun AddEmojiButton(
+    isEmojiPickerVisible: Boolean,
+    onClick: () -> Unit,
+) {
     Box(
         modifier = Modifier
-            .padding(end = 2.dp, bottom = 4.dp)
+            .padding(start = 2.dp, bottom = 4.dp)
             .size(width = 40.dp, height = 34.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -726,8 +761,31 @@ private fun AddEmojiButton(onClick: () -> Unit) {
             onClick = onClick,
         ) {
             Icon(
-                imageVector = CompoundIcons.Reaction(),
+                imageVector = if (isEmojiPickerVisible) CompoundIcons.Keyboard() else CompoundIcons.Reaction(),
                 contentDescription = stringResource(R.string.rich_text_editor_a11y_add_emoji),
+                tint = ElementTheme.colors.iconSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InlineComposerIconButton(
+    imageVector: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(width = 36.dp, height = 34.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        IconButton(
+            modifier = Modifier.requiredSize(40.dp),
+            onClick = onClick,
+        ) {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
                 tint = ElementTheme.colors.iconSecondary,
             )
         }

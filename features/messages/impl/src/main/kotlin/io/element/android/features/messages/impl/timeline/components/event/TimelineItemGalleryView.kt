@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -53,8 +51,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 private const val MAX_TILES = 5
 private val GALLERY_WIDTH = 264.dp
-private val GRID_SPACING = 4.dp
-private val GROUP_CORNER_RADIUS = 6.dp
+private val GRID_SPACING = 2.dp
 
 private val SINGLE_IMAGE_HEIGHT = 130.dp
 private val TWO_IMAGE_ROW_HEIGHT = 130.dp
@@ -72,9 +69,8 @@ fun TimelineItemGalleryView(
     val showOverflow = totalItems > MAX_TILES
     val overflowCount = totalItems - MAX_TILES
     Column(modifier = modifier) {
-        val containerModifier = Modifier.clip(RoundedCornerShape(GROUP_CORNER_RADIUS))
         Column(
-            modifier = containerModifier.width(GALLERY_WIDTH),
+            modifier = Modifier.width(GALLERY_WIDTH),
             verticalArrangement = Arrangement.spacedBy(GRID_SPACING),
         ) {
             when (totalItems) {

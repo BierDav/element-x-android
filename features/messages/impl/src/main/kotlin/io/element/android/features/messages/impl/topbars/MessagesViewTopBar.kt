@@ -168,7 +168,7 @@ private fun RoomAvatarAndNameRow(
         )
         DisplayNameWithStatus(
             name = roomName ?: stringResource(CommonStrings.common_no_room_name),
-            status = dmUserStatus,
+            status = null,
             modifier = Modifier.padding(start = 8.dp),
             style = ElementTheme.typography.fontBodyLgMedium,
             nameColor = ElementTheme.colors.textPrimary,
