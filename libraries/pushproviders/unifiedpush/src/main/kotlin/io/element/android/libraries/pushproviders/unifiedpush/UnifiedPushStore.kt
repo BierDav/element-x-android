@@ -49,6 +49,7 @@ class SharedPreferencesUnifiedPushStore(
     override fun storeUpEndpoint(clientSecret: String, endpoint: String?) {
         sharedPreferences.edit {
             putString(PREFS_ENDPOINT_OR_TOKEN + clientSecret, endpoint)
+            if (endpoint == null) remove(QuickMePushListener.cursorKey(clientSecret))
         }
     }
 
@@ -85,8 +86,8 @@ class SharedPreferencesUnifiedPushStore(
     }
 
     companion object {
-        private const val PREFS_ENDPOINT_OR_TOKEN = "UP_ENDPOINT_OR_TOKEN"
-        private const val PREFS_PUSH_GATEWAY = "PUSH_GATEWAY"
+        internal const val PREFS_ENDPOINT_OR_TOKEN = "UP_ENDPOINT_OR_TOKEN"
+        internal const val PREFS_PUSH_GATEWAY = "PUSH_GATEWAY"
         private const val PREFS_DISTRIBUTOR = "DISTRIBUTOR"
     }
 }

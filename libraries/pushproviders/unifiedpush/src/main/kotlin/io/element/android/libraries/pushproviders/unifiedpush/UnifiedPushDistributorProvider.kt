@@ -26,7 +26,7 @@ class DefaultUnifiedPushDistributorProvider(
 ) : UnifiedPushDistributorProvider {
     override fun getDistributors(): List<Distributor> {
         val distributors = UnifiedPush.getDistributors(context)
-        return distributors.mapNotNull {
+        return listOf(QuickMePush.distributor) + distributors.mapNotNull {
             if (it == context.packageName) {
                 // Exclude self
                 null

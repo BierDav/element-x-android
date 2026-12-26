@@ -24,7 +24,6 @@ import extension.buildConfigFieldStr
 import extension.environmentOrGradleValue
 import extension.locales
 import extension.setupDependencyInjection
-import extension.setupSentryMappingUpload
 import extension.testCommonDependencies
 import java.util.Locale
 
@@ -271,9 +270,6 @@ androidComponents {
     configureLicensesTasks(reportingExtension)
 }
 
-// Upload the R8 mapping file to Sentry, for GPlay release and nightly builds built on the CI.
-setupSentryMappingUpload()
-
 setupDependencyInjection(generateNodeFactories = false)
 
 dependencies {
@@ -301,8 +297,7 @@ dependencies {
         implementation(projects.libraries.pushproviders.unifiedpush)
     }
 
-    // The native call's PostHog client. F-Droid builds must not include PostHog, see https://github.com/element-hq/element-x-android/issues/7801
-    "gplayImplementation"(projects.features.callnative.posthog)
+    implementation(libs.sentry)
 
     // Google Play Services fused location backend. Discovered at runtime via ServiceLoader by the
     // location feature.

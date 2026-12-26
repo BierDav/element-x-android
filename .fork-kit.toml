@@ -19,3 +19,13 @@ paths = ["app/build.gradle.kts", "plugins/src/main/kotlin/config/BuildTimeConfig
 id = "overdub"
 summary = "Apply signed updates to the fork's Android code and report foreground health"
 paths = ["fork/**", "app/src/main/kotlin/io/element/android/x/**", "settings.gradle.kts", ".gitignore"]
+
+[[patch]]
+id = "quickme-reporting"
+summary = "Report crashes to QuickMe and disable upstream analytics and its opt-in"
+paths = ["app/src/main/AndroidManifest.xml", "app/src/test/kotlin/io/element/android/x/QuickMeAnalyticsTest.kt", "plugins/src/main/kotlin/ModulesConfig.kt"]
+
+[[patch]]
+id = "quickme-push"
+summary = "Register the built-in QuickMe distributor and listen for Matrix push notifications"
+paths = ["libraries/pushproviders/unifiedpush/**", "libraries/push/impl/**/DefaultPushService*.kt"]

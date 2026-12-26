@@ -14,6 +14,8 @@ import dev.zacsweers.metro.ContributesBinding
 import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.pushproviders.api.PusherSubscriber
+import io.element.android.libraries.pushstore.api.UserPushStoreFactory
+import kotlinx.coroutines.flow.first
 import org.unifiedpush.android.connector.UnifiedPush
 import timber.log.Timber
 
@@ -41,6 +43,7 @@ class DefaultUnregisterUnifiedPushUseCase(
     @ApplicationContext private val context: Context,
     private val unifiedPushStore: UnifiedPushStore,
     private val pusherSubscriber: PusherSubscriber,
+    private val userPushStoreFactory: UserPushStoreFactory,
 ) : UnregisterUnifiedPushUseCase {
     override suspend fun unregister(
         matrixClient: MatrixClient,
@@ -48,7 +51,15 @@ class DefaultUnregisterUnifiedPushUseCase(
         unregisterUnifiedPush: Boolean,
     ): Result<Unit> {
         val endpoint = unifiedPushStore.getEndpoint(clientSecret)
-        val gateway = unifiedPushStore.getPushGateway(clientSecret)
+        val gateway = if (QuickMePush.topic(endpoint) != null) {
+            // Stop locally before attempting network I/O. Keep the key for a retry if the homeserver is offline.
+            if (!userPushStoreFactory.getOrCreate(matrixClient.sessionId).getNotificationEnabledForDevice().first()) {
+                unifiedPushStore.storePushGateway(clientSecret, null)
+            }
+            QuickMePush.GATEWAY
+        } else {
+            unifiedPushStore.getPushGateway(clientSecret)
+        }
         if (endpoint == null || gateway == null) {
             Timber.w("No endpoint or gateway found for client secret")
             // Ensure we don't have any remaining data, but ignore this error
@@ -62,9 +73,10 @@ class DefaultUnregisterUnifiedPushUseCase(
     }
 
     override fun cleanup(clientSecret: String, unregisterUnifiedPush: Boolean) {
+        val isBuiltIn = QuickMePush.topic(unifiedPushStore.getEndpoint(clientSecret)) != null
         unifiedPushStore.storeUpEndpoint(clientSecret, null)
         unifiedPushStore.storePushGateway(clientSecret, null)
-        if (unregisterUnifiedPush) {
+        if (unregisterUnifiedPush && !isBuiltIn) {
             UnifiedPush.unregister(context, clientSecret)
         }
     }

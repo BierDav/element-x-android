@@ -29,8 +29,24 @@ interface RegisterUnifiedPushUseCase {
 class DefaultRegisterUnifiedPushUseCase(
     @ApplicationContext private val context: Context,
     private val endpointRegistrationHandler: EndpointRegistrationHandler,
+    private val store: UnifiedPushStore,
+    private val newGatewayHandler: UnifiedPushNewGatewayHandler,
 ) : RegisterUnifiedPushUseCase {
     override suspend fun execute(distributor: Distributor, clientSecret: String, sessionId: SessionId): Result<Unit> {
+        if (distributor == QuickMePush.distributor) {
+            val saved = store.getEndpoint(clientSecret)
+            if (saved != null && QuickMePush.topic(saved) != null) {
+                // A previously registered pusher can still receive events while the homeserver is unreachable.
+                store.storePushGateway(clientSecret, QuickMePush.GATEWAY)
+                QuickMePush.start(context).onFailure { return Result.failure(it) }
+                return newGatewayHandler.handle(saved, QuickMePush.GATEWAY, clientSecret)
+            }
+            val endpoint = QuickMePush.newEndpoint()
+            newGatewayHandler.handle(endpoint, QuickMePush.GATEWAY, clientSecret).onFailure { return Result.failure(it) }
+            store.storePushGateway(clientSecret, QuickMePush.GATEWAY)
+            store.storeUpEndpoint(clientSecret, endpoint)
+            return QuickMePush.start(context)
+        }
         UnifiedPush.saveDistributor(context, distributor.value)
         // This will trigger the callback
         // VectorUnifiedPushMessagingReceiver.onNewEndpoint
