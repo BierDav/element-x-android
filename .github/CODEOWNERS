@@ -1,4 +1,0 @@
-# Publishing permissions and signing jobs must be reviewed by the fork owner.
-/.github/ @BierDav
-/tools/fork/ @BierDav
-/.fork-kit.toml @BierDav
