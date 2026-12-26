@@ -295,7 +295,7 @@ private fun RoomsViewList(
         itemsIndexed(
             items = state.summaries,
             contentType = { _, room -> room.contentType() },
-        ) { index, room ->
+        ) { _, room ->
             RoomSummaryRow(
                 room = room,
                 hideInviteAvatars = hideInvitesAvatars,
@@ -306,9 +306,6 @@ private fun RoomsViewList(
                 onClick = onRoomClick,
                 eventSink = eventSink,
             )
-            if (index != state.summaries.lastIndex) {
-                HorizontalDivider()
-            }
         }
     }
 }

@@ -246,7 +246,7 @@ fun TimelineItemEventContentView(
                     is TimelineItemImageContent,
                     is TimelineItemVideoContent,
                     is TimelineItemGalleryContent,
-                    is TimelineItemAttachmentsContent -> PaddingValues(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 0.dp)
+                    is TimelineItemAttachmentsContent -> PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
                     is TimelineItemTextBasedContent,
                     is TimelineItemAudioContent,
                     is TimelineItemFileContent,

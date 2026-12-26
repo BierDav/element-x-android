@@ -67,6 +67,15 @@ private fun StandByCallMenuItem(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier) {
+        IconButton(
+            onClick = { onJoinCallClick(false) },
+            enabled = roomCallState.canStartCall,
+        ) {
+            Icon(
+                imageVector = CompoundIcons.VideoCall(),
+                contentDescription = stringResource(CommonStrings.a11y_start_call),
+            )
+        }
         // Only show voice call in DMs
         if (roomCallState.isDM) {
             IconButton(
@@ -74,19 +83,10 @@ private fun StandByCallMenuItem(
                 enabled = roomCallState.canStartCall,
             ) {
                 Icon(
-                    imageVector = CompoundIcons.VoiceCallSolid(),
+                    imageVector = CompoundIcons.VoiceCall(),
                     contentDescription = stringResource(CommonStrings.a11y_start_voice_call),
                 )
             }
-        }
-        IconButton(
-            onClick = { onJoinCallClick(false) },
-            enabled = roomCallState.canStartCall,
-        ) {
-            Icon(
-                imageVector = CompoundIcons.VideoCallSolid(),
-                contentDescription = stringResource(CommonStrings.a11y_start_call),
-            )
         }
     }
 }

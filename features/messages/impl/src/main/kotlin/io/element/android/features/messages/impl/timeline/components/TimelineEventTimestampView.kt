@@ -8,6 +8,7 @@
 
 package io.element.android.features.messages.impl.timeline.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,7 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
@@ -30,14 +38,23 @@ import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.model.event.isEdited
-import io.element.android.features.messages.impl.timeline.model.event.isRedacted
-import io.element.android.libraries.core.bool.orFalse
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.readReceiptReadColor
+import io.element.android.libraries.designsystem.theme.readReceiptSentColor
 import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSendState
+import io.element.android.libraries.testtags.TestTags
+import io.element.android.libraries.testtags.testTag
 import io.element.android.libraries.ui.strings.CommonStrings
+
+enum class MessageReceiptStatus {
+    None,
+    Sending,
+    Sent,
+    Read,
+}
 
 @Composable
 fun TimelineEventTimestampView(
@@ -45,24 +62,29 @@ fun TimelineEventTimestampView(
     eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
     modifier: Modifier = Modifier,
     isLayoutDirectionMismatched: Boolean = false,
+    receiptStatus: MessageReceiptStatus = MessageReceiptStatus.None,
+    contentColorOverride: Color? = null,
+    onReadReceiptsClick: (() -> Unit)? = null,
 ) {
     val formattedTime = event.sentTime
     val hasError = event.failedToSend
-    val hasEncryptionCritical = event.messageShield?.isCritical.orFalse()
     val isMessageEdited = event.content.isEdited()
-    val isMessageRedacted = event.content.isRedacted()
-    val tint = if (hasError || hasEncryptionCritical && !isMessageRedacted) ElementTheme.colors.textCriticalPrimary else ElementTheme.colors.textSecondary
+    val tint = when {
+        hasError -> ElementTheme.colors.textCriticalPrimary
+        contentColorOverride != null -> contentColorOverride
+        else -> ElementTheme.colors.textSecondary
+    }
 
-    val shield = event.messageShield
     val isVerifiedUserSendFailure = event.localSendState is LocalEventSendState.Failed.VerifiedUser
+    val canOpenReadReceipts = !hasError && onReadReceiptsClick != null && event.readReceiptState.receipts.isNotEmpty()
     val onClickLabel = when {
         hasError -> stringResource(CommonStrings.a11y_view_details)
-        shield != null -> stringResource(CommonStrings.a11y_view_details)
         isVerifiedUserSendFailure -> stringResource(CommonStrings.action_open_context_menu)
+        canOpenReadReceipts -> stringResource(CommonStrings.a11y_read_receipts_tap_to_show_all_android)
         else -> null
     }
     val shape = RoundedCornerShape(8.dp)
-    val clickableModifier = remember(event) {
+    val clickableModifier = remember(event, canOpenReadReceipts, onReadReceiptsClick, onClickLabel) {
         when {
             hasError -> {
                 Modifier.clickable(
@@ -73,13 +95,13 @@ fun TimelineEventTimestampView(
                     eventSink(TimelineEvent.ShowSendFailureDialog(event))
                 }
             }
-            shield != null -> {
+            canOpenReadReceipts -> {
                 Modifier.clickable(
                     interactionSource = null,
                     indication = ripple(focusRingShape = shape),
                     onClickLabel = onClickLabel,
                 ) {
-                    eventSink(TimelineEvent.ShowShieldDialog(shield))
+                    onReadReceiptsClick?.invoke()
                 }
             }
             else -> Modifier
@@ -97,6 +119,7 @@ fun TimelineEventTimestampView(
             .padding(padding)
             // For a better click target, make the corners rounded
             .clip(shape)
+            .then(if (canOpenReadReceipts) Modifier.testTag(TestTags.messageReadReceipts) else Modifier)
             .then(clickableModifier)
             .then(modifier),
         verticalAlignment = Alignment.CenterVertically,
@@ -122,20 +145,67 @@ fun TimelineEventTimestampView(
                 tint = tint,
                 modifier = Modifier.size(15.dp, 18.dp),
             )
-        }
-
-        if (!isMessageRedacted) {
-            shield?.let { shield ->
-                Spacer(modifier = Modifier.width(2.dp))
-                Icon(
-                    imageVector = shield.toIcon(),
-                    contentDescription = stringResource(id = CommonStrings.a11y_encryption_details),
-                    modifier = Modifier.size(15.dp),
-                    tint = shield.toIconColor(),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
+        } else {
+            when (receiptStatus) {
+                MessageReceiptStatus.None -> Unit
+                MessageReceiptStatus.Sending -> {
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Icon(
+                        imageVector = CompoundIcons.Time(),
+                        contentDescription = stringResource(id = CommonStrings.common_sending),
+                        tint = contentColorOverride ?: ElementTheme.colors.readReceiptSentColor,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                MessageReceiptStatus.Sent -> {
+                    Spacer(modifier = Modifier.width(3.dp))
+                    WhatsAppDoubleCheckIcon(
+                        color = contentColorOverride ?: ElementTheme.colors.readReceiptSentColor,
+                        contentDescription = stringResource(id = CommonStrings.common_sent),
+                    )
+                }
+                MessageReceiptStatus.Read -> {
+                    Spacer(modifier = Modifier.width(3.dp))
+                    WhatsAppDoubleCheckIcon(
+                        color = ElementTheme.colors.readReceiptReadColor,
+                        contentDescription = stringResource(id = CommonStrings.a11y_read_receipts_tap_to_show_all_android),
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun WhatsAppDoubleCheckIcon(
+    color: Color,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(
+        modifier = modifier
+            .size(width = 16.dp, height = 11.dp)
+            .semantics { this.contentDescription = contentDescription }
+    ) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(
+            width = 1.4.dp.toPx(),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+        )
+        val firstTick = Path().apply {
+            moveTo(w * 0.06f, h * 0.55f)
+            lineTo(w * 0.28f, h * 0.78f)
+            lineTo(w * 0.64f, h * 0.22f)
+        }
+        val secondTick = Path().apply {
+            moveTo(w * 0.44f, h * 0.65f)
+            lineTo(w * 0.56f, h * 0.78f)
+            lineTo(w * 0.94f, h * 0.22f)
+        }
+        drawPath(path = firstTick, color = color, style = stroke)
+        drawPath(path = secondTick, color = color, style = stroke)
     }
 }
 
@@ -147,6 +217,7 @@ internal fun TimelineEventTimestampViewPreview(@PreviewParameter(
     TimelineEventTimestampView(
         event = event,
         eventSink = {},
+        receiptStatus = if (event.isMine && !event.failedToSend) MessageReceiptStatus.Read else MessageReceiptStatus.None,
     )
 }
 

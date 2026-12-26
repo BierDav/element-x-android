@@ -29,3 +29,41 @@ paths = ["app/src/main/AndroidManifest.xml", "app/src/test/kotlin/io/element/and
 id = "quickme-push"
 summary = "Register the built-in QuickMe distributor and listen for Matrix push notifications"
 paths = ["libraries/pushproviders/unifiedpush/**", "libraries/push/impl/**/DefaultPushService*.kt"]
+
+[[patch]]
+id = "quickme-whatsapp-ui"
+summary = "Apply WhatsApp-inspired palette, docked navigation, borderless media, composer, and real checkmark read receipts"
+paths = [
+    "libraries/compound/src/main/kotlin/io/element/android/compound/colors/WhatsAppSemanticColors.kt",
+    "libraries/compound/src/main/kotlin/io/element/android/compound/colors/SemanticColorsLightDark.kt",
+    "libraries/compound/src/main/kotlin/io/element/android/compound/theme/ElementTheme.kt",
+    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/theme/ColorAliases.kt",
+    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/theme/components/NavigationBar.kt",
+    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/theme/components/NavigationBarItem.kt",
+    "libraries/textcomposer/impl/src/main/kotlin/io/element/android/libraries/textcomposer/TextComposer.kt",
+    "libraries/textcomposer/impl/src/main/kotlin/io/element/android/libraries/textcomposer/components/SendButtonIcon.kt",
+    "libraries/textcomposer/impl/src/main/kotlin/io/element/android/libraries/textcomposer/components/VoiceMessageRecorderButtonIcon.kt",
+    "libraries/textcomposer/impl/src/main/kotlin/io/element/android/libraries/textcomposer/components/TextInputRoundedCornerShape.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeFlowNode.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeNavigationBarItem.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeView.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/HomeTopBar.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/RoomListContentView.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/RoomListMenuAction.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/RoomSummaryRow.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/messagecomposer/MessageComposerView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/TimelineState.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/TimelineView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/ATimelineItemEventRow.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/CallMenuItem.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/MessageEventBubble.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/TimelineEventTimestampView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/TimelineItemEventRow.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/TimelineItemRow.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/event/TimelineItemEventContentView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/event/TimelineItemGalleryView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/event/TimelineItemImageView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/event/TimelineItemVideoView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/topbars/MessagesViewTopBar.kt",
+    "features/messages/impl/src/test/kotlin/io/element/android/features/messages/impl/timeline/TimelineViewTest.kt",
+]
