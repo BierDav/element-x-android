@@ -16,6 +16,7 @@ import io.element.android.libraries.matrix.test.A_SECRET
 import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.push.test.FakePusherSubscriber
 import io.element.android.libraries.pushproviders.api.PusherSubscriber
+import io.element.android.libraries.pushstore.test.userpushstore.FakeUserPushStoreFactory
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.value
 import io.element.android.tests.testutils.robolectric.RobolectricTest
@@ -123,7 +124,8 @@ class DefaultUnregisterUnifiedPushUseCaseTest : RobolectricTest() {
         return DefaultUnregisterUnifiedPushUseCase(
             context = context,
             unifiedPushStore = unifiedPushStore,
-            pusherSubscriber = pusherSubscriber
+            pusherSubscriber = pusherSubscriber,
+            userPushStoreFactory = FakeUserPushStoreFactory(),
         )
     }
 }
