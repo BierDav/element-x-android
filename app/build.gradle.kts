@@ -310,6 +310,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.startup)
+    implementation("androidx.emoji2:emoji2:1.7.0")
     implementation(libs.androidx.preference)
 
     implementation(platform(libs.network.okhttp.bom))
