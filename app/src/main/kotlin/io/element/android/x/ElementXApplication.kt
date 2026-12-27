@@ -51,7 +51,7 @@ class ElementXApplication private constructor(
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.BUILD_TYPE == "nightly") {
-            NightlyUpdates.start(noBackupFilesDir.path)
+            bindings<AppBindings>().nightlyUpdates().start(noBackupFilesDir.path)
         }
 
         AppInitializer.getInstance(this).apply {

@@ -2,7 +2,6 @@
 import io
 import json
 import re
-import shutil
 import subprocess
 import sys
 import zipfile
@@ -49,21 +48,12 @@ def build_id(folder):
 
 
 def build():
-    # 0.1.0-beta.2's aggregate task can skip Android. Request the target explicitly.
-    # Nightlies from identical source can share a host. Publish exactly once per ID.
-    hosts = {build_id(folder): folder.name for folder in sorted(HOSTS.iterdir())}
-    patch = Path("fork/build/overdub/patch/android/update.ovd")
-    for code in hosts.values():
-        patch.unlink(missing_ok=True)
-        subprocess.run(["./gradlew", "-p", "fork", ":overdubUpdateAndroid",
-                        "-Poverdub.mode=patch", f"-Poverdub.release={code}"], check=True)
-        dest = UPDATES / code
-        dest.mkdir(parents=True)
-        shutil.copyfile(patch, dest / "android.ovd")
+    subprocess.run(["overdub", "update", "--project", "fork"], check=True)
     verify()
 
 
 def verify():
+    # Overdub emits one linked patch per distinct host, even if several nightlies share it.
     expected = {build_id(folder) for folder in HOSTS.iterdir()}
     actual = {build_id(HOSTS / patch.parent.name) for patch in UPDATES.glob("*/android.ovd")}
     if not actual or actual != expected:

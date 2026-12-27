@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_settings_overdub_apk_title">Overdub APK updates</string>
+    <string name="screen_settings_overdub_apk_check">Check for a newer development build</string>
+    <string name="screen_settings_overdub_apk_checking">Checking for a newer build…</string>
+    <string name="screen_settings_overdub_apk_current">No newer build available. Tap to check again.</string>
+    <string name="screen_settings_overdub_apk_downloading">Downloading…</string>
+    <string name="screen_settings_overdub_apk_verifying">Verifying download…</string>
+    <string name="screen_settings_overdub_apk_ready">Download verified. Waiting to install…</string>
+    <string name="screen_settings_overdub_apk_installing">Installing update…</string>
+</resources>

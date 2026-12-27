@@ -12,7 +12,6 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -54,8 +53,8 @@ class MainActivity : NodeActivity() {
         Timber.tag(loggerTag.value).d("onCreate, with savedInstanceState: ${savedInstanceState != null}")
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        NightlyUpdates.observe(this)
         appBindings = bindings()
+        appBindings.nightlyUpdates().observe(this)
         setupLockManagement(appBindings.lockScreenService(), appBindings.lockScreenEntryPoint())
         enableEdgeToEdge()
         setContent {
@@ -97,6 +96,9 @@ class MainActivity : NodeActivity() {
                             modifier = Modifier,
                         )
                     }
+                }
+                if (migrationState.migrationAction.isSuccess()) {
+                    remember(appBindings) { appBindings.apkUpdatesRenderers() }.forEach { it.Observe() }
                 }
             }
         }

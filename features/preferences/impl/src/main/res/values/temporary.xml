@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_settings_overdub_title">Overdub updates</string>
+    <string name="screen_settings_overdub_check">Check now</string>
+    <string name="screen_settings_overdub_checking">Checking for updates…</string>
+    <string name="screen_settings_overdub_current">No new patches for this build</string>
+    <string name="screen_settings_overdub_failed">Couldn’t update this build</string>
+    <string name="screen_settings_overdub_ready">Patch downloaded. To apply it now, open App info, select Force stop and reopen the app.</string>
+    <string name="screen_settings_overdub_app_info_android">App info</string>
+</resources>
