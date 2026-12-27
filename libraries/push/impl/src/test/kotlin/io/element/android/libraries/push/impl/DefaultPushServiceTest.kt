@@ -596,7 +596,7 @@ class DefaultPushServiceTest {
     }
 
     @Test
-    fun `ensurePusher - if current push provider does not have current distributor, the first one is used`() = runTest {
+    fun `ensurePusher - upgrade from a provider saved without a distributor registers the first one directly`() = runTest {
         val lambda = lambdaRecorder<MatrixClient, Distributor, Result<Unit>> { _, _ ->
             Result.success(Unit)
         }
@@ -611,9 +611,12 @@ class DefaultPushServiceTest {
                 Distributor("aDistributorValue1", "aDistributorName1"),
             ),
             currentDistributor = { null },
+            currentDistributorValue = { null },
             registerWithResult = lambda,
         )
+        val store = FakeUserPushStore(pushProviderName = pushProvider.name)
         val pushService = createDefaultPushService(
+            userPushStoreFactory = FakeUserPushStoreFactory { store },
             pushProviders = setOf(pushProvider),
             getCurrentPushProvider = FakeGetCurrentPushProvider(currentPushProvider = pushProvider.name),
         )
@@ -631,6 +634,28 @@ class DefaultPushServiceTest {
                 // First distributor
                 value(pushService.getAvailablePushProviders()[0].getDistributors()[0]),
             )
+    }
+
+    @Test
+    fun `ensurePusher - remove the previous endpoint when the saved distributor was uninstalled`() = runTest {
+        val unregister = lambdaRecorder<MatrixClient, Result<Unit>> { Result.success(Unit) }
+        val provider = FakePushProvider(
+            currentDistributor = { null },
+            currentDistributorValue = { "removed.distributor" },
+            unregisterWithResult = unregister,
+            registerWithResult = { _, _ -> Result.success(Unit) },
+        )
+        val store = FakeUserPushStore(pushProviderName = provider.name)
+        val service = createDefaultPushService(
+            userPushStoreFactory = FakeUserPushStoreFactory { store },
+            pushProviders = setOf(provider),
+            getCurrentPushProvider = FakeGetCurrentPushProvider(currentPushProvider = provider.name),
+        )
+        val client = FakeMatrixClient(
+            sessionVerificationService = FakeSessionVerificationService(SessionVerifiedStatus.Verified),
+        )
+        service.ensurePusherIsRegistered(client).getOrThrow()
+        unregister.assertions().isCalledOnce().with(value(client))
     }
 
     private fun createDefaultPushService(

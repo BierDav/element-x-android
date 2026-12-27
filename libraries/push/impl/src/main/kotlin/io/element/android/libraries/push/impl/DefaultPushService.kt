@@ -71,16 +71,17 @@ class DefaultPushService(
         val userPushStore = userPushStoreFactory.getOrCreate(matrixClient.sessionId)
         val currentPushProviderName = userPushStore.getPushProviderName()
         val currentPushProvider = pushProviders.find { it.name == currentPushProviderName }
-        val currentDistributorValue = currentPushProvider?.getCurrentDistributor(matrixClient.sessionId)?.value
-        if (currentPushProviderName != pushProvider.name || currentDistributorValue != distributor.value) {
-            // Unregister previous one if any
-            currentPushProvider
-                ?.also { Timber.d("Unregistering previous push provider $currentPushProviderName/$currentDistributorValue") }
-                ?.unregister(matrixClient)
-                ?.onFailure {
-                    Timber.w(it, "Failed to unregister previous push provider")
-                    return Result.failure(it)
-                }
+        // Earlier nightlies persisted the provider even when no distributor existed.
+        // Only a stored choice needs replacing, including one that was uninstalled.
+        if (currentPushProvider != null &&
+            (currentPushProviderName != pushProvider.name ||
+                currentPushProvider.getCurrentDistributorValue(matrixClient.sessionId)?.let { it != distributor.value } == true)
+        ) {
+            Timber.d("Unregistering previous push provider $currentPushProviderName")
+            currentPushProvider.unregister(matrixClient).onFailure {
+                Timber.w(it, "Failed to unregister previous push provider")
+                return Result.failure(it)
+            }
         }
         // Store new value
         userPushStore.setPushProviderName(pushProvider.name)

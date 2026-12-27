@@ -29,3 +29,9 @@ paths = ["app/src/main/AndroidManifest.xml", "app/src/test/kotlin/io/element/and
 id = "quickme-push"
 summary = "Register the built-in QuickMe distributor and listen for Matrix push notifications"
 paths = ["libraries/pushproviders/unifiedpush/**", "libraries/push/impl/**/DefaultPushService*.kt"]
+
+[[patch]]
+id = "resume-send-queues"
+summary = "Wake previously paused send queues when sync starts or reconnects"
+paths = ["appnav/src/**/loggedin/SendQueues*.kt"]
+tests = ["SendQueuesTest"]
