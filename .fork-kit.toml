@@ -17,8 +17,22 @@ paths = ["app/build.gradle.kts", "plugins/src/main/kotlin/config/BuildTimeConfig
 
 [[patch]]
 id = "overdub"
-summary = "Apply signed updates to the fork's Android code and report foreground health"
-paths = ["fork/**", "app/src/main/kotlin/io/element/android/x/**", "settings.gradle.kts", ".gitignore"]
+summary = "Apply signed Android patches, report foreground health and check for updates in Settings"
+paths = [
+    "fork/**",
+    "gradle/libs.versions.toml",
+    "app/src/main/kotlin/io/element/android/x/**",
+    "app/src/overdubApk/**",
+    "app/src/test/kotlin/io/element/android/x/UpdateCheckerTest.kt",
+    "features/preferences/api/**/AppUpdates.kt",
+    "features/preferences/api/**/ApkUpdatesRenderer.kt",
+    "features/preferences/impl/**/root/AppUpdatesPreference.kt",
+    "features/preferences/impl/**/root/PreferencesRoot*.kt",
+    "features/preferences/impl/src/main/res/values/temporary.xml",
+    "settings.gradle.kts",
+    ".gitignore",
+]
+tests = ["UpdateCheckerTest", "DebugApkUpdatesTest", "PreferencesRootPresenterTest", "PreferencesRootViewTest"]
 
 [[patch]]
 id = "quickme-reporting"

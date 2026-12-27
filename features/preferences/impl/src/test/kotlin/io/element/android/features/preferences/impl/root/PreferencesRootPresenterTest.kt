@@ -15,6 +15,7 @@ import com.google.common.truth.Truth.assertThat
 import io.element.android.compound.theme.Theme
 import io.element.android.features.location.api.LocationService
 import io.element.android.features.location.test.FakeLocationService
+import io.element.android.features.preferences.api.AppUpdates
 import io.element.android.features.preferences.impl.account.aPreferencesAccountState
 import io.element.android.features.preferences.impl.userstatus.aUserStatusState
 import io.element.android.features.preferences.impl.utils.ShowDeveloperSettingsProvider
@@ -50,6 +51,7 @@ import io.element.android.tests.testutils.test
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -72,6 +74,7 @@ class PreferencesRootPresenterTest {
                 )
             )
             assertThat(initialState.version).isEqualTo("A Version")
+            assertThat(initialState.updateStatus).isNull()
             assertThat(initialState.isMultiAccountEnabled).isFalse()
             assertThat(initialState.isOtherAccountsSectionExpanded).isTrue()
             assertThat(initialState.otherSessions).isEmpty()
@@ -387,6 +390,29 @@ class PreferencesRootPresenterTest {
         }
     }
 
+    @Test
+    fun `present - a manual update check and its result are reflected in settings`() = runTest {
+        val updates = FakeAppUpdates()
+        updates.status.value = AppUpdates.Status.UpToDate
+        createPreferencesRootPresenter(appUpdates = updates).test {
+            val initial = awaitFirstItem()
+            assertThat(initial.updateStatus).isEqualTo(AppUpdates.Status.UpToDate)
+            initial.eventSink(PreferencesRootEvent.CheckForUpdates)
+            consumeItemsUntilPredicate { it.updateStatus == AppUpdates.Status.Checking }
+            updates.status.value = AppUpdates.Status.RestartRequired
+            consumeItemsUntilPredicate { it.updateStatus == AppUpdates.Status.RestartRequired }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private class FakeAppUpdates : AppUpdates {
+        override val status = MutableStateFlow<AppUpdates.Status?>(null)
+
+        override fun checkForUpdates() {
+            status.value = AppUpdates.Status.Checking
+        }
+    }
+
     private suspend fun <T> ReceiveTurbine<T>.awaitFirstItem(): T {
         skipItems(1)
         return awaitItem()
@@ -394,6 +420,7 @@ class PreferencesRootPresenterTest {
 
     private fun CoroutineScope.createPreferencesRootPresenter(
         matrixClient: FakeMatrixClient = FakeMatrixClient(),
+        appUpdates: AppUpdates = FakeAppUpdates(),
         showDeveloperSettingsProvider: ShowDeveloperSettingsProvider = ShowDeveloperSettingsProvider(aBuildMeta(BuildType.DEBUG)),
         featureFlagService: FeatureFlagService = FakeFeatureFlagService(),
         sessionStore: SessionStore = InMemorySessionStore(),
@@ -404,6 +431,7 @@ class PreferencesRootPresenterTest {
         matrixClient = matrixClient,
         analyticsService = FakeAnalyticsService(),
         versionFormatter = FakeVersionFormatter(),
+        appUpdates = appUpdates,
         snackbarDispatcher = SnackbarDispatcher(),
         showDeveloperSettingsProvider = showDeveloperSettingsProvider,
         featureFlagService = featureFlagService,

@@ -12,12 +12,14 @@ package io.element.android.features.preferences.impl.root
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import io.element.android.features.preferences.api.AppUpdates
 import io.element.android.features.preferences.impl.R
 import io.element.android.libraries.emoji.api.picker.NoOpEmojiPickerRenderer
 import io.element.android.libraries.matrix.api.core.SessionId
@@ -411,6 +413,42 @@ class PreferencesRootViewTest : RobolectricTest() {
     }
 
     @Test
+    fun `builds without updates hide the update row`() = runAndroidComposeUiTest {
+        setView(aPreferencesRootState())
+        assertNoNodeWithText(R.string.screen_settings_overdub_title)
+    }
+
+    @Test
+    fun `check now sends a manual update check`() = runAndroidComposeUiTest {
+        val events = EventsRecorder<PreferencesRootEvent>()
+        setView(aPreferencesRootState(updateStatus = AppUpdates.Status.UpToDate, eventSink = events))
+        onNodeWithText(activity!!.getString(R.string.screen_settings_overdub_check)).performScrollTo().performClick()
+        events.assertSingle(PreferencesRootEvent.CheckForUpdates)
+    }
+
+    @Test
+    fun `a check in progress cannot be repeated`() = runAndroidComposeUiTest {
+        setView(aPreferencesRootState(updateStatus = AppUpdates.Status.Checking))
+        onNodeWithText(activity!!.getString(R.string.screen_settings_overdub_checking)).performScrollTo().assertHasNoClickAction()
+    }
+
+    @Test
+    fun `failed update checks can be retried`() = runAndroidComposeUiTest {
+        val events = EventsRecorder<PreferencesRootEvent>()
+        setView(aPreferencesRootState(updateStatus = AppUpdates.Status.Failed, eventSink = events))
+        onNodeWithText(activity!!.getString(CommonStrings.action_retry)).performScrollTo().performClick()
+        events.assertSingle(PreferencesRootEvent.CheckForUpdates)
+    }
+
+    @Test
+    fun `downloaded patch offers to open app info`() = runAndroidComposeUiTest {
+        ensureCalledOnce { openAppInfo ->
+            setView(aPreferencesRootState(updateStatus = AppUpdates.Status.RestartRequired), onOpenAppInfo = openAppInfo)
+            onNodeWithText(activity!!.getString(R.string.screen_settings_overdub_app_info_android)).performScrollTo().performClick()
+        }
+    }
+
+    @Test
     fun `clicking on version sends a PreferencesRootEvents`() = runAndroidComposeUiTest {
         val version = "VERSION"
         val eventsRecorder = EventsRecorder<PreferencesRootEvent>()
@@ -433,6 +471,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setView(
     onOpenAnalytics: () -> Unit = EnsureNeverCalled(),
     onOpenLockScreenSettings: () -> Unit = EnsureNeverCalled(),
     onOpenAbout: () -> Unit = EnsureNeverCalled(),
+    onOpenAppInfo: () -> Unit = EnsureNeverCalled(),
     onOpenDeveloperSettings: () -> Unit = EnsureNeverCalled(),
     onOpenMediaSettings: () -> Unit = EnsureNeverCalled(),
     onOpenLocationSettings: () -> Unit = EnsureNeverCalled(),
@@ -459,6 +498,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setView(
             onOpenMessageTextSize = onOpenMessageTextSize,
             onOpenLockScreenSettings = onOpenLockScreenSettings,
             onOpenAbout = onOpenAbout,
+            onOpenAppInfo = onOpenAppInfo,
             onOpenDeveloperSettings = onOpenDeveloperSettings,
             onOpenMediaSettings = onOpenMediaSettings,
             onOpenLocationSettings = onOpenLocationSettings,

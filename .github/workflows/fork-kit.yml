@@ -73,10 +73,11 @@ jobs:
       - &cli
         name: Verify and install the Overdub CLI
         run: |
-          cli=overdub-cli-0.1.0-beta.2
+          overdub_version=0.1.0-beta.4
+          cli=overdub-cli-$overdub_version
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 "https://github.com/BierDav/overdub/releases/download/v0.1.0-beta.2/$cli.zip" -o cli.zip
-          echo '0d26d4259b938d9b251939c5c021829ca29b760cd6f5bfce3aa7792e08d7397e  cli.zip' | sha256sum -c
+          curl -fsSL --retry 3 "https://github.com/BierDav/overdub/releases/download/v$overdub_version/$cli.zip" -o cli.zip
+          echo 'e6757abe456114fb81e94ec1aecaca81b8d612f2852a41ad4eeac41d4e600676  cli.zip' | sha256sum -c
           unzip -q cli.zip
           echo "$RUNNER_TEMP/$cli/bin" >> "$GITHUB_PATH"
       - name: Build cumulative updates
@@ -89,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: patches
-          path: fork/build/overdub/updates/
+          path: fork/build/overdub/updates/*/android.ovd
           retention-days: 2
           if-no-files-found: error
 
@@ -120,6 +121,79 @@ jobs:
           printf %s "${KEY_BASE64:?Missing Overdub environment secret}" | base64 -d > "$key"
           overdub publish patches/*/android.ovd --key "$key" --title "main ${GITHUB_SHA:0:8}" \
             --server https://overdub.quickme.at/element-x-android | tee -a "$GITHUB_STEP_SUMMARY"
+
+  debug-apk:
+    name: Build the self-updating debug APK
+    if: github.event_name == 'push' && github.repository == 'BierDav/element-x-android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.build.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          free-disk-space: 'true'
+      - id: build
+        run: |
+          set -euo pipefail
+          code=$(date +%s)
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          bash tools/fork/stamp.sh
+          ./gradlew --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false --max-workers=3 \
+            -Pkotlin.compiler.execution.strategy=in-process -PforkCode="$code" -PquickmeDebug=true -PuseLegacyPackaging=true \
+            :app:assembleFdroidDebug :app:testFdroidDebugUnitTest --tests io.element.android.x.DebugApkUpdatesTest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/fdroid/debug/app-fdroid-debug-unsigned.apk
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  publish-debug:
+    name: Sign and publish the development APK
+    needs: debug-apk
+    if: github.event_name == 'push' && github.repository == 'BierDav/element-x-android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: debug-apk-signing
+    permissions:
+      id-token: write
+    steps:
+      - *java
+      - *cli
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: debug-apk
+      # No source checkout or Gradle on the signing runner.
+      - name: Verify the Android signer and publish the signed descriptor and APK
+        env:
+          CODE: ${{ needs.debug-apk.outputs.code }}
+          STORE: ${{ secrets.KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_BASE64: ${{ secrets.OVERDUB_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          store="$RUNNER_TEMP/debug.p12"
+          key="$RUNNER_TEMP/overdub.key"
+          trap 'rm -f "$store" "$key"' EXIT
+          printf %s "${STORE:?Missing Android keystore}" | base64 -d > "$store"
+          printf %s "${KEY_BASE64:?Missing Overdub key}" | base64 -d > "$key"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$store" --ks-key-alias quickme-debug --ks-pass env:PASSWORD \
+            --out Element-X-Debug.apk app-fdroid-debug-unsigned.apk
+          "$tools/apksigner" verify --print-certs Element-X-Debug.apk > cert.txt
+          grep -F 'certificate SHA-256 digest: a26338a9bb846c1bfb05f125368aabcbd166c87e36f600ad796dc6a26b9b9993' cert.txt
+          "$tools/aapt2" dump badging Element-X-Debug.apk > badging.txt
+          grep -F "package: name='at.quickme.element.debug' versionCode='$CODE'" badging.txt
+          overdub publish-apk Element-X-Debug.apk --key "$key" --channel development \
+            --server https://overdub.quickme.at/element-x-android-debug --notes "main ${GITHUB_SHA:0:8}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   fallback:
     name: OTA failed — request a native release

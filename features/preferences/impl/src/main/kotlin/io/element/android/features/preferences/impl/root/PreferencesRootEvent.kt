@@ -9,6 +9,7 @@
 package io.element.android.features.preferences.impl.root
 
 sealed interface PreferencesRootEvent {
+    data object CheckForUpdates : PreferencesRootEvent
     data object OnVersionInfoClick : PreferencesRootEvent
     data object ToggleOtherAccountsExpanded : PreferencesRootEvent
     data class SetTheme(val theme: ThemeOption) : PreferencesRootEvent

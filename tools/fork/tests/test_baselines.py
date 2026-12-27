@@ -61,3 +61,9 @@ class BaselinesTest(unittest.TestCase):
             (baselines.UPDATES / name).mkdir(parents=True)
             (baselines.UPDATES / name / "android.ovd").write_bytes(b"patch")
         baselines.verify()
+
+    def test_build_uses_overdub_for_all_releases_and_rejects_an_empty_result(self):
+        baselines.HOSTS.mkdir()
+        with patch.object(subprocess, "run") as run, self.assertRaisesRegex(SystemExit, "Missing updates"):
+            baselines.build()
+        run.assert_called_once_with(["overdub", "update", "--project", "fork"], check=True)
