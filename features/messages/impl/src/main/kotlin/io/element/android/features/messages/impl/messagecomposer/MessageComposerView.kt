@@ -142,6 +142,8 @@ internal fun MessageComposerView(
         onTyping = ::onTyping,
         onSelectRichContent = ::sendUri,
         onAddEmoji = onToggleEmojiPicker,
+        isEmojiPickerVisible = state.emojiPickerState != ComposerEmojiPickerState.Hidden,
+        onTakePhoto = { state.eventSink(MessageComposerEvent.PickAttachmentSource.PhotoFromCamera) },
     )
 
     AsyncActionView(

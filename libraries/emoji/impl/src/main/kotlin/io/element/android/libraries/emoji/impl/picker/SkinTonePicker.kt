@@ -37,7 +37,7 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 
-internal val SkinToneSlotSize = 48.dp
+internal val SkinToneSlotSize = 40.dp
 internal val SkinToneSlotSpacing = 2.dp
 internal val SkinTonePadding = 4.dp
 
@@ -50,7 +50,7 @@ internal fun SkinTonePicker(
     modifier: Modifier = Modifier,
 ) {
     val skins = emoji.skins.orEmpty()
-    val emojiSize = 32.dp.toSp()
+    val emojiSize = 24.dp.toSp()
 
     Surface(
         modifier = modifier,

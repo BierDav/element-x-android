@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.libraries.designsystem.preview.ElementThemedPreview
@@ -45,13 +46,9 @@ fun NavigationBar(
 
 object ElementNavigationBarDefaults {
     val containerColor: Color
-        @Composable @ReadOnlyComposable get() = if (ElementTheme.isLightTheme) {
-            ElementTheme.colors.bgSubtlePrimary
-        } else {
-            ElementTheme.colors.textOnSolidPrimary
-        }
+        @Composable @ReadOnlyComposable get() = ElementTheme.colors.bgCanvasDefault
 
-    val tonalElevation: Dp = NavigationBarDefaults.Elevation
+    val tonalElevation: Dp = 0.dp
 
     val windowInsets: WindowInsets
         @Composable get() = NavigationBarDefaults.windowInsets

@@ -19,11 +19,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -34,7 +32,6 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -45,10 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.element.android.appconfig.RoomListConfig
 import io.element.android.compound.theme.ElementTheme
@@ -67,7 +61,6 @@ import io.element.android.libraries.designsystem.components.TopAppBarScrollBehav
 import io.element.android.libraries.designsystem.components.avatar.Avatar
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.components.avatar.AvatarType
-import io.element.android.libraries.designsystem.modifiers.backgroundVerticalGradient
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.preview.USER_NAME_ALICE
@@ -85,7 +78,6 @@ import io.element.android.libraries.matrix.api.user.UserStatus
 import io.element.android.libraries.matrix.ui.components.aMatrixUser
 import io.element.android.libraries.matrix.ui.components.aMatrixUserList
 import io.element.android.libraries.matrix.ui.model.getAvatarData
-import io.element.android.libraries.matrix.ui.model.toEmojiText
 import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.testtags.testTag
 import io.element.android.libraries.ui.strings.CommonStrings
@@ -115,14 +107,11 @@ fun HomeTopBar(
     Column(modifier) {
         TopAppBar(
             modifier = Modifier
-                .backgroundVerticalGradient(
-                    isVisible = !areSearchResultsDisplayed,
-                )
                 .statusBarsPadding()
                 .padding(contentPadding),
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                scrolledContainerColor = Color.Transparent,
+                containerColor = ElementTheme.colors.bgCanvasDefault,
+                scrolledContainerColor = ElementTheme.colors.bgCanvasDefault,
             ),
             title = {
                 val displayTitle = when (selectedNavigationItem) {
@@ -134,23 +123,18 @@ fun HomeTopBar(
                             is SpaceFiltersState.Selecting -> stringResource(selectedNavigationItem.labelRes)
                         }
                     }
-                    HomeNavigationBarItem.Spaces -> null
+                    HomeNavigationBarItem.Spaces -> stringResource(selectedNavigationItem.labelRes)
                 }
-                if (displayTitle != null) {
-                    val style = when (spaceFiltersState) {
-                        // Space name
-                        is SpaceFiltersState.Selected -> ElementTheme.typography.fontHeadingSmMedium
-                        // "Chats"
-                        SpaceFiltersState.Disabled,
-                        is SpaceFiltersState.Unselected,
-                        is SpaceFiltersState.Selecting -> ElementTheme.typography.fontHeadingLgBold
-                    }
-                    AdaptativeTitle(
-                        title = displayTitle,
-                        style = style,
-                        twoLinesStyle = ElementTheme.typography.fontHeadingSmMedium,
-                    )
+                val style = if (selectedNavigationItem == HomeNavigationBarItem.Chats && spaceFiltersState is SpaceFiltersState.Selected) {
+                    ElementTheme.typography.fontHeadingSmMedium
+                } else {
+                    ElementTheme.typography.fontHeadingLgBold
                 }
+                AdaptativeTitle(
+                    title = displayTitle,
+                    style = style,
+                    twoLinesStyle = ElementTheme.typography.fontHeadingSmMedium,
+                )
             },
             navigationIcon = {
                 NavigationIcon(
@@ -161,14 +145,12 @@ fun HomeTopBar(
                 )
             },
             actions = {
-                if (selectedNavigationItem == HomeNavigationBarItem.Chats) {
-                    RoomListMenuItems(
-                        onToggleSearch = onToggleSearch,
-                        onMenuActionClick = onMenuActionClick,
-                        canReportBug = canReportBug,
-                        spaceFiltersState = spaceFiltersState,
-                    )
-                }
+                RoomListMenuItems(
+                    showSpaceFilter = selectedNavigationItem == HomeNavigationBarItem.Chats,
+                    onMenuActionClick = onMenuActionClick,
+                    canReportBug = canReportBug,
+                    spaceFiltersState = spaceFiltersState,
+                )
             },
             // We want a 16dp left padding for the navigationIcon :
             // 4dp from default TopAppBarHorizontalPadding
@@ -191,66 +173,86 @@ fun HomeTopBar(
 
 @Composable
 private fun RowScope.RoomListMenuItems(
-    onToggleSearch: () -> Unit,
+    showSpaceFilter: Boolean,
     onMenuActionClick: (RoomListMenuAction) -> Unit,
     canReportBug: Boolean,
     spaceFiltersState: SpaceFiltersState,
 ) {
+    if (showSpaceFilter) {
+        SpaceFilterButton(spaceFiltersState = spaceFiltersState)
+    }
+    var showMenu by remember { mutableStateOf(false) }
     IconButton(
-        onClick = onToggleSearch,
+        onClick = { showMenu = !showMenu }
     ) {
         Icon(
-            imageVector = CompoundIcons.Search(),
-            contentDescription = stringResource(CommonStrings.action_search),
+            imageVector = CompoundIcons.OverflowVertical(),
+            contentDescription = stringResource(CommonStrings.action_open_context_menu),
         )
     }
-    SpaceFilterButton(spaceFiltersState = spaceFiltersState)
-    if (RoomListConfig.HAS_DROP_DOWN_MENU) {
-        var showMenu by remember { mutableStateOf(false) }
-        IconButton(
-            onClick = { showMenu = !showMenu }
-        ) {
-            Icon(
-                imageVector = CompoundIcons.OverflowVertical(),
-                contentDescription = null,
+    DropdownMenu(
+        expanded = showMenu,
+        onDismissRequest = { showMenu = false }
+    ) {
+        DropdownMenuItem(
+            onClick = {
+                showMenu = false
+                onMenuActionClick(RoomListMenuAction.StartChat)
+            },
+            text = { Text(stringResource(id = CommonStrings.action_create_room)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = CompoundIcons.ChatNew(),
+                    tint = ElementTheme.colors.iconSecondary,
+                    contentDescription = null,
+                )
+            }
+        )
+        DropdownMenuItem(
+            onClick = {
+                showMenu = false
+                onMenuActionClick(RoomListMenuAction.CreateSpace)
+            },
+            text = { Text(stringResource(id = CommonStrings.action_create_space)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = CompoundIcons.Space(),
+                    tint = ElementTheme.colors.iconSecondary,
+                    contentDescription = null,
+                )
+            }
+        )
+        if (RoomListConfig.HAS_DROP_DOWN_MENU && RoomListConfig.SHOW_INVITE_MENU_ITEM) {
+            DropdownMenuItem(
+                onClick = {
+                    showMenu = false
+                    onMenuActionClick(RoomListMenuAction.InviteFriends)
+                },
+                text = { Text(stringResource(id = CommonStrings.action_invite)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = CompoundIcons.ShareAndroid(),
+                        tint = ElementTheme.colors.iconSecondary,
+                        contentDescription = null,
+                    )
+                }
             )
         }
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false }
-        ) {
-            if (RoomListConfig.SHOW_INVITE_MENU_ITEM) {
-                DropdownMenuItem(
-                    onClick = {
-                        showMenu = false
-                        onMenuActionClick(RoomListMenuAction.InviteFriends)
-                    },
-                    text = { Text(stringResource(id = CommonStrings.action_invite)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = CompoundIcons.ShareAndroid(),
-                            tint = ElementTheme.colors.iconSecondary,
-                            contentDescription = null,
-                        )
-                    }
-                )
-            }
-            if (RoomListConfig.SHOW_REPORT_PROBLEM_MENU_ITEM && canReportBug) {
-                DropdownMenuItem(
-                    onClick = {
-                        showMenu = false
-                        onMenuActionClick(RoomListMenuAction.ReportBug)
-                    },
-                    text = { Text(stringResource(id = CommonStrings.common_report_a_problem)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = CompoundIcons.ChatProblem(),
-                            tint = ElementTheme.colors.iconSecondary,
-                            contentDescription = null,
-                        )
-                    }
-                )
-            }
+        if (RoomListConfig.HAS_DROP_DOWN_MENU && RoomListConfig.SHOW_REPORT_PROBLEM_MENU_ITEM && canReportBug) {
+            DropdownMenuItem(
+                onClick = {
+                    showMenu = false
+                    onMenuActionClick(RoomListMenuAction.ReportBug)
+                },
+                text = { Text(stringResource(id = CommonStrings.common_report_a_problem)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = CompoundIcons.ChatProblem(),
+                        tint = ElementTheme.colors.iconSecondary,
+                        contentDescription = null,
+                    )
+                }
+            )
         }
     }
 }
@@ -296,15 +298,11 @@ private fun NavigationIcon(
     onAccountSwitch: (SessionId) -> Unit,
     onClick: () -> Unit,
 ) {
-    // Reserve the status emoji slot for all the accounts, else the width of the navigation icon,
-    // and so the position of the title, would change while scrolling the pager.
-    val reserveStatusEmojiSlot = currentUserAndNeighbors.any { it.displayedStatus != null }
     if (currentUserAndNeighbors.size == 1) {
         AccountIcon(
             matrixUser = currentUserAndNeighbors.single(),
             isCurrentAccount = true,
             showAvatarIndicator = showAvatarIndicator,
-            reserveStatusEmojiSlot = reserveStatusEmojiSlot,
             onClick = onClick,
         )
     } else {
@@ -328,7 +326,6 @@ private fun NavigationIcon(
                 matrixUser = currentUserAndNeighbors[page],
                 isCurrentAccount = page == 1,
                 showAvatarIndicator = page == 1 && showAvatarIndicator,
-                reserveStatusEmojiSlot = reserveStatusEmojiSlot,
                 onClick = if (page == 1) {
                     onClick
                 } else {
@@ -344,7 +341,6 @@ private fun AccountIcon(
     matrixUser: MatrixUser,
     isCurrentAccount: Boolean,
     showAvatarIndicator: Boolean,
-    reserveStatusEmojiSlot: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -391,43 +387,6 @@ private fun AccountIcon(
             if (showAvatarIndicator) {
                 RedIndicatorAtom(
                     modifier = Modifier.align(Alignment.TopEnd)
-                )
-            }
-        }
-        if (reserveStatusEmojiSlot) {
-            StatusEmoji(
-                emoji = matrixUser.displayedStatus?.toEmojiText(),
-                modifier = Modifier.offset(x = statusEmojiStartOffset),
-            )
-        }
-    }
-}
-
-private val statusEmojiSize = 20.dp
-
-// The avatar is centered inside a 48dp touch target, so there is already 8dp of free space
-// on its trailing side. Compensate it to end up with a 4dp gap after the avatar itself.
-private val statusEmojiStartOffset = 4.dp - (48.dp - AvatarSize.CurrentUserTopBar.dp) / 2
-
-@Composable
-private fun StatusEmoji(
-    emoji: String?,
-    modifier: Modifier = Modifier,
-) {
-    val density = LocalDensity.current
-    // Ensure the emoji size is not affected by the user's font scale settings
-    val fixedFontScaleDensity = remember(density.density) {
-        Density(density = density.density, fontScale = 1f)
-    }
-    Box(
-        modifier = modifier.size(statusEmojiSize),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (emoji != null) {
-            CompositionLocalProvider(LocalDensity provides fixedFontScaleDensity) {
-                Text(
-                    text = emoji,
-                    style = ElementTheme.typography.fontBodyMdRegular,
                 )
             }
         }

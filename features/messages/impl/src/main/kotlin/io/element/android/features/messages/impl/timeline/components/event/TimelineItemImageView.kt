@@ -8,27 +8,19 @@
 
 package io.element.android.features.messages.impl.timeline.components.event
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.element.android.features.messages.impl.timeline.aTimelineItemEvent
 import io.element.android.features.messages.impl.timeline.components.ATimelineItemEventRow
@@ -65,17 +57,10 @@ fun TimelineItemImageView(
     val a11yLabel = stringResource(CommonStrings.common_image)
     val description = content.caption?.let { "$a11yLabel: $it" } ?: a11yLabel
     Column(modifier = modifier.wrapContentWidth(Alignment.CenterHorizontally)) {
-        val containerShape = if (content.showCaption) RoundedCornerShape(10.dp) else null
-        val containerModifier = if (containerShape != null) {
-            Modifier.clip(containerShape)
-        } else {
-            Modifier
-        }
-
         val eventContentValidation by contentValidationState.collectOverallState()
         val isContentBeingValidated = !eventContentValidation.isValidated()
         TimelineItemAspectRatioBox(
-            modifier = containerModifier
+            modifier = Modifier
                 .blurHashBackground(content.blurhash, alpha = 0.9f)
                 .align(Alignment.CenterHorizontally),
             aspectRatio = coerceRatioWhenHidingContent(content.aspectRatio, hideMediaContent),
@@ -87,17 +72,15 @@ fun TimelineItemImageView(
                     hideContent = hideMediaContent,
                     onShowClick = onShowContentClick,
                 ) {
-                    var isLoaded by remember { mutableStateOf(false) }
                     AsyncImage(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(if (isLoaded) Modifier.background(Color.White) else Modifier)
                             .then(
                                 if (!isTalkbackActive() && onContentClick != null) {
                                     Modifier
                                         .combinedClickable(
                                             interactionSource = null,
-                                            indication = ripple(focusRingShape = containerShape),
+                                            indication = ripple(),
                                             onClick = onContentClick,
                                             onLongClick = onLongClick,
                                         )
@@ -115,7 +98,7 @@ fun TimelineItemImageView(
                             if (url != null) {
                                 handleAsyncImageStateChange(
                                     state = state,
-                                    onLoaded = { isLoaded = true },
+                                    onLoaded = {},
                                     updateContentValidationState = { contentValidationState.update(url, it) },
                                 )
                             }
