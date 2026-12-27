@@ -11,7 +11,6 @@ package io.element.android.appnav.loggedin
 import androidx.annotation.VisibleForTesting
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.element.android.features.networkmonitor.api.NetworkStatus
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.sync.SyncService
@@ -21,7 +20,9 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import timber.log.Timber
 
 @VisibleForTesting
@@ -33,15 +34,17 @@ class SendQueues(
     private val matrixClient: MatrixClient,
     private val syncService: SyncService,
 ) {
-    /**
-     * Launches the send queues retry mechanism in the given [coroutineScope].
-     * Makes sure to re-enable all send queues when the network status is [NetworkStatus.Connected].
-     */
+    /** Resume pending sends on sync startup, reconnection and recoverable queue errors. */
     @OptIn(FlowPreview::class)
     fun launchIn(coroutineScope: CoroutineScope) {
         combine(
             syncService.syncState,
-            matrixClient.sendQueueDisabledFlow().onEach { Timber.tag("SendQueues").d("Send queue disabled for room: $it") },
+            matrixClient.sendQueueDisabledFlow()
+                .onEach { Timber.tag("SendQueues").d("Send queue disabled for room: $it") }
+                .map { Unit }
+                // The SDK does not replay errors from before this collector started.
+                // Seed combine so a running sync can also wake previously paused queues.
+                .onStart { emit(Unit) },
         ) { syncState, _ -> syncState }
             .debounce(SEND_QUEUES_RETRY_DELAY_MILLIS)
             .onEach { syncState ->
