@@ -100,7 +100,7 @@ internal fun EmojiItem(
                     0f
                 }
             }
-            .sizeIn(minWidth = 40.dp, minHeight = 40.dp)
+            .sizeIn(minWidth = 36.dp, minHeight = 36.dp)
             .onSizeChanged { itemSize = it }
             .background(backgroundColor, CircleShape)
             .indication(interactionSource, ripple())

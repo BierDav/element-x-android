@@ -15,8 +15,9 @@ import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.designsystem.theme.navBarSelectedIndicatorContainer
+import io.element.android.libraries.designsystem.theme.navBarSelectedIndicatorIcon
 
 @Composable
 fun RowScope.NavigationBarItem(
@@ -46,10 +47,10 @@ fun RowScope.NavigationBarItem(
 object ElementNavigationBarItemDefaults {
     @Composable
     fun colors() = NavigationBarItemDefaults.colors().copy(
-        selectedIconColor = ElementTheme.colors.iconPrimary,
+        selectedIconColor = ElementTheme.colors.navBarSelectedIndicatorIcon,
         selectedTextColor = ElementTheme.colors.textPrimary,
-        unselectedIconColor = ElementTheme.colors.iconTertiary,
-        unselectedTextColor = ElementTheme.colors.textDisabled,
-        selectedIndicatorColor = Color.Transparent,
+        unselectedIconColor = ElementTheme.colors.iconPrimary,
+        unselectedTextColor = ElementTheme.colors.textPrimary,
+        selectedIndicatorColor = ElementTheme.colors.navBarSelectedIndicatorContainer,
     )
 }

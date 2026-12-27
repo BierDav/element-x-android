@@ -35,15 +35,23 @@ val SemanticColors.roomListRoomMessageDate
 val SemanticColors.placeholderBackground
     get() = bgSubtleSecondary
 
-// This color is not present in Semantic color, so put hard-coded value for now
-@OptIn(CoreColorToken::class)
 val SemanticColors.messageFromMeBackground
-    get() = if (isLight) LightColorTokens.colorGray400 else DarkColorTokens.colorGray500
+    get() = if (isLight) Color(0xFFD9FDD3) else Color(0xFF144D37)
 
-// This color is not present in Semantic color, so put hard-coded value for now
-@OptIn(CoreColorToken::class)
 val SemanticColors.messageFromOtherBackground
-    get() = if (isLight) LightColorTokens.colorGray300 else DarkColorTokens.colorGray400
+    get() = if (isLight) Color(0xFFF0F2F5) else Color(0xFF1F272A)
+
+val SemanticColors.readReceiptReadColor
+    get() = Color(0xFF53BDEB)
+
+val SemanticColors.readReceiptSentColor
+    get() = if (isLight) Color(0xFF667781) else Color(0xFF8696A0)
+
+val SemanticColors.navBarSelectedIndicatorContainer
+    get() = if (isLight) Color(0xFFD8FDD2) else Color(0xFF103629)
+
+val SemanticColors.navBarSelectedIndicatorIcon
+    get() = if (isLight) Color(0xFF103529) else Color(0xFFD5FCDD)
 
 // This color is not present in Semantic color, so put hard-coded value for now
 @OptIn(CoreColorToken::class)

@@ -76,8 +76,6 @@ import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.TimelineRoomInfo
 import io.element.android.features.messages.impl.timeline.aTimelineItemEvent
 import io.element.android.features.messages.impl.timeline.components.event.TimelineItemEventContentView
-import io.element.android.features.messages.impl.timeline.components.receipt.ReadReceiptViewState
-import io.element.android.features.messages.impl.timeline.components.receipt.TimelineItemReadReceiptView
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.model.TimelineItemGroupPosition
 import io.element.android.features.messages.impl.timeline.model.TimelineItemReactions
@@ -131,6 +129,7 @@ import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.EmbeddedEventInfo
 import io.element.android.libraries.matrix.api.timeline.item.ThreadSummary
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
+import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSendState
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageContent
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageShield
 import io.element.android.libraries.matrix.api.timeline.item.event.ProfileDetails
@@ -198,6 +197,7 @@ fun TimelineItemEventRow(
     eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
     modifier: Modifier = Modifier,
     selectionData: TimelineItemSelectionData = TimelineItemSelectionData(),
+    isReadByOthers: Boolean = false,
     eventContentView: @Composable (Modifier, (ContentAvoidingLayoutData) -> Unit) -> Unit = { contentModifier, onContentLayoutChange ->
         // Only pass down a custom clickable lambda if the content can be clicked separately
         val onContentClick = onEventClick.takeUnless { event.isWholeContentClickable }
@@ -256,6 +256,21 @@ fun TimelineItemEventRow(
     }
 
     val canReply = timelineRoomInfo.userHasPermissionToSendMessage && event.canBeRepliedTo
+    val receiptStatus = when {
+        !event.isMine || event.failedToSend -> MessageReceiptStatus.None
+        event.pendingSend()?.second is LocalEventSendState.Sending -> MessageReceiptStatus.Sending
+        isReadByOthers -> MessageReceiptStatus.Read
+        else -> MessageReceiptStatus.Sent
+    }
+    val onEventReadReceiptClick: (() -> Unit)? = if (
+        !isSelectionToggle &&
+        timelineRoomInfo.renderReadReceipts &&
+        event.readReceiptState.receipts.isNotEmpty()
+    ) {
+        { onReadReceiptClick(event) }
+    } else {
+        null
+    }
     val accessibilityActions = rememberTimelineItemAccessibilityActions(
         isEnabled = !isSelectionToggle,
         canReply = canReply,
@@ -292,6 +307,8 @@ fun TimelineItemEventRow(
                         timelineMode = timelineMode,
                         timelineProtectionState = timelineProtectionState,
                         timelineRoomInfo = timelineRoomInfo,
+                        receiptStatus = receiptStatus,
+                        onReadReceiptsClick = onEventReadReceiptClick,
                         interactionSource = interactionSource,
                         onContentClick = onContentClick,
                         onLongClick = onLongClick,
@@ -329,6 +346,8 @@ fun TimelineItemEventRow(
                 timelineMode = timelineMode,
                 timelineProtectionState = timelineProtectionState,
                 timelineRoomInfo = timelineRoomInfo,
+                receiptStatus = receiptStatus,
+                onReadReceiptsClick = onEventReadReceiptClick,
                 interactionSource = interactionSource,
                 onContentClick = onContentClick,
                 onLongClick = onLongClick,
@@ -364,22 +383,6 @@ fun TimelineItemEventRow(
                 }
             )
         }
-
-        // Read receipts / Send state
-        val sendState = event.pendingSend()?.second
-        TimelineItemReadReceiptView(
-            state = ReadReceiptViewState(
-                sendState = sendState,
-                isLastOutgoingMessage = isLastOutgoingMessage,
-                renderReadReceipts = timelineRoomInfo.renderReadReceipts,
-                knownReceipts = event.readReceiptState.receipts,
-            ),
-            onReadReceiptsClick = { onReadReceiptClick(event) },
-            // Not slid: the read receipts sit outside the slid content, so they stay pinned to the end edge in selection mode.
-            modifier = Modifier
-                .padding(top = 4.dp)
-                .hiddenFromAccessibilityWhile(isSelectionToggle)
-        )
     }
 }
 
@@ -535,6 +538,8 @@ private fun TimelineItemEventRowContent(
     timelineMode: Timeline.Mode,
     timelineProtectionState: TimelineProtectionState,
     timelineRoomInfo: TimelineRoomInfo,
+    receiptStatus: MessageReceiptStatus,
+    onReadReceiptsClick: (() -> Unit)?,
     interactionSource: MutableInteractionSource,
     onContentClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -604,6 +609,19 @@ private fun TimelineItemEventRowContent(
             val border = themeColors.borderCriticalSubtle.takeIf { needsInvalidContentCustomisations }
             background to border
         }
+        val isBorderlessUncaptionedMedia = !needsInvalidContentCustomisations &&
+            event.inReplyTo == null &&
+            when (val content = event.content) {
+                is TimelineItemImageContent -> !content.showCaption
+                is TimelineItemVideoContent -> !content.showCaption
+                is TimelineItemStickerContent -> true
+                else -> false
+            }
+        val bubbleBackgroundColor = when {
+            needsInvalidContentCustomisations -> dangerousContentBubbleColor
+            isBorderlessUncaptionedMedia -> Color.Transparent
+            else -> null
+        }
 
         MessageEventBubble(
             modifier = Modifier.layoutId(EventRowLayoutId.Message),
@@ -611,13 +629,15 @@ private fun TimelineItemEventRowContent(
             interactionSource = interactionSource,
             onClick = onContentClick,
             onLongClick = onLongClick,
-            customBackgroundColor = dangerousContentBubbleColor,
+            customBackgroundColor = bubbleBackgroundColor,
             borderColor = borderColor,
         ) {
             MessageEventBubbleContent(
                 event = event,
                 timelineMode = timelineMode,
                 timelineProtectionState = timelineProtectionState,
+                receiptStatus = receiptStatus,
+                onReadReceiptsClick = onReadReceiptsClick,
                 onMessageLongClick = onLongClick,
                 inReplyToClick = inReplyToClick,
                 eventSink = eventSink,
@@ -797,6 +817,8 @@ private fun MessageEventBubbleContent(
     event: TimelineItem.Event,
     timelineMode: Timeline.Mode,
     timelineProtectionState: TimelineProtectionState,
+    receiptStatus: MessageReceiptStatus,
+    onReadReceiptsClick: (() -> Unit)?,
     onMessageLongClick: () -> Unit,
     inReplyToClick: () -> Unit,
     eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
@@ -850,13 +872,16 @@ private fun MessageEventBubbleContent(
                     TimelineEventTimestampView(
                         event = event,
                         eventSink = timestampEventSink,
+                        receiptStatus = receiptStatus,
+                        contentColorOverride = Color.White,
+                        onReadReceiptsClick = onReadReceiptsClick,
                         modifier = Modifier
                             // Outer padding
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                            .background(ElementTheme.colors.bgSubtleSecondary, RoundedCornerShape(10.0.dp))
+                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                             .align(Alignment.BottomEnd)
                             // Inner padding
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
             TimestampPosition.Aligned -> @Composable {
@@ -889,6 +914,8 @@ private fun MessageEventBubbleContent(
                                     event = event,
                                     eventSink = timestampEventSink,
                                     isLayoutDirectionMismatched = originalLayoutDirection != contentDirection,
+                                    receiptStatus = receiptStatus,
+                                    onReadReceiptsClick = onReadReceiptsClick,
                                     modifier = Modifier
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
@@ -903,6 +930,8 @@ private fun MessageEventBubbleContent(
                     TimelineEventTimestampView(
                         event = event,
                         eventSink = timestampEventSink,
+                        receiptStatus = receiptStatus,
+                        onReadReceiptsClick = onReadReceiptsClick,
                         modifier = Modifier
                             .align(Alignment.End)
                             .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -922,26 +951,12 @@ private fun MessageEventBubbleContent(
         modifier: Modifier = Modifier,
         canShrinkContent: Boolean = false,
     ) {
-        val timestampLayoutModifier =
-            if (inReplyToDetails != null && timestampPosition == TimestampPosition.Overlay) {
-                Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
-            } else {
-                Modifier
-            }
-
         val topPadding = if (inReplyToDetails != null) 0.dp else 8.dp
         val contentModifier = when (paddingBehaviour) {
             ContentPadding.Textual ->
                 Modifier.padding(start = 12.dp, end = 12.dp, top = topPadding, bottom = 8.dp)
-            ContentPadding.Media -> {
-                if (inReplyToDetails == null) {
-                    Modifier
-                } else {
-                    Modifier.clip(RoundedCornerShape(10.dp))
-                }
-            }
-            ContentPadding.CaptionedMedia ->
-                Modifier.padding(start = 8.dp, end = 8.dp, top = topPadding, bottom = 8.dp)
+            ContentPadding.Media,
+            ContentPadding.CaptionedMedia -> Modifier
             ContentPadding.InvalidContent -> Modifier.padding(top = topPadding, bottom = 8.dp)
         }
 
@@ -955,7 +970,7 @@ private fun MessageEventBubbleContent(
                 timestampPosition = timestampPosition,
                 timestampEventSink = eventSink,
                 canShrinkContent = canShrinkContent,
-                modifier = timestampLayoutModifier.semantics(mergeDescendants = false) {
+                modifier = Modifier.semantics(mergeDescendants = false) {
                     isTraversalGroup = true
                     traversalIndex = -1f
                 },

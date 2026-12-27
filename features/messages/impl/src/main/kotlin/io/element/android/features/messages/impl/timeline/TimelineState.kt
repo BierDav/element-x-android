@@ -21,6 +21,7 @@ import io.element.android.libraries.matrix.api.core.UniqueId
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.room.tombstone.PredecessorRoom
 import io.element.android.libraries.matrix.api.timeline.Timeline
+import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSendState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -52,8 +53,46 @@ data class TimelineState(
     val hasAnyEvent = lastTimelineEvent != null
     val focusedEventId = focusRequestState.eventId()
 
+    private val readOutgoingEventIds: Set<UniqueId> by lazy {
+        if (!timelineRoomInfo.renderReadReceipts) return@lazy emptySet()
+        val currentUserId = timelineRoomInfo.currentUserId
+        var seenOtherReadReceipt = false
+        buildSet {
+            for (item in timelineItems) {
+                when (item) {
+                    is TimelineItem.Event -> {
+                        if (item.readReceiptState.receipts.any { it.userId != currentUserId }) {
+                            seenOtherReadReceipt = true
+                        }
+                        if (
+                            seenOtherReadReceipt &&
+                            item.isMine &&
+                            !item.failedToSend &&
+                            item.pendingSend()?.second !is LocalEventSendState.Sending
+                        ) {
+                            add(item.id)
+                        }
+                    }
+                    is TimelineItem.GroupedEvents -> {
+                        if (
+                            item.aggregatedReadReceipts.any { it.userId != currentUserId } ||
+                            item.events.any { sub -> sub.readReceiptState.receipts.any { it.userId != currentUserId } }
+                        ) {
+                            seenOtherReadReceipt = true
+                        }
+                    }
+                    is TimelineItem.Virtual -> Unit
+                }
+            }
+        }
+    }
+
     fun isLastOutgoingMessage(uniqueId: UniqueId): Boolean {
         return isLive && lastTimelineEvent != null && lastTimelineEvent.isMine && lastTimelineEvent.id == uniqueId
+    }
+
+    fun isOutgoingMessageRead(uniqueId: UniqueId): Boolean {
+        return uniqueId in readOutgoingEventIds
     }
 }
 

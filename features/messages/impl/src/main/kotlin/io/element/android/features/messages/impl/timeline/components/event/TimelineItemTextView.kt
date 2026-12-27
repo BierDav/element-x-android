@@ -63,7 +63,7 @@ fun TimelineItemTextView(
             }
     }
     val textStyle = when {
-        emojiOnly -> ElementTheme.typography.fontHeadingXlRegular
+        emojiOnly -> ElementTheme.typography.fontHeadingMdRegular
         else -> ElementTheme.typography.fontBodyLgRegular
     }
 

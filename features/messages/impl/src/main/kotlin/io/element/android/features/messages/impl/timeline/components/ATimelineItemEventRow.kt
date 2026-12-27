@@ -23,6 +23,7 @@ internal fun ATimelineItemEventRow(
     timelineMode: Timeline.Mode = Timeline.Mode.Live,
     timelineRoomInfo: TimelineRoomInfo = aTimelineRoomInfo(),
     isLastOutgoingMessage: Boolean = false,
+    isReadByOthers: Boolean = false,
     timelineProtectionState: TimelineProtectionState = aTimelineProtectionState(),
     displayThreadSummaries: Boolean = false,
 ) = TimelineItemEventRow(
@@ -31,6 +32,7 @@ internal fun ATimelineItemEventRow(
     timelineRoomInfo = timelineRoomInfo,
     timelineProtectionState = timelineProtectionState,
     isLastOutgoingMessage = isLastOutgoingMessage,
+    isReadByOthers = isReadByOthers,
     displayThreadSummaries = displayThreadSummaries,
     onEventClick = {},
     onGalleryItemClick = {},

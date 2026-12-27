@@ -68,7 +68,7 @@ import io.element.android.libraries.matrix.ui.model.InviteSender
 import io.element.android.libraries.ui.strings.CommonStrings
 import timber.log.Timber
 
-internal val minHeight = 84.dp
+internal val minHeight = 72.dp
 
 @Composable
 internal fun RoomSummaryRow(
@@ -123,13 +123,15 @@ internal fun RoomSummaryRow(
                     onLongClick = {
                         eventSink(RoomListEvent.ShowContextMenu(room))
                     },
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NameAndTimestampRow(
                         name = room.name,
                         timestamp = room.timestamp,
                         isHighlighted = room.isHighlighted,
-                        dmUserStatus = room.dmUserStatus,
+                        dmUserStatus = null,
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     MessagePreviewAndIndicatorRow(room = room, showUnreadCount = showUnreadCount, showAllActivity = showAllActivity)
                 }
             }
@@ -140,6 +142,7 @@ internal fun RoomSummaryRow(
                     onLongClick = {
                         Timber.d("Long click on knocked room")
                     },
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NameAndTimestampRow(
                         name = room.name,
@@ -177,6 +180,7 @@ private fun RoomSummaryScaffoldRow(
     onLongClick: (RoomListRoomSummary) -> Unit,
     modifier: Modifier = Modifier,
     hideAvatarImage: Boolean = false,
+    verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val clickModifier = Modifier
@@ -193,8 +197,9 @@ private fun RoomSummaryScaffoldRow(
             .fillMaxWidth()
             .heightIn(min = minHeight)
             .then(clickModifier)
-            .padding(horizontal = 16.dp, vertical = 11.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .height(IntrinsicSize.Min),
+        verticalAlignment = verticalAlignment,
     ) {
         Avatar(
             avatarData = room.avatarData,
@@ -289,8 +294,8 @@ private fun MessagePreviewAndIndicatorRow(
                 text = stringResource(R.string.screen_roomlist_tombstoned_room_description),
                 color = ElementTheme.colors.roomListRoomMessage,
                 style = ElementTheme.typography.fontBodyMdRegular,
-                minLines = 2,
-                maxLines = 2,
+                minLines = 1,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         } else {
@@ -310,8 +315,8 @@ private fun MessagePreviewAndIndicatorRow(
                     text = stringResource(CommonStrings.common_message_failed_to_send),
                     color = ElementTheme.colors.textCriticalPrimary,
                     style = ElementTheme.typography.fontBodyMdRegular,
-                    minLines = 2,
-                    maxLines = 2,
+                    minLines = 1,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             } else {
@@ -335,8 +340,8 @@ private fun MessagePreviewAndIndicatorRow(
                     text = annotatedMessagePreview,
                     color = ElementTheme.colors.roomListRoomMessage,
                     style = ElementTheme.typography.fontBodyMdRegular,
-                    minLines = 2,
-                    maxLines = 2,
+                    minLines = 1,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

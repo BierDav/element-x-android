@@ -145,6 +145,12 @@ class HomeFlowNode(
 
     private fun onMenuActionClick(activity: Activity, roomListMenuAction: RoomListMenuAction) {
         when (roomListMenuAction) {
+            RoomListMenuAction.StartChat -> {
+                callback.navigateToCreateRoom()
+            }
+            RoomListMenuAction.CreateSpace -> {
+                callback.navigateToCreateSpace()
+            }
             RoomListMenuAction.InviteFriends -> {
                 inviteFriendsUseCase.execute(activity)
             }

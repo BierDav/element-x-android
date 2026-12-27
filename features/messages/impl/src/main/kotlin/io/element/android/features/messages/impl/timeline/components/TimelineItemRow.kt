@@ -93,6 +93,7 @@ internal fun TimelineItemRow(
     eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
     modifier: Modifier = Modifier,
     animateSizeChanges: Boolean = true,
+    isReadByOthers: Boolean = false,
     eventContentView: @Composable (TimelineItem.Event, Modifier, (ContentAvoidingLayoutData) -> Unit) -> Unit =
         { event, contentModifier, onContentLayoutChange ->
             TimelineItemEventContentView(
@@ -135,6 +136,7 @@ internal fun TimelineItemRow(
             timelineRoomInfo = timelineRoomInfo,
             timelineProtectionState = timelineProtectionState,
             isLastOutgoingMessage = isLastOutgoingMessage,
+            isReadByOthers = isReadByOthers,
             focusedEventId = focusedEventId,
             displayThreadSummaries = displayThreadSummaries,
             onUserDataClick = onUserDataClick,
@@ -200,6 +202,7 @@ private fun TimelineItemRowContent(
     modifier: Modifier = Modifier,
     selectionData: TimelineItemSelectionData = TimelineItemSelectionData(),
     animateSizeChanges: Boolean = true,
+    isReadByOthers: Boolean = false,
     eventContentView: @Composable (TimelineItem.Event, Modifier, (ContentAvoidingLayoutData) -> Unit) -> Unit,
 ) {
     Box(modifier) {
@@ -277,8 +280,7 @@ private fun TimelineItemRowContent(
                                     }
                                     // For Polls, allow the answers to be traversed by Talkback
                                     isTraversalGroup = timelineItem.content is TimelineItemPollContent ||
-                                        timelineItem.failedToSend ||
-                                        timelineItem.messageShield != null
+                                        timelineItem.failedToSend
                                     // TODO Also set to true when the event has link(s)
                                 }
                                 // Custom clickable that applies over the whole item for accessibility
@@ -302,6 +304,7 @@ private fun TimelineItemRowContent(
                             timelineRoomInfo = timelineRoomInfo,
                             timelineProtectionState = timelineProtectionState,
                             isLastOutgoingMessage = isLastOutgoingMessage,
+                            isReadByOthers = isReadByOthers,
                             displayThreadSummaries = displayThreadSummaries,
                             onEventClick = { onContentClick(timelineItem) },
                             onLongClick = { onLongClick(timelineItem) },
