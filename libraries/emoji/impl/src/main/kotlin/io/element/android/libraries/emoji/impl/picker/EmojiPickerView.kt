@@ -222,10 +222,10 @@ private fun EmojiResults(
 ) {
     LazyVerticalGrid(
         modifier = Modifier.fillMaxSize(),
-        columns = GridCells.Adaptive(minSize = 48.dp),
-        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        columns = GridCells.Adaptive(minSize = 44.dp),
+        contentPadding = PaddingValues(vertical = 8.dp, horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(emojis, key = { it.unicode }) { item ->
             EmojiItem(
@@ -236,7 +236,7 @@ private fun EmojiResults(
                 onLongPress = onLongPress,
                 skinPickerEmoji = skinPickerEmoji,
                 onDismissSkinPicker = onDismissSkinPicker,
-                emojiSize = 32.dp.toSp(),
+                emojiSize = 24.dp.toSp(),
                 selectedSkinUnicodes = selectedEmojis,
                 hasSelectedSkin = item.skins?.any { skin -> skin.unicode in selectedEmojis } == true,
                 contentDescription = contentDescription,

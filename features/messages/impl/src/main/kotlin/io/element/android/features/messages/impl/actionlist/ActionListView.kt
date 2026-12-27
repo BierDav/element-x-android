@@ -360,7 +360,7 @@ private fun MessageSummary(
     }
 }
 
-private val emojiRippleRadius = 24.dp
+private val emojiRippleRadius = 20.dp
 
 @Composable
 private fun EmojiReactionsRow(
@@ -371,7 +371,7 @@ private fun EmojiReactionsRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.padding(end = 16.dp, top = 16.dp, bottom = 16.dp),
+        modifier = modifier.padding(end = 12.dp, top = 12.dp, bottom = 12.dp),
     ) {
         val backgroundColor = ElementTheme.colors.bgCanvasDefault
 
@@ -394,8 +394,8 @@ private fun EmojiReactionsRow(
                         size = Size(gradientWidth, size.height)
                     )
                 },
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(recentEmojis) { emoji ->
                 val isHighlighted = highlightedEmojis.contains(emoji)
@@ -414,8 +414,8 @@ private fun EmojiReactionsRow(
 
         Box(
             modifier = Modifier
-                .padding(end = 10.dp)
-                .requiredSize(48.dp),
+                .padding(end = 4.dp)
+                .requiredSize(40.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
             Icon(
@@ -494,7 +494,7 @@ private fun EmojiButton(
     )
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(40.dp)
             .background(backgroundColor, CircleShape)
             .clickable(
                 onClickLabel = a11yClickLabel,
@@ -506,7 +506,7 @@ private fun EmojiButton(
     ) {
         Text(
             emoji,
-            style = ElementTheme.typography.fontBodyLgRegular.copy(fontSize = 24.dp.toSp(), color = Color.White),
+            style = ElementTheme.typography.fontBodyLgRegular.copy(fontSize = 22.dp.toSp(), color = Color.White),
         )
     }
 }
