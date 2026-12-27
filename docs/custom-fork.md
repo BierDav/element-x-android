@@ -37,11 +37,16 @@ and does not record session replays, interaction breadcrumbs or performance trac
 
 ## Check an over-the-air update
 
-The version in Settings ends in the short Git commit of the running fork code.
-Open the app online for at least five seconds, then start a fresh process. For a
-manual check use Android's **Force stop** and reopen the app. Swiping the app out
-of Recents may leave it running. The commit should change to the published one
-while the numeric Android version code stays the same. Never clear storage.
+The nightly checks automatically on startup and after five seconds in the
+foreground. Open **Settings → Overdub updates** to check again or retry a
+failed check. This checks for patches compatible with the installed build.
+Keep Obtainium enabled for full APK upgrades.
+
+A downloaded patch takes effect the next time the app process starts. To apply
+it immediately, tap **App info**, choose **Force stop**, then reopen the app.
+Swiping the app out of Recents may leave it running. Never clear storage.
+The short Git commit at the end of the version in Settings should change to
+the published one while the numeric Android version code stays the same.
 
 [Overdub](https://github.com/BierDav/overdub) is experimental. It checks signatures
 and the native build ID. The server receives a random installation ID and health
@@ -50,13 +55,65 @@ is marked healthy after five seconds resumed. The runtime can roll back a bad
 patch. Repository writers can take a rollout back in the
 [console](https://overdub.quickme.at/). That returns the phone to the shipped APK.
 
+## Self-updating development build
+
+Fleet installs `at.quickme.element.debug` on the Pixel only when that package
+is missing. It verifies the current signed Overdub offer and the APK before
+installing it. The nightly stays installed with its data. Sign in separately
+in the debug app. Use a test account because this build is debuggable.
+
+The app checks for updates on foreground entry at most every 15 minutes.
+**Settings → Overdub APK updates** also allows a manual check and retry.
+The QuickMe build downloads new APKs automatically. It defers installation
+during sign-in, calls and open conversations. Android may ask you to allow
+installation from this source or confirm an update. Reopen the app afterwards.
+
+On pushes to `main`, the debug jobs in `fork-kit.yml` build an unsigned
+F-Droid debug APK with `-PquickmeDebug=true -PforkCode=<Unix seconds>`.
+The isolated `debug-apk-signing` job uses a dedicated Android signer and
+Overdub key. It publishes to the `development` channel of
+`https://overdub.quickme.at/element-x-android-debug` using GitHub Actions OIDC.
+Keep that environment restricted to `main`. Keep both private keys backed
+up. Changing the Android signer prevents in-place upgrades.
+
+## Try a separate development feed
+
+Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.4/docs/android-apk.md)
+requires Android 8 or later. Local debug builds use the public debug keystore
+in this repository and cannot replace the Fleet build. Use a separate device
+or emulator for local testing.
+
+1. Use the matching Overdub CLI to run `overdub keygen` once outside the checkout.
+   Keep the private key for publishing. Use a dedicated HTTPS feed and the public
+   key printed by the CLI. Keep them separate from the nightly patch rollout.
+2. Set `overdubApkServer` and `overdubApkPublicKey` as Gradle properties and build
+   a universal debug APK. Increase `forkCode` for each publication.
+
+   ```sh
+   ./gradlew :app:assembleFdroidDebug -PforkCode="$(date +%s)" \
+     -PoverdubApkServer="$FEED_URL" -PoverdubApkPublicKey="$PUBLIC_KEY"
+   ```
+
+3. Install the first build manually. To prepare a later build for a static feed, run
+   `overdub publish-apk app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk --key "$KEY_FILE" --to public/`.
+   Serve the contents of `public/` at the feed URL. Upload the APK before its
+   `latest` descriptor. Keep the same Android signer and the default `development` channel.
+4. Open **Settings → Overdub APK updates** to check manually. Local feeds ask
+   before downloading a build. Android may also request installation approval.
+
+Omitting all feed properties keeps the usual debug build and its Android 7 minimum.
+Nightly and release builds never include the development installer.
+
 ## Ship a change
 
-* The normal Android Gradle modules stay native. Overdub 0.1.0-beta.2 targets Kotlin
+* The normal Android Gradle modules stay native. Overdub targets Kotlin
   Multiplatform, so `fork/` is a separate Android KMP build included in the app.
   Put updateable Kotlin and Jetpack Compose code under `fork/src/androidMain/kotlin/`.
   The main content frame and version formatter are examples. Adding new entry
   points to the surrounding app requires an APK.
+* Keep the Overdub version in the Gradle catalogue and the CLI version and
+  SHA-256 in `fork-kit.yml` in sync. Ship a new APK and its manifests after
+  upgrading Overdub, before publishing patches built with the new compiler.
 * Every push to `main` queues a cumulative update. The job compares each release
   with the full pushed tree. It restores the seven latest nightlies up to the
   last native change from their `overdub.zip` release assets. Keep the assets
@@ -72,8 +129,9 @@ patch. Repository writers can take a rollout back in the
   the next sync indefinitely. The guard runs only for pull requests. The native
   workflow runs separately and its failures still block automatic merges.
 * Run `python3 -B -m unittest discover -s tools/fork/tests` to test release selection.
-  With JDK 21 and Android SDK 37.1 installed, run `./gradlew -p fork overdubRelease`,
-  edit a function and run `./gradlew -p fork overdubUpdateAndroid -Poverdub.mode=patch` to inspect a local patch.
+  With JDK 21, Android SDK 37.1 and the matching Overdub CLI installed, run
+  `./gradlew -p fork overdubRelease`, edit a function and run `overdub update --project fork`.
+  Inspect a local patch with `overdub inspect fork/build/overdub/updates/local/android.ovd`.
   Local release data stays out of Git.
 
 ## Maintenance

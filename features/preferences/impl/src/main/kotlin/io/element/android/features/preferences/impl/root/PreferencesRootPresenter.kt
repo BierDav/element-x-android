@@ -20,6 +20,7 @@ import dev.zacsweers.metro.Inject
 import io.element.android.compound.theme.Theme
 import io.element.android.compound.theme.mapToTheme
 import io.element.android.features.location.api.LocationService
+import io.element.android.features.preferences.api.AppUpdates
 import io.element.android.features.preferences.impl.account.PreferencesAccountState
 import io.element.android.features.preferences.impl.userstatus.UserStatusState
 import io.element.android.features.preferences.impl.utils.ShowDeveloperSettingsProvider
@@ -58,6 +59,7 @@ class PreferencesRootPresenter(
     private val matrixClient: MatrixClient,
     private val analyticsService: AnalyticsService,
     private val versionFormatter: VersionFormatter,
+    private val appUpdates: AppUpdates,
     private val snackbarDispatcher: SnackbarDispatcher,
     private val showDeveloperSettingsProvider: ShowDeveloperSettingsProvider,
     private val featureFlagService: FeatureFlagService,
@@ -139,11 +141,13 @@ class PreferencesRootPresenter(
         val showLabsItem = remember { featureFlagService.getAvailableFeatures(isInLabs = true).isNotEmpty() }
 
         val showDeveloperSettings by showDeveloperSettingsProvider.showDeveloperSettings.collectAsState()
+        val updateStatus by appUpdates.status.collectAsState()
 
         val isLocationServiceAvailable by remember { locationService.isServiceAvailable() }.collectAsState()
 
         fun handleEvent(event: PreferencesRootEvent) {
             when (event) {
+                PreferencesRootEvent.CheckForUpdates -> appUpdates.checkForUpdates()
                 is PreferencesRootEvent.OnVersionInfoClick -> {
                     showDeveloperSettingsProvider.unlockDeveloperSettings(coroutineScope)
                 }
@@ -169,6 +173,7 @@ class PreferencesRootPresenter(
             messageTextSize = messageTextSize,
             availableThemeOptions = availableThemeOptions,
             version = remember { versionFormatter.get() },
+            updateStatus = updateStatus,
             isMultiAccountEnabled = isMultiAccountEnabled,
             isOtherAccountsSectionExpanded = isOtherAccountsSectionExpanded,
             otherSessions = otherSessions,

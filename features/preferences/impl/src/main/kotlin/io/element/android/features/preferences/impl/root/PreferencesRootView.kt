@@ -68,6 +68,7 @@ fun PreferencesRootView(
     onOpenMessageTextSize: () -> Unit,
     onOpenLockScreenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onOpenDeveloperSettings: () -> Unit,
     onOpenMediaSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
@@ -82,6 +83,7 @@ fun PreferencesRootView(
     onSignOutClick: () -> Unit,
     onDeactivateClick: () -> Unit,
     modifier: Modifier = Modifier,
+    apkUpdates: @Composable () -> Unit = {},
 ) {
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
 
@@ -141,6 +143,8 @@ fun PreferencesRootView(
             GeneralSection(
                 state = state,
                 onOpenAbout = onOpenAbout,
+                onOpenAppInfo = onOpenAppInfo,
+                apkUpdates = apkUpdates,
                 onOpenAnalytics = onOpenAnalytics,
                 onOpenDeveloperSettings = onOpenDeveloperSettings,
                 onOpenLabs = onOpenLabs,
@@ -259,7 +263,9 @@ private fun AppSettingsSection(
 @Composable
 private fun ColumnScope.GeneralSection(
     state: PreferencesRootState,
+    apkUpdates: @Composable () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onOpenAnalytics: () -> Unit,
     onOpenLabs: () -> Unit,
     onOpenDeveloperSettings: () -> Unit,
@@ -280,6 +286,14 @@ private fun ColumnScope.GeneralSection(
             content = { Text(stringResource(id = R.string.screen_labs_title)) },
             leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Labs())),
             onClick = onOpenLabs,
+        )
+    }
+    apkUpdates()
+    state.updateStatus?.let { status ->
+        AppUpdatesPreference(
+            status = status,
+            onCheck = { state.eventSink(PreferencesRootEvent.CheckForUpdates) },
+            onOpenAppInfo = onOpenAppInfo,
         )
     }
     ListItem(
@@ -350,6 +364,7 @@ private fun ContentToPreview(state: PreferencesRootState) {
         onOpenMediaSettings = {},
         onOpenLabs = {},
         onOpenAbout = {},
+        onOpenAppInfo = {},
         onOpenMessageTextSize = {},
         onOpenLockScreenSettings = {},
         onEditProfileClick = {},

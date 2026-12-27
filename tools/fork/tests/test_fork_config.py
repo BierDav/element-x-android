@@ -1,4 +1,5 @@
 import re
+import tomllib
 import unittest
 from pathlib import Path
 from urllib.parse import urlparse
@@ -28,6 +29,12 @@ def _is_subdomain(host, candidate):
 
 
 class ForkConfigTest(unittest.TestCase):
+    def test_overdub_cli_matches_runtime_and_compiler(self):
+        catalog = tomllib.loads((ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8"))
+        version = catalog["versions"]["overdub"]
+        workflow = (ROOT / ".github/workflows/fork-kit.yml").read_text(encoding="utf-8")
+        self.assertIn(f"overdub_version={version}", workflow.split())
+
     def test_fork_version_is_http_header_ascii(self):
         source = FORK_KT.read_text(encoding="utf-8")
         match = re.search(r'fun\s+forkVersion\([^)]*\)\s*:\s*String\s*=\s*"([^"]*)"', source)
