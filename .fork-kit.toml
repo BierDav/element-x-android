@@ -31,6 +31,12 @@ summary = "Register the built-in QuickMe distributor and listen for Matrix push 
 paths = ["libraries/pushproviders/unifiedpush/**", "libraries/push/impl/**/DefaultPushService*.kt"]
 
 [[patch]]
+id = "resume-send-queues"
+summary = "Wake previously paused send queues when sync starts or reconnects"
+paths = ["appnav/src/**/loggedin/SendQueues*.kt"]
+tests = ["SendQueuesTest"]
+
+[[patch]]
 id = "quickme-whatsapp-ui"
 summary = "Apply WhatsApp-inspired palette, docked navigation, borderless media, composer, compact open-source emojis, and real checkmark read receipts"
 paths = [
