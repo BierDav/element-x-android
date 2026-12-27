@@ -2,13 +2,18 @@ plugins {
     kotlin("multiplatform") version libs.versions.kotlin.get()
     alias(libs.plugins.compose.compiler)
     id("com.android.kotlin.multiplatform.library") version libs.versions.android.gradle.plugin.get()
-    id("at.quickme.overdub") version "0.1.0-beta.2"
+    alias(libs.plugins.overdub)
 }
 
 group = "at.quickme"
 version = "1"
 
 overdub { release = providers.environmentVariable("NIGHTLY_CODE").orElse("local") }
+
+// The CLI runs the aggregate task, which can miss the Android target in a standalone KMP build.
+if (providers.gradleProperty("overdub.mode").orNull == "patch") {
+    tasks.named("overdubUpdate") { dependsOn("overdubUpdateAndroid") }
+}
 
 kotlin {
     android {

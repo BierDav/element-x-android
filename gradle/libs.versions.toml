@@ -9,6 +9,7 @@ kotlin = "2.5.0"
 kotlinpoet = "2.4.0"
 ksp = "2.3.16"
 firebaseAppDistribution = "5.3.1"
+overdub = "0.1.0-beta.4"
 
 # AndroidX
 core = "1.19.1"
@@ -68,6 +69,7 @@ element_call = "0.2.0"
 
 [libraries]
 # Project
+overdub-runtime = { module = "at.quickme.overdub:overdub-runtime", version.ref = "overdub" }
 android_gradle_plugin = { module = "com.android.tools.build:gradle", version.ref = "android_gradle_plugin" }
 compose_compiler_plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 # https://developer.android.com/studio/write/java8-support#library-desugaring-versions
@@ -254,6 +256,8 @@ androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version
 [bundles]
 
 [plugins]
+overdub = { id = "at.quickme.overdub", version.ref = "overdub" }
+overdubApk = { id = "at.quickme.overdub.apk", version.ref = "overdub" }
 android_application = { id = "com.android.application", version.ref = "android_gradle_plugin" }
 android_library = { id = "com.android.library", version.ref = "android_gradle_plugin" }
 kotlin_jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

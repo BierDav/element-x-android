@@ -8,6 +8,7 @@
 
 @file:Suppress("UnstableApiUsage")
 
+import at.quickme.overdub.gradle.ApkExtension
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
 import com.android.build.gradle.internal.tasks.factory.dependsOn
@@ -34,11 +35,46 @@ plugins {
     id("kotlin-parcelize")
     alias(libs.plugins.licensee)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.overdubApk) apply false
     // To be able to update the firebase.xml files, uncomment and build the project
     // alias(libs.plugins.gms.google.services)
 }
 
 val forkCode = providers.gradleProperty("forkCode").map(String::toInt).orNull
+val quickmeDebug = providers.gradleProperty("quickmeDebug").map(String::toBooleanStrict).getOrElse(false)
+
+// Full APK upgrades are only supported on debuggable builds with a dedicated feed.
+val apkServer = providers.gradleProperty("overdubApkServer")
+val apkPublicKey = providers.gradleProperty("overdubApkPublicKey")
+if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
+    pluginManager.apply(libs.plugins.overdubApk.get().pluginId)
+    extensions.configure<ApkExtension> {
+        if (quickmeDebug) {
+            require(forkCode != null && !apkServer.isPresent && !apkPublicKey.isPresent) {
+                "QuickMe development builds require forkCode and use their own signed feed"
+            }
+            server.set("https://overdub.quickme.at/element-x-android-debug")
+            publicKey.set("BPYwvHLuFxJywlfMNh9F54uLXwpTGVxx3uUEKKgH1ythhZ1zG3ze7JXehdNDC9tSp910WC/H7fsGgELDD2ULyRY=")
+            automatic.set(true)
+        } else {
+            require(apkServer.isPresent && apkPublicKey.isPresent) { "Set both overdubApkServer and overdubApkPublicKey" }
+            server.set(apkServer)
+            publicKey.set(apkPublicKey)
+        }
+    }
+    android.sourceSets.named("debug") {
+        kotlin.directories.add("src/overdubApk/kotlin")
+        res.directories.add("src/overdubApk/res")
+    }
+    android.sourceSets.named("testDebug") {
+        kotlin.directories.add("src/overdubApk/test")
+    }
+    android.testOptions.unitTests.isIncludeAndroidResources = true
+    dependencies.add("testDebugImplementation", libs.androidx.compose.ui.test.junit)
+    androidComponents.beforeVariants(androidComponents.selector().withBuildType("debug")) {
+        it.minSdk = maxOf(it.minSdk ?: 0, 26)
+    }
+}
 
 android {
     namespace = "io.element.android.x"
@@ -124,7 +160,13 @@ android {
                 "$oAuthRedirectSchemeBase.debug",
             )
             applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debug")
+            if (quickmeDebug) {
+                // Only the isolated publishing job has the permanent development signing key.
+                signingConfig = null
+                versionNameSuffix = "-dev.$forkCode"
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
 
         getByName("release") {
@@ -274,7 +316,7 @@ setupDependencyInjection(generateNodeFactories = false)
 
 dependencies {
     implementation("at.quickme:element-fork:1")
-    implementation("at.quickme.overdub:overdub-runtime:0.1.0-beta.2")
+    implementation(libs.overdub.runtime)
     allLibrariesImpl()
     allServicesImpl(project)
     if (isEnterpriseBuild) {

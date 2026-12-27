@@ -9,6 +9,7 @@
 package io.element.android.features.preferences.impl.root
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import io.element.android.features.preferences.api.AppUpdates
 import io.element.android.features.preferences.impl.account.PreferencesAccountState
 import io.element.android.features.preferences.impl.account.aPreferencesAccountState
 import io.element.android.features.preferences.impl.userstatus.UserStatusPickerState
@@ -84,6 +85,7 @@ open class PreferencesRootStatePreviewParam : PreviewParameterProvider<Preferenc
             ),
             // Message text at the largest size
             aPreferencesRootState(messageTextSize = MessageTextSize.MAX),
+            aPreferencesRootState(updateStatus = AppUpdates.Status.RestartRequired),
         )
 }
 
@@ -91,6 +93,7 @@ fun aPreferencesRootState(
     myUser: MatrixUser = aMatrixUser(),
     preferencesAccountState: PreferencesAccountState = aPreferencesAccountState(),
     version: String = "Version 1.1 (1)",
+    updateStatus: AppUpdates.Status? = null,
     isMultiAccountEnabled: Boolean = false,
     isOtherAccountsSectionExpanded: Boolean = false,
     theme: ThemeOption = ThemeOption.System,
@@ -108,6 +111,7 @@ fun aPreferencesRootState(
     myUser = myUser,
     preferencesAccountState = preferencesAccountState,
     version = version,
+    updateStatus = updateStatus,
     isMultiAccountEnabled = isMultiAccountEnabled,
     theme = theme,
     availableThemeOptions = availableThemeOptions.toImmutableList(),
