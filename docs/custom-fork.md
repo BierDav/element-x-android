@@ -62,11 +62,18 @@ is missing. It verifies the current signed Overdub offer and the APK before
 installing it. The nightly stays installed with its data. Sign in separately
 in the debug app. Use a test account because this build is debuggable.
 
-The app checks for updates on foreground entry at most every 15 minutes.
-**Settings → Overdub APK updates** also allows a manual check and retry.
-The QuickMe build downloads new APKs automatically. It defers installation
-during sign-in, calls and open conversations. Android may ask you to allow
-installation from this source or confirm an update. Reopen the app afterwards.
+Open **Settings → Overdub APK updates** to manage the debug app’s own updates.
+On Main, **Install now** checks for a newer signed APK or installs the verified
+download. **Install when idle** waits until sign-in, calls and open conversations
+are finished. Track checks normally run on foreground entry at most once every
+15 minutes. A live dev server checks the installed APK feed every ten seconds
+in the foreground and starts installation as soon as verification succeeds,
+even in an open chat. Package replacement stops the app. Reopen it afterwards.
+
+To use **Enable Shizuku**, start Shizuku and grant access from Overdub settings.
+The grant covers the whole debug app, including code from live previews.
+Only authorise it if you trust every source. Revoke the grant in Shizuku.
+Android may ask you to confirm installation when Shizuku is unavailable.
 
 On pushes to `main`, the debug jobs in `fork-kit.yml` build an unsigned
 F-Droid debug APK with `-PquickmeDebug=true -PforkCode=<Unix seconds>`.
@@ -78,7 +85,7 @@ up. Changing the Android signer prevents in-place upgrades.
 
 ## Try a separate development feed
 
-Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.4/docs/android-apk.md)
+Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.5/docs/android-apk.md)
 requires Android 8 or later. Local debug builds use the public debug keystore
 in this repository and cannot replace the Fleet build. Use a separate device
 or emulator for local testing.
@@ -98,8 +105,8 @@ or emulator for local testing.
    `overdub publish-apk app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk --key "$KEY_FILE" --to public/`.
    Serve the contents of `public/` at the feed URL. Upload the APK before its
    `latest` descriptor. Keep the same Android signer and the default `development` channel.
-4. Open **Settings → Overdub APK updates** to check manually. Local feeds ask
-   before downloading a build. Android may also request installation approval.
+4. Open **Settings → Overdub APK updates** to check manually. Android may ask
+   for installation approval. Enabling Shizuku is optional.
 
 Omitting all feed properties keeps the usual debug build and its Android 7 minimum.
 Nightly and release builds never include the development installer.
@@ -144,7 +151,7 @@ Review upstream changes to `.github/` before dispatching the central workflow
 for this repository with `allow-workflow-changes`. Check for new upstream workflows
 and disable them in Actions. The inherited workflows remain unchanged on disk.
 
-Keep GitHub's `apk-signing` and `ota-signing` environments restricted to the branch
+Keep the `apk-signing`, `debug-apk-signing` and `ota-signing` environments restricted to the branch
 `main` only. PR builds are unsigned. The publishing runners never check out app code.
 An encrypted external backup holds the PKCS12 keystore, its password and the
 Overdub signing key. Restore the original keys if an environment must be recreated.

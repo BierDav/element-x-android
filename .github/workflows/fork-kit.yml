@@ -73,11 +73,11 @@ jobs:
       - &cli
         name: Verify and install the Overdub CLI
         run: |
-          overdub_version=0.1.0-beta.4
+          overdub_version=0.1.0-beta.5
           cli=overdub-cli-$overdub_version
           cd "$RUNNER_TEMP"
           curl -fsSL --retry 3 "https://github.com/BierDav/overdub/releases/download/v$overdub_version/$cli.zip" -o cli.zip
-          echo 'e6757abe456114fb81e94ec1aecaca81b8d612f2852a41ad4eeac41d4e600676  cli.zip' | sha256sum -c
+          echo 'd7af5c99290e96753e525a1138ffc812f5775772bf454470e44a25ed0b3f54ee  cli.zip' | sha256sum -c
           unzip -q cli.zip
           echo "$RUNNER_TEMP/$cli/bin" >> "$GITHUB_PATH"
       - name: Build cumulative updates
@@ -146,7 +146,8 @@ jobs:
           bash tools/fork/stamp.sh
           ./gradlew --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false --max-workers=3 \
             -Pkotlin.compiler.execution.strategy=in-process -PforkCode="$code" -PquickmeDebug=true -PuseLegacyPackaging=true \
-            :app:assembleFdroidDebug :app:testFdroidDebugUnitTest --tests io.element.android.x.DebugApkUpdatesTest
+            :app:assembleFdroidDebug :app:testFdroidDebugUnitTest --tests io.element.android.x.DebugApkUpdatesTest \
+            --tests io.element.android.x.OverdubSourcesTest
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apk

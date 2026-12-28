@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 /** Entry in Settings contributed only by builds with a development APK feed. */
 interface ApkUpdatesRenderer {
     @Composable
-    fun Observe()
+    fun Observe(content: @Composable () -> Unit)
 
     @Composable
     fun Render(modifier: Modifier)
