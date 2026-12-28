@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.requiredSize
@@ -153,7 +154,7 @@ fun TextComposer(
     }
 
     val layoutModifier = modifier
-        .fillMaxSize()
+        .fillMaxWidth()
         .height(IntrinsicSize.Min)
 
     val placeholder = if (composerMode.inThread || composerMode is MessageComposerMode.Normal && isInThreadTimeline) {
@@ -178,7 +179,7 @@ fun TextComposer(
     val trailingInputActions: (@Composable () -> Unit)? = if (showInlineAttachments) {
         @Composable {
             Row(
-                modifier = Modifier.padding(end = 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 InlineComposerIconButton(
@@ -240,7 +241,7 @@ fun TextComposer(
                             placeholder = placeholder,
                             registerStateUpdates = true,
                             modifier = Modifier
-                                .padding(top = 4.dp, bottom = 6.dp)
+                                .padding(vertical = 3.dp)
                                 .fillMaxWidth(),
                             style = ElementRichTextEditorStyle.composerStyle(hasFocus = state.richTextEditorState.hasFocus),
                             resolveMentionDisplay = resolveMentionDisplay,
@@ -534,7 +535,7 @@ private fun StandardLayout(
                 is MessageComposerMode.Edit,
                 is MessageComposerMode.Reply -> {
                     if (voiceMessageState is VoiceMessageState.Idle) {
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                     } else {
                         IconButton(
                             modifier = Modifier
@@ -562,7 +563,7 @@ private fun StandardLayout(
             }
             Box(
                 modifier = Modifier
-                    .padding(bottom = 8.dp, top = 8.dp)
+                    .padding(vertical = 6.dp)
                     .weight(1f)
             ) {
                 val movableVoiceRecording = remember { movableContentOf { voiceRecording() } }
@@ -584,7 +585,7 @@ private fun StandardLayout(
             val endButtonContentDescription = stringResource(endButtonParams.endButtonContentDescriptionResId)
             IconButton(
                 modifier = Modifier
-                    .padding(bottom = 5.dp, top = 5.dp, end = 6.dp, start = 6.dp)
+                    .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
                     .size(48.dp)
                     .clearAndSetSemantics {
                         contentDescription = endButtonContentDescription
@@ -693,7 +694,7 @@ private fun TextInputBox(
         modifier = Modifier
             .clip(roundedCorners)
             .background(color = bgColor)
-            .requiredHeightIn(min = 44.dp)
+            .requiredHeightIn(min = 48.dp)
             .fillMaxSize()
             .then(modifier),
     ) {
@@ -702,18 +703,14 @@ private fun TextInputBox(
                 composerMode = composerMode,
                 onResetComposerMode = onResetComposerMode,
             )
-        } else {
-            // Top padding for the message composer box
-            Spacer(Modifier.height(4.dp))
         }
 
         Row(verticalAlignment = Alignment.Bottom) {
             leadingContent?.invoke()
             Box(
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .padding(
-                        top = 1.dp,
-                        bottom = 4.dp,
                         start = if (leadingContent != null) 0.dp else 12.dp,
                         end = if (trailingContent != null) 0.dp else 12.dp,
                     )
@@ -751,9 +748,7 @@ private fun AddEmojiButton(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier
-            .padding(start = 2.dp, bottom = 4.dp)
-            .size(width = 40.dp, height = 34.dp),
+        modifier = Modifier.size(48.dp),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(
@@ -776,7 +771,7 @@ private fun InlineComposerIconButton(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.size(width = 36.dp, height = 34.dp),
+        modifier = Modifier.size(width = 44.dp, height = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(

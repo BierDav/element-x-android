@@ -6,6 +6,8 @@
 package io.element.android.libraries.architecture
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -31,6 +34,7 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.compose.NavigationBackHandler
 import com.bumble.appyx.core.navigation.BaseNavModel
 import com.bumble.appyx.core.navigation.NavKey
@@ -140,10 +144,25 @@ private fun <T : Any> BaseFlowNode<T>.FlowDisplay(
         navigationEventState = events,
         modifier = modifier,
         transitionSpec = {
-            (slideInHorizontally(tween(190)) { direction * it / 12 } + fadeIn(tween(150))) togetherWith fadeOut(tween(120))
+            slideInHorizontally(tween(260)) { direction * it } togetherWith
+                (slideOutHorizontally(tween(260)) { -direction * it / 4 } + fadeOut(tween(260), targetAlpha = 0.84f))
         },
-        popTransitionSpec = {
-            fadeIn(tween(150)) togetherWith (slideOutHorizontally(tween(170)) { direction * it / 12 } + fadeOut(tween(130)))
+        popTransitionSpec = { pageReturn(direction, interactive = false) },
+        predictivePopTransitionSpec = { edge ->
+            val fromEdge = when (edge) {
+                NavigationEvent.EDGE_LEFT -> 1
+                NavigationEvent.EDGE_RIGHT -> -1
+                else -> direction
+            }
+            pageReturn(fromEdge, interactive = true)
         },
     )
+}
+
+// Seek linearly during a gesture so the foreground page tracks the finger. NavDisplay
+// keeps it above the returning page, which travels a shorter distance underneath.
+private fun pageReturn(direction: Int, interactive: Boolean): ContentTransform {
+    val slide = if (interactive) tween<IntOffset>(240, easing = LinearEasing) else tween(240)
+    return (slideInHorizontally(slide) { -direction * it / 4 } + fadeIn(tween(240), initialAlpha = 0.84f)) togetherWith
+        slideOutHorizontally(slide) { direction * it }
 }

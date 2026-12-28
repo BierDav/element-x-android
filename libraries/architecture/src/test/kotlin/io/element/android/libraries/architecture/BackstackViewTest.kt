@@ -9,6 +9,7 @@ package io.element.android.libraries.architecture
 
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,7 +33,7 @@ import org.junit.Test
 class BackstackViewTest : RobolectricTest() {
     private class Flow(val exitRoom: (() -> Unit)? = null) : BaseFlowNode<String>(BackStack("Chats", null), BuildContext.root(null), emptyList()) {
         override fun resolve(navTarget: String, buildContext: BuildContext): Node {
-            if (navTarget != "Room") return node(buildContext) { Text(navTarget) }
+            if (navTarget != "Room") return node(buildContext) { Text(navTarget, Modifier.fillMaxSize()) }
             // The chat is the only destination of an inner flow. The outer flow owns the pop.
             return object : BaseFlowNode<String>(BackStack("Timeline", null), buildContext, emptyList()) {
                 override fun resolve(navTarget: String, buildContext: BuildContext): Node = node(buildContext) {
@@ -42,7 +43,7 @@ class BackstackViewTest : RobolectricTest() {
                             this@Flow.backstack.pop()
                         }
                     }
-                    Text("Room")
+                    Text("Room", Modifier.fillMaxSize())
                 }
 
                 @Composable
@@ -88,12 +89,14 @@ class BackstackViewTest : RobolectricTest() {
         onNodeWithText("Room").assertIsDisplayed()
         onNodeWithText("Chats").assertDoesNotExist()
         val dispatcher = activity!!.onBackPressedDispatcher
-        fun startGesture() = runOnIdle {
-            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, BackEventCompat.EDGE_LEFT))
+        fun startGesture(edge: Int) = runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, edge))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, edge))
         }
-        startGesture()
+        startGesture(BackEventCompat.EDGE_LEFT)
         onNodeWithText("Chats").assertExists()
+        assertThat(onNodeWithText("Room").fetchSemanticsNode().positionInRoot.x).isGreaterThan(0f)
+        assertThat(onNodeWithText("Chats").fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
         runOnIdle { dispatcher.dispatchOnBackCancelled() }
         onNodeWithText("Room").assertIsDisplayed()
         onNodeWithText("Chats").assertDoesNotExist()
@@ -101,7 +104,8 @@ class BackstackViewTest : RobolectricTest() {
             assertThat(flow.backstack.activeElement).isEqualTo("Room")
             assertThat(exits).isEqualTo(0)
         }
-        startGesture()
+        startGesture(BackEventCompat.EDGE_RIGHT)
+        assertThat(onNodeWithText("Room").fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
         runOnIdle { dispatcher.onBackPressed() }
         onNodeWithText("Chats").assertIsDisplayed()
         onNodeWithText("Room").assertDoesNotExist()

@@ -83,7 +83,7 @@ fun MarkdownTextInput(
 
     AndroidView(
         modifier = Modifier
-            .padding(top = 5.dp, bottom = 6.dp)
+            .padding(vertical = 3.dp)
             .fillMaxWidth(),
         factory = { context ->
             MarkdownEditText(context).apply {

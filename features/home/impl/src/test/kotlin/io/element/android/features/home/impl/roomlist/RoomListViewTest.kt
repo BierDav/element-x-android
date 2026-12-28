@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.home.impl.HomeEvent
 import io.element.android.features.home.impl.HomeNavigationBarItem
@@ -43,7 +44,10 @@ import io.element.android.features.home.impl.model.RoomSummaryDisplayType
 import io.element.android.features.home.impl.model.aRoomListRoomSummary
 import io.element.android.features.home.impl.search.GlobalSearchEvent
 import io.element.android.features.home.impl.search.aGlobalSearchState
+import io.element.android.features.home.impl.spaces.HomeSpacesState
+import io.element.android.features.home.impl.spaces.aHomeSpacesState
 import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.previewutils.room.aSpaceRoom
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
 import io.element.android.tests.testutils.EnsureNeverCalledWithParam
@@ -83,6 +87,18 @@ class RoomListViewTest : RobolectricTest() {
         onNodeWithText("Room 1").assertDoesNotExist()
         search.assertIsDisplayed()
         assertThat(search.getUnclippedBoundsInRoot().top).isEqualTo(top)
+    }
+
+    @Test
+    fun `a short first drag scrolls spaces even when chat filters are hidden`() = runAndroidComposeUiTest<ComponentActivity> {
+        val spaces = List(20) { aSpaceRoom(roomId = RoomId("!space$it:example.org"), displayName = "Space $it") }
+        setRoomListView(aRoomListState(), tab = HomeNavigationBarItem.Spaces, spaces = aHomeSpacesState(spaceRooms = spaces))
+        val row = onNodeWithText("Space 1")
+        val top = row.getUnclippedBoundsInRoot().top
+        onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("Space 1"))).performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 36.dp.toPx(), durationMillis = 600)
+        }
+        assertThat(row.getUnclippedBoundsInRoot().top).isLessThan(top)
     }
 
     @Test
@@ -387,6 +403,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setRoomListView(
     state: RoomListState,
     tab: HomeNavigationBarItem = HomeNavigationBarItem.Chats,
     haptics: HapticFeedback? = null,
+    spaces: HomeSpacesState = aHomeSpacesState(),
     onRoomClick: (RoomId) -> Unit = EnsureNeverCalledWithParam(),
     onSettingsClick: () -> Unit = EnsureNeverCalled(),
     onSetUpRecoveryClick: () -> Unit = EnsureNeverCalled(),
@@ -406,6 +423,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setRoomListView(
             HomeView(
                 homeState = aHomeState(
                     currentHomeNavigationBarItem = tab,
+                    homeSpacesState = spaces,
                     roomListState = state,
                     showMultiAccountAnnouncement = showMultiAccountAnnouncement,
                     eventSink = homeEventSink,
