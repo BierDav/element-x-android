@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.preferences.api.store
 
+import io.element.android.libraries.matrix.api.core.RoomId
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -17,6 +18,9 @@ import kotlinx.coroutines.flow.Flow
  * The default each preference falls back to when it has never been set is given on the getter.
  */
 interface SessionPreferencesStore {
+    fun chatTheme(roomId: RoomId): Flow<ChatTheme>
+    suspend fun setChatTheme(roomId: RoomId, theme: ChatTheme)
+
     /**
      * @param enabled true to let the homeserver share this user's presence with others.
      */
@@ -84,3 +88,5 @@ interface SessionPreferencesStore {
     /** Erases every preference of this session, so they all fall back to their defaults. */
     suspend fun clear()
 }
+
+enum class ChatTheme { Default, Mint, Sky, Rose }

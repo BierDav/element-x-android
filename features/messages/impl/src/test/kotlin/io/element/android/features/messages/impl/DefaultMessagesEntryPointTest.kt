@@ -91,6 +91,7 @@ class DefaultMessagesEntryPointTest {
             )
         }
         val callback = object : MessagesEntryPoint.Callback {
+            override fun openChatDestination(destination: MessagesEntryPoint.ChatDestination) = lambdaError()
             override fun navigateToRoomDetails() = lambdaError()
             override fun navigateToRoomMemberDetails(userId: UserId) = lambdaError()
             override fun handlePermalinkClick(data: PermalinkData, pushToBackstack: Boolean) = lambdaError()
