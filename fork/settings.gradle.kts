@@ -15,3 +15,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "element-fork"
+apply(from = "../gradle/overdub.settings.gradle.kts")

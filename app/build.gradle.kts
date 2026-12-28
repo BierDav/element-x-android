@@ -48,14 +48,19 @@ val apkServer = providers.gradleProperty("overdubApkServer")
 val apkPublicKey = providers.gradleProperty("overdubApkPublicKey")
 if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
     pluginManager.apply(libs.plugins.overdubApk.get().pluginId)
+    dependencies.add("debugImplementation", libs.shizuku.api)
+    android.buildTypes.named("debug") {
+        val localDev = providers.gradleProperty("overdubLocalDev").orNull == "true"
+        buildConfigField("boolean", "OVERDUB_LOCAL_DEV", localDev.toString())
+    }
     extensions.configure<ApkExtension> {
+        shizuku.set(true)
         if (quickmeDebug) {
             require(forkCode != null && !apkServer.isPresent && !apkPublicKey.isPresent) {
                 "QuickMe development builds require forkCode and use their own signed feed"
             }
             server.set("https://overdub.quickme.at/element-x-android-debug")
             publicKey.set("BPYwvHLuFxJywlfMNh9F54uLXwpTGVxx3uUEKKgH1ythhZ1zG3ze7JXehdNDC9tSp910WC/H7fsGgELDD2ULyRY=")
-            automatic.set(true)
         } else {
             require(apkServer.isPresent && apkPublicKey.isPresent) { "Set both overdubApkServer and overdubApkPublicKey" }
             server.set(apkServer)
@@ -372,6 +377,7 @@ licensee {
     allowUrl("https://opensource.org/license/bsd-3-clause")
     allowUrl("https://opensource.org/license/bsd-2-clause")
     allowUrl("https://opensource.org/licenses/MIT")
+    allowUrl("https://github.com/RikkaApps/Shizuku-API/blob/master/LICENSE") // MIT
     allowUrl("https://developer.android.com/studio/terms.html")
     allowUrl("https://www.zetetic.net/sqlcipher/license/")
     allowUrl("https://jsoup.org/license")

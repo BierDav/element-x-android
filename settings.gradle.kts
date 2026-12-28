@@ -129,6 +129,8 @@ dependencyResolutionManagement {
     }
 }
 
+apply(from = "gradle/overdub.settings.gradle.kts")
+
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "ElementX"
