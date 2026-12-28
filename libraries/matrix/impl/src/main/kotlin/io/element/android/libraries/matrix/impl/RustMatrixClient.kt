@@ -110,6 +110,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -602,17 +603,54 @@ class RustMatrixClient(
 
     override suspend fun setDisplayName(displayName: String): Result<Unit> =
         withContext(sessionDispatcher) {
-            runCatchingExceptions { innerClient.setDisplayName(displayName) }
+            runCatchingExceptions {
+                retryProfileRequest {
+                    innerClient.setDisplayName(displayName)
+                }
+            }
         }
 
     override suspend fun uploadAvatar(mimeType: String, data: ByteArray): Result<Unit> =
         withContext(sessionDispatcher) {
-            runCatchingExceptions { innerClient.uploadAvatar(mimeType, data) }
+            runCatchingExceptions {
+                // Upload the image first and update the profile in a separate step so a transient
+                // connection/HTTP2 reset on the profile PUT only needs to retry that small request
+                // instead of re-uploading the whole avatar. The combined SDK uploadAvatar call has
+                // no application-level retry for transport failures.
+                val avatarUrl = innerClient.uploadMedia(mimeType, data, progressWatcher = null)
+                retryProfileRequest {
+                    innerClient.setAvatarUrl(avatarUrl)
+                }
+            }
         }
+
+    private suspend fun retryProfileRequest(block: suspend () -> Unit) {
+        val attempts = 4
+        var lastError: Exception? = null
+        repeat(attempts) { attempt ->
+            try {
+                block()
+                return
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                lastError = error
+                if (attempt < attempts - 1) {
+                    Timber.w(error, "Profile request failed, retrying (attempt ${attempt + 1}/$attempts)")
+                    delay(1_000L * (attempt + 1))
+                }
+            }
+        }
+        throw lastError ?: IllegalStateException("Profile request failed")
+    }
 
     override suspend fun removeAvatar(): Result<Unit> =
         withContext(sessionDispatcher) {
-            runCatchingExceptions { innerClient.removeAvatar() }
+            runCatchingExceptions {
+                retryProfileRequest {
+                    innerClient.removeAvatar()
+                }
+            }
         }
 
     override suspend fun setUserStatus(status: UserStatus): Result<Unit> = withContext(sessionDispatcher) {
