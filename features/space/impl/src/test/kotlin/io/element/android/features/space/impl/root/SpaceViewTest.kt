@@ -14,16 +14,20 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.libraries.architecture.AsyncAction
+import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.matrix.api.room.CurrentUserMembership
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
 import io.element.android.libraries.matrix.test.A_ROOM_ID
 import io.element.android.libraries.matrix.test.A_ROOM_NAME
 import io.element.android.libraries.matrix.test.A_ROOM_TOPIC
 import io.element.android.libraries.matrix.test.room.aRoomInfo
+import io.element.android.libraries.matrix.ui.components.SpaceChat
+import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.previewutils.room.aSpaceRoom
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
@@ -36,10 +40,26 @@ import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.pressBack
 import io.element.android.tests.testutils.pressBackKey
 import io.element.android.tests.testutils.robolectric.RobolectricTest
+import kotlinx.collections.immutable.persistentMapOf
 import org.junit.Test
 import org.robolectric.annotation.Config
 
 class SpaceViewTest : RobolectricTest() {
+    @Test
+    fun `joined chat shows its last message and the add action respects edit rights`() = runAndroidComposeUiTest {
+        val child = aSpaceRoom(roomId = A_ROOM_ID, state = CurrentUserMembership.JOINED)
+        val chat = SpaceChat(A_ROOM_ID, child.getAvatarData(AvatarSize.SpaceChat), "See you tomorrow", "12:45", 3)
+        ensureCalledOnceWithParam(child) { open ->
+            setSpaceView(
+                aSpaceState(children = listOf(child), canManageRooms = false).copy(chats = persistentMapOf(A_ROOM_ID to chat)),
+                onRoomClick = open,
+            )
+            onNodeWithText("12:45").assertIsDisplayed()
+            onNodeWithText(activity!!.getString(CommonStrings.action_add_existing_rooms)).assertDoesNotExist()
+            onNodeWithText("See you tomorrow").performClick()
+        }
+    }
+
     @Test
     fun `clicking on back invokes the expected callback`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<SpaceEvent>(expectEvents = false)

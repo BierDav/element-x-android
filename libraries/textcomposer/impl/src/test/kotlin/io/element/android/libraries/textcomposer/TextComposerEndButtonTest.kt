@@ -13,9 +13,16 @@ package io.element.android.libraries.textcomposer
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import androidx.compose.ui.unit.dp
+import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.textcomposer.model.MessageComposerMode
 import io.element.android.libraries.textcomposer.model.VoiceMessageState
 import io.element.android.libraries.textcomposer.model.aTextEditorStateMarkdown
@@ -25,6 +32,16 @@ import io.element.android.wysiwyg.display.TextDisplay
 import org.junit.Test
 
 class TextComposerEndButtonTest : RobolectricTest() {
+    @Test
+    fun `single line composer and send button share a 48 dp baseline`() = runAndroidComposeUiTest {
+        setTextComposer(text = "Hello", composerMode = MessageComposerMode.Normal)
+        val button = onNodeWithContentDescription(getString(CommonStrings.action_send_message))
+        button.assertHeightIsEqualTo(48.dp).assertWidthIsEqualTo(48.dp)
+        val field = onNodeWithTag(TestTags.textEditor.value, useUnmergedTree = true)
+        field.assertHeightIsEqualTo(48.dp)
+        assertThat(field.getUnclippedBoundsInRoot().bottom).isEqualTo(button.getUnclippedBoundsInRoot().bottom)
+    }
+
     @Test
     fun `editing a message with text shows the send edited message button`() = runAndroidComposeUiTest {
         setTextComposer(text = "Some text", composerMode = aMessageComposerModeEdit())

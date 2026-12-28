@@ -35,6 +35,9 @@ class DefaultRoomDetailsEntryPoint : RoomDetailsEntryPoint {
 internal fun InitialTarget.toNavTarget() = when (this) {
     is InitialTarget.RoomDetails -> NavTarget.RoomDetails
     is InitialTarget.RoomMemberDetails -> NavTarget.RoomMemberDetails(roomMemberId)
+    InitialTarget.ChatNotifications -> NavTarget.RoomNotificationSettings(showUserDefinedSettingStyle = false)
     is InitialTarget.RoomNotificationSettings -> NavTarget.RoomNotificationSettings(showUserDefinedSettingStyle = true)
     InitialTarget.RoomMemberList -> NavTarget.RoomMemberList
+    InitialTarget.Search -> NavTarget.Search
+    InitialTarget.MediaGallery -> NavTarget.MediaGallery
 }

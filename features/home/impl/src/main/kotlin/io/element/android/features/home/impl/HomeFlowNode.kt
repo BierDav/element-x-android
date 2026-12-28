@@ -195,13 +195,14 @@ class HomeFlowNode(
                     return
                 }
 
+                val fromChatList = state.isChatListVisible
                 val job = sessionCoroutineScope.launch {
                     runCatchingExceptions {
                         matrixClient.getJoinedRoom(roomId)
                     }.fold(
                         onSuccess = { joinedRoom ->
                             if (isActive) {
-                                callback.navigateToRoom(roomId = roomId, eventId = eventId, joinedRoom = joinedRoom)
+                                callback.navigateToRoom(roomId, eventId, joinedRoom, fromChatList)
                                 loadingJoinedRoomJob.value = AsyncData.Success(coroutineContext.job)
                                 // Wait a bit before resetting the state to avoid allowing to open several rooms
                                 delay(200.milliseconds)
@@ -211,7 +212,7 @@ class HomeFlowNode(
                         onFailure = {
                             // If the operation wasn't cancelled, navigate without the room, using the room id
                             if (it !is CancellationException) {
-                                callback.navigateToRoom(roomId = roomId, eventId = null, joinedRoom = null)
+                                callback.navigateToRoom(roomId, eventId = null, joinedRoom = null, fromChatList = fromChatList)
                             }
                             loadingJoinedRoomJob.value = AsyncData.Failure(error = it, prevData = coroutineContext.job)
                             // Wait a bit before resetting the state to avoid allowing to open several rooms

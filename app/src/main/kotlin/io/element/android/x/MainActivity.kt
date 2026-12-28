@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -87,19 +88,22 @@ class MainActivity : NodeActivity() {
                 LocalUriHandler provides SafeUriHandler(this),
                 LocalAnalyticsService provides appBindings.analyticsService(),
             ) {
-                ForkContent(background = ElementTheme.colors.bgCanvasDefault) {
-                    if (migrationState.migrationAction.isSuccess()) {
-                        MainNodeHost()
-                    } else {
-                        appBindings.migrationEntryPoint().Render(
-                            state = migrationState,
-                            modifier = Modifier,
-                        )
+                val renderer = remember(appBindings) { appBindings.apkUpdatesRenderers().singleOrNull() }
+                // Keep the Appyx host alive when a hot reload or snapshot replaces the patchable frame.
+                val nativeHost = remember { movableContentOf { MainNodeHost() } }
+                val content: @Composable () -> Unit = {
+                    ForkContent(background = ElementTheme.colors.bgCanvasDefault) {
+                        if (migrationState.migrationAction.isSuccess()) {
+                            nativeHost()
+                        } else {
+                            appBindings.migrationEntryPoint().Render(
+                                state = migrationState,
+                                modifier = Modifier,
+                            )
+                        }
                     }
                 }
-                if (migrationState.migrationAction.isSuccess()) {
-                    remember(appBindings) { appBindings.apkUpdatesRenderers() }.forEach { it.Observe() }
-                }
+                if (renderer != null && migrationState.migrationAction.isSuccess()) renderer.Observe(content) else content()
             }
         }
     }

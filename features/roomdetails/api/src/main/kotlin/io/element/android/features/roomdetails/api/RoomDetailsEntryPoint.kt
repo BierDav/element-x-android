@@ -26,10 +26,19 @@ interface RoomDetailsEntryPoint : FeatureEntryPoint {
         data object RoomDetails : InitialTarget
 
         @Parcelize
+        data object Search : InitialTarget
+
+        @Parcelize
+        data object MediaGallery : InitialTarget
+
+        @Parcelize
         data object RoomMemberList : InitialTarget
 
         @Parcelize
         data class RoomMemberDetails(val roomMemberId: UserId) : InitialTarget
+
+        @Parcelize
+        data object ChatNotifications : InitialTarget
 
         @Parcelize
         data object RoomNotificationSettings : InitialTarget

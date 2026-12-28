@@ -14,9 +14,11 @@ import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.room.RoomInfo
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
+import io.element.android.libraries.matrix.ui.components.SpaceChat
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentMapOf
 
 data class SpaceState(
     val spaceInfo: RoomInfo,
@@ -32,6 +34,7 @@ data class SpaceState(
     val selectedRoomIds: ImmutableSet<RoomId>,
     val canEditSpaceGraph: Boolean,
     val removeRoomsAction: AsyncAction<Unit>,
+    val chats: ImmutableMap<RoomId, SpaceChat> = persistentMapOf(),
     val eventSink: (SpaceEvent) -> Unit
 ) {
     fun isJoining(spaceId: RoomId): Boolean = joinActions[spaceId] == AsyncAction.Loading

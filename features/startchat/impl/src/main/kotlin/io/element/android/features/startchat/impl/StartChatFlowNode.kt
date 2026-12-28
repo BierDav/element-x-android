@@ -11,10 +11,8 @@ package io.element.android.features.startchat.impl
 import android.os.Parcelable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.bumble.appyx.core.modality.BuildContext
-import com.bumble.appyx.core.navigation.transition.JumpToEndTransitionHandler
 import com.bumble.appyx.core.node.Node
 import com.bumble.appyx.core.plugin.Plugin
 import com.bumble.appyx.navmodel.backstack.BackStack
@@ -98,7 +96,7 @@ class StartChatFlowNode(
     override fun View(modifier: Modifier) {
         Box(modifier = modifier) {
             BackstackView()
-            OverlayView(transitionHandler = remember { JumpToEndTransitionHandler() })
+            OverlayView()
         }
     }
 }

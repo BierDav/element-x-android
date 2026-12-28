@@ -9,21 +9,24 @@
 package io.element.android.features.startchat.impl.root
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -32,6 +35,7 @@ import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.startchat.api.ConfirmingStartDmWithMatrixUser
 import io.element.android.features.startchat.impl.R
 import io.element.android.features.startchat.impl.components.UserListView
+import io.element.android.features.startchat.impl.userlist.UserListEvent
 import io.element.android.libraries.androidutils.ui.hideKeyboardAndAwaitAnimation
 import io.element.android.libraries.designsystem.components.async.AsyncActionView
 import io.element.android.libraries.designsystem.components.async.AsyncActionViewDefaults
@@ -40,6 +44,7 @@ import io.element.android.libraries.designsystem.icons.CompoundDrawables
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Icon
+import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.ListSectionHeader
 import io.element.android.libraries.designsystem.theme.components.Scaffold
 import io.element.android.libraries.designsystem.theme.components.Text
@@ -50,7 +55,6 @@ import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.ui.components.CreateDmConfirmationBottomSheet
 import io.element.android.libraries.matrix.ui.components.MatrixUserRow
 import io.element.android.libraries.ui.strings.CommonStrings
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 
 @Composable
@@ -70,7 +74,11 @@ fun StartChatView(
         modifier = modifier.fillMaxWidth(),
         topBar = {
             if (!state.userListState.isSearchActive) {
-                CreateRoomRootViewTopBar(onCloseClick = onCloseClick)
+                CreateRoomRootViewTopBar(
+                    recentCount = state.userListState.recentDirectRooms.size,
+                    onCloseClick = onCloseClick,
+                    onSearchClick = { state.userListState.eventSink(UserListEvent.OnSearchActiveChanged(true)) },
+                )
             }
         },
         contentWindowInsets = scaffoldScrollableContentInsets,
@@ -83,23 +91,19 @@ fun StartChatView(
         ) {
             val view = LocalView.current
 
-            UserListView(
-                modifier = Modifier.fillMaxWidth(),
-                // Do not render suggestions in this case, the suggestion will be rendered
-                // by CreateRoomActionButtonsList
-                state = state.userListState.copy(
-                    recentDirectRooms = persistentListOf(),
-                ),
-                onSelectUser = {
-                    coroutineScope.launch {
-                        view.hideKeyboardAndAwaitAnimation()
-                        state.eventSink(StartChatEvent.StartDM(it))
-                    }
-                },
-                onDeselectUser = { },
-            )
-
-            if (!state.userListState.isSearchActive) {
+            if (state.userListState.isSearchActive) {
+                UserListView(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = state.userListState,
+                    onSelectUser = {
+                        coroutineScope.launch {
+                            view.hideKeyboardAndAwaitAnimation()
+                            state.eventSink(StartChatEvent.StartDM(it))
+                        }
+                    },
+                    onDeselectUser = {},
+                )
+            } else {
                 CreateRoomActionButtonsList(
                     state = state,
                     onNewRoomClick = onNewRoomClick,
@@ -147,16 +151,29 @@ fun StartChatView(
 
 @Composable
 private fun CreateRoomRootViewTopBar(
+    recentCount: Int,
     onCloseClick: () -> Unit,
+    onSearchClick: () -> Unit,
 ) {
     TopAppBar(
-        titleStr = stringResource(id = CommonStrings.action_start_chat),
-        navigationIcon = {
-            BackButton(
-                imageVector = CompoundIcons.Close(),
-                onClick = onCloseClick,
-            )
-        }
+        title = {
+            Column {
+                Text(stringResource(CommonStrings.action_start_chat), style = ElementTheme.typography.fontBodyLgMedium)
+                if (recentCount > 0) {
+                    Text(
+                        text = pluralStringResource(R.plurals.screen_start_chat_recent_contacts, recentCount, recentCount),
+                        style = ElementTheme.typography.fontBodySmRegular,
+                        color = ElementTheme.colors.textSecondary,
+                    )
+                }
+            }
+        },
+        navigationIcon = { BackButton(onClick = onCloseClick) },
+        actions = {
+            IconButton(onClick = onSearchClick) {
+                Icon(CompoundIcons.Search(), contentDescription = stringResource(CommonStrings.action_search))
+            }
+        },
     )
 }
 
@@ -203,12 +220,12 @@ private fun CreateRoomActionButtonsList(
         if (state.userListState.recentDirectRooms.isNotEmpty()) {
             item {
                 ListSectionHeader(
-                    title = stringResource(id = CommonStrings.common_suggestions),
+                    title = stringResource(R.string.screen_start_chat_recent),
                     hasDivider = false,
                 )
             }
             state.userListState.recentDirectRooms.forEach { recentDirectRoom ->
-                item {
+                item(key = recentDirectRoom.matrixUser.userId.value) {
                     MatrixUserRow(
                         modifier = Modifier.clickable(
                             onClick = {
@@ -232,21 +249,24 @@ private fun CreateRoomActionButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 68.dp)
             .clickable { onClick() }
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            modifier = Modifier.size(24.dp),
-            tint = ElementTheme.colors.iconSecondary,
+            modifier = Modifier
+                .size(40.dp)
+                .background(ElementTheme.colors.bgActionPrimaryRest, CircleShape)
+                .padding(8.dp),
+            tint = ElementTheme.colors.iconOnSolidPrimary,
             resourceId = iconRes,
             contentDescription = null,
         )
         Text(
             text = text,
-            style = ElementTheme.typography.fontBodyLgRegular,
+            style = ElementTheme.typography.fontBodyLgMedium,
         )
     }
 }

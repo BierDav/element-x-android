@@ -28,6 +28,9 @@ setupDependencyInjection()
 
 dependencies {
     implementation(projects.libraries.core)
+    implementation(projects.libraries.featureflag.api)
+    implementation(projects.libraries.dateformatter.api)
+    implementation(projects.libraries.eventformatter.api)
     implementation(projects.libraries.architecture)
     implementation(projects.libraries.matrix.api)
     implementation(projects.libraries.matrixui)
@@ -46,6 +49,9 @@ dependencies {
 
     testCommonDependencies(libs, true)
     testImplementation(projects.services.analytics.test)
+    testImplementation(projects.libraries.dateformatter.test)
+    testImplementation(projects.libraries.featureflag.test)
+    testImplementation(projects.libraries.eventformatter.test)
     testImplementation(projects.libraries.matrix.test)
     testImplementation(projects.features.createroom.test)
     testImplementation(projects.features.invite.test)

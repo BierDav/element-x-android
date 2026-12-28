@@ -8,6 +8,7 @@
 
 package io.element.android.features.home.impl.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,13 +19,16 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -42,7 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.element.android.appconfig.RoomListConfig
 import io.element.android.compound.theme.ElementTheme
@@ -130,7 +136,9 @@ fun HomeTopBar(
                     }
                     else -> stringResource(selectedNavigationItem.labelRes)
                 }
-                val style = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats && spaceFiltersState is SpaceFiltersState.Selected) {
+                val style = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats &&
+                    spaceFiltersState is SpaceFiltersState.Selected
+                ) {
                     ElementTheme.typography.fontHeadingSmMedium
                 } else {
                     ElementTheme.typography.fontHeadingLgBold
@@ -169,6 +177,29 @@ fun HomeTopBar(
             // 4dp extra padding using left insets
             windowInsets = WindowInsets(left = 4.dp),
         )
+        if (selectedNavigationItem == HomeNavigationBarItem.Chats && !showArchivedHeader && !areSearchResultsDisplayed) {
+            Row(
+                modifier = Modifier
+                    .padding(contentPadding)
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp)
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .background(ElementTheme.colors.bgSubtlePrimary)
+                    .clickable(role = Role.Button, onClick = onToggleSearch)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(CompoundIcons.Search(), contentDescription = null, tint = ElementTheme.colors.iconSecondary)
+                Text(
+                    text = stringResource(CommonStrings.action_search),
+                    modifier = Modifier.padding(start = 8.dp),
+                    color = ElementTheme.colors.textSecondary,
+                    style = ElementTheme.typography.fontBodyLgRegular,
+                )
+            }
+        }
         if (displayFilters && !showArchivedHeader) {
             TopAppBarScrollBehaviorLayout(scrollBehavior = scrollBehavior) {
                 RoomListFiltersView(

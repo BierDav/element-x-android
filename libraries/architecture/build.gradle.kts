@@ -15,6 +15,7 @@ plugins {
 
 android {
     namespace = "io.element.android.libraries.architecture"
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 setupDependencyInjection(generateNodeFactories = false)
@@ -24,8 +25,9 @@ dependencies {
     api(projects.libraries.core)
     api(libs.metro.runtime)
     api(libs.appyx.core)
+    implementation(libs.androidx.navigation3.ui)
     api(libs.androidx.lifecycle.runtime)
     api(libs.molecule.runtime)
 
-    testCommonDependencies(libs)
+    testCommonDependencies(libs, true)
 }

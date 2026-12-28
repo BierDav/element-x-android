@@ -145,6 +145,7 @@ import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSen
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.matrix.ui.media.contentvalidation.ContentValidationValue
 import io.element.android.libraries.matrix.ui.media.contentvalidation.LocalEventContentValidationState
+import io.element.android.libraries.preferences.api.store.ChatTheme
 import io.element.android.libraries.textcomposer.model.TextEditorState
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.wysiwyg.link.Link
@@ -172,6 +173,8 @@ fun MessagesView(
     composerEmojiPicker: @Composable (height: Dp) -> Unit,
     modifier: Modifier = Modifier,
     forceJumpToBottomVisibility: Boolean = false,
+    chatTheme: ChatTheme = ChatTheme.Default,
+    chatMenu: @Composable () -> Unit = {},
     customReactionBottomSheet: @Composable () -> Unit,
 ) {
     val eventContentValidationState = LocalEventContentValidationState.current
@@ -328,6 +331,7 @@ fun MessagesView(
                                         onJoinCallClick = onJoinCallClick,
                                         onThreadsListClick = onThreadsListClick
                                     )
+                                    chatMenu()
                                 }
                             )
                         }
@@ -341,6 +345,7 @@ fun MessagesView(
                     ) {
                         MessagesViewContent(
                             state = state,
+                            chatTheme = chatTheme,
                             onContentClick = ::onContentClick,
                             onGalleryItemClick = { event, index ->
                                 val hideKeyboard = onGalleryEventItemClick(
@@ -581,6 +586,7 @@ private fun ReinviteDialog(state: MessagesState) {
 @Composable
 private fun MessagesViewContent(
     state: MessagesState,
+    chatTheme: ChatTheme,
     onContentClick: (TimelineItem.Event) -> Unit,
     onUserDataClick: (MatrixUser) -> Unit,
     onLinkClick: (Link, Boolean) -> Unit,
@@ -635,6 +641,11 @@ private fun MessagesViewContent(
                 dimming = state.chatWallpaperDimming,
                 modifier = Modifier.fillMaxSize(),
             )
+
+            if (chatTheme != ChatTheme.Default) {
+                val tint = chatTheme.background().copy(alpha = if (state.chatWallpaper == null) 1f else 0.25f)
+                Box(Modifier.matchParentSize().background(tint))
+            }
 
             val scrollBehavior = PinnedMessagesBannerViewDefaults.rememberScrollBehavior(
                 pinnedMessagesCount = (state.pinnedMessagesBannerState as? PinnedMessagesBannerState.Visible)?.pinnedMessagesCount() ?: 0,

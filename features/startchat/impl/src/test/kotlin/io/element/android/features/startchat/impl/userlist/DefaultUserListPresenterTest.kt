@@ -95,6 +95,7 @@ class DefaultUserListPresenterTest {
 
             initialState.eventSink(UserListEvent.OnSearchActiveChanged(false))
             assertThat(awaitItem().isSearchActive).isFalse()
+            assertThat(awaitItem().searchQuery.text.toString()).isEmpty()
         }
     }
 

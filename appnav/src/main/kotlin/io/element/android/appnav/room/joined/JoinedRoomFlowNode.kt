@@ -15,20 +15,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.bumble.appyx.core.modality.BuildContext
-import com.bumble.appyx.core.navigation.transition.JumpToEndTransitionHandler
 import com.bumble.appyx.core.node.Node
 import com.bumble.appyx.core.node.node
 import com.bumble.appyx.core.plugin.Plugin
 import com.bumble.appyx.core.plugin.plugins
 import com.bumble.appyx.navmodel.backstack.BackStack
+import com.bumble.appyx.navmodel.backstack.active
 import com.bumble.appyx.navmodel.backstack.operation.newRoot
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
 import io.element.android.appnav.room.RoomNavigationTarget
-import io.element.android.libraries.architecture.BackstackView
 import io.element.android.libraries.architecture.BaseFlowNode
 import io.element.android.libraries.architecture.NodeInputs
+import io.element.android.libraries.architecture.appyx.SafeChildren
 import io.element.android.libraries.architecture.createNode
 import io.element.android.libraries.architecture.inputs
 import io.element.android.libraries.di.SessionScope
@@ -58,7 +58,7 @@ class JoinedRoomFlowNode(
 ) :
     BaseFlowNode<JoinedRoomFlowNode.NavTarget>(
         backstack = BackStack(
-            initialElement = NavTarget.Loading,
+            initialElement = if (plugins.filterIsInstance<Inputs>().first().joinedRoom != null) NavTarget.Loaded else NavTarget.Loading,
             savedStateMap = buildContext.savedStateMap,
         ),
         buildContext = buildContext,
@@ -94,11 +94,8 @@ class JoinedRoomFlowNode(
             }
             .distinctUntilChanged()
             .onEach { isLoaded ->
-                if (isLoaded) {
-                    backstack.newRoot(NavTarget.Loaded)
-                } else {
-                    backstack.newRoot(NavTarget.Loading)
-                }
+                val target = if (isLoaded) NavTarget.Loaded else NavTarget.Loading
+                if (backstack.active?.key?.navTarget != target) backstack.newRoot(target)
             }
             .launchIn(lifecycleScope)
     }
@@ -140,8 +137,6 @@ class JoinedRoomFlowNode(
 
     @Composable
     override fun View(modifier: Modifier) {
-        BackstackView(
-            transitionHandler = JumpToEndTransitionHandler(),
-        )
+        SafeChildren(navModel = backstack, modifier = modifier)
     }
 }

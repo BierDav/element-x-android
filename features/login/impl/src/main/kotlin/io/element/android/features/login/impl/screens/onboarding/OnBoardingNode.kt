@@ -19,6 +19,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
 import io.element.android.features.login.impl.util.openLearnMorePage
+import io.element.android.features.preferences.api.ApkUpdatesRenderer
 import io.element.android.libraries.architecture.NodeInputs
 import io.element.android.libraries.architecture.callback
 import io.element.android.libraries.architecture.inputs
@@ -30,6 +31,7 @@ class OnBoardingNode(
     @Assisted buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
     presenterFactory: OnBoardingPresenter.Factory,
+    private val apkUpdatesRenderers: Set<ApkUpdatesRenderer>,
 ) : Node(
     buildContext = buildContext,
     plugins = plugins
@@ -75,6 +77,7 @@ class OnBoardingNode(
             onLearnMoreClick = { openLearnMorePage(context) },
             onBackClick = callback::onDone,
             onDeveloperSettingsClick = callback::navigateToDeveloperSettings,
+            apkUpdates = { apkUpdatesRenderers.forEach { it.Render(Modifier) } },
         )
     }
 }

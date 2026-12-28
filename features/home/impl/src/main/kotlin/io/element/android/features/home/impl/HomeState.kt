@@ -25,7 +25,7 @@ data class HomeState(
     val hasNetworkConnection: Boolean,
     val currentHomeNavigationBarItem: HomeNavigationBarItem,
     val roomListState: RoomListState,
-    val homeSpacesState: HomeSpacesState,
+    val homeSpacesState: HomeSpacesState?,
     val snackbarMessage: SnackbarMessage?,
     val canReportBug: Boolean,
     val showMultiAccountAnnouncement: Boolean,
@@ -35,5 +35,11 @@ data class HomeState(
     val isBackHandlerEnabled = currentHomeNavigationBarItem != HomeNavigationBarItem.Chats ||
         roomListState.isViewingArchived ||
         roomListState.spaceFiltersState is SpaceFiltersState.Selected
+    val isSearchActive = if (roomListState.globalSearchState.isEnabled) {
+        roomListState.globalSearchState.isSearchActive
+    } else {
+        roomListState.searchState.isSearchActive
+    }
+    val isChatListVisible = currentHomeNavigationBarItem == HomeNavigationBarItem.Chats && !isSearchActive && !roomListState.isViewingArchived
     val displayRoomListFilters = currentHomeNavigationBarItem == HomeNavigationBarItem.Chats && roomListState.displayFilters
 }

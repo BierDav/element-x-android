@@ -19,6 +19,7 @@ sealed interface RoomNavigationTarget : Parcelable {
     data class Root(
         val eventId: EventId? = null,
         @IgnoredOnParcel val joinedRoom: JoinedRoom? = null,
+        val fromChatList: Boolean = false,
     ) : RoomNavigationTarget
 
     @Parcelize

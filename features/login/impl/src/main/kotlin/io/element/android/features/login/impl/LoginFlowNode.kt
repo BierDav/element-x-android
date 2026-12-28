@@ -291,6 +291,6 @@ class LoginFlowNode(
                 }
             }
         }
-        BackstackView(transitionHandler = rememberLoginFlowTransitionHandler())
+        BackstackView(modifier)
     }
 }
