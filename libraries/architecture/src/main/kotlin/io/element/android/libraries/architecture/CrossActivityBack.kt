@@ -19,6 +19,7 @@ import androidx.compose.animation.core.FloatSpringSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,8 @@ private val Emphasized = PathInterpolator(
     }
 )
 private val Fling = FloatSpringSpec(dampingRatio = 0.75f, stiffness = 200f)
+
+private fun closingAlpha(fraction: Float) = max(0f, 1f - 5f * fraction)
 
 internal class CrossActivityBack {
     var gesture by mutableStateOf<CrossActivityGesture?>(null)
@@ -142,7 +146,7 @@ internal class CrossActivityGesture(val closing: Any, val entering: Any, start: 
             x = lerp(startX, endX, position),
             y = lerp(y, 0f, position),
             scale = lerp(if (closing) scale else scale * enteringScale, 1f, position) * min(1f, fling / SPRING_SCALE),
-            alpha = if (closing) max(0f, 1f - 5f * fraction) else 1f,
+            alpha = if (closing) closingAlpha(fraction) else 1f,
         )
     }
 }
@@ -247,7 +251,14 @@ private fun Modifier.crossActivityBack(motion: CrossActivityGesture?, key: Any):
     val scrim = if (isSystemInDarkTheme()) 0.8f else 0.2f
     // The scrim covers the whole task, including the space outside the scaled returning page.
     val underlay = if (closing) {
-        this
+        // Alpha alone does not affect hit testing. Stop placing the outgoing page once
+        // it fades, while the incoming page continues to drive the transition clock.
+        layout { measurable, constraints ->
+            val page = measurable.measure(constraints)
+            layout(page.width, page.height) {
+                if (closingAlpha(AnimatorFraction.getInterpolation(motion.time)) > 0f) page.place(0, 0)
+            }
+        }
     } else {
         drawWithContent {
             drawRoundRect(background, cornerRadius = CornerRadius(radius))
@@ -266,5 +277,5 @@ private fun Modifier.crossActivityBack(motion: CrossActivityGesture?, key: Any):
             shape = corners
             clip = true
         }
-    }
+    }.then(if (closing) Modifier.background(background) else Modifier)
 }
