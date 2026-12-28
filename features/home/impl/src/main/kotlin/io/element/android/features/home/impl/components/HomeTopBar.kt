@@ -61,6 +61,7 @@ import io.element.android.libraries.designsystem.components.TopAppBarScrollBehav
 import io.element.android.libraries.designsystem.components.avatar.Avatar
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.components.avatar.AvatarType
+import io.element.android.libraries.designsystem.components.button.BackButton
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.preview.USER_NAME_ALICE
@@ -101,9 +102,12 @@ fun HomeTopBar(
     displayFilters: Boolean,
     filtersState: RoomListFiltersState,
     spaceFiltersState: SpaceFiltersState,
+    isViewingArchived: Boolean = false,
+    onExitArchivedView: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+    val showArchivedHeader = isViewingArchived && selectedNavigationItem == HomeNavigationBarItem.Chats
     Column(modifier) {
         TopAppBar(
             modifier = Modifier
@@ -114,8 +118,9 @@ fun HomeTopBar(
                 scrolledContainerColor = ElementTheme.colors.bgCanvasDefault,
             ),
             title = {
-                val displayTitle = when (selectedNavigationItem) {
-                    HomeNavigationBarItem.Chats -> {
+                val displayTitle = when {
+                    showArchivedHeader -> stringResource(CommonStrings.common_archived)
+                    selectedNavigationItem == HomeNavigationBarItem.Chats -> {
                         when (spaceFiltersState) {
                             is SpaceFiltersState.Selected -> spaceFiltersState.selectedFilter.spaceRoom.displayName
                             SpaceFiltersState.Disabled,
@@ -123,9 +128,9 @@ fun HomeTopBar(
                             is SpaceFiltersState.Selecting -> stringResource(selectedNavigationItem.labelRes)
                         }
                     }
-                    HomeNavigationBarItem.Spaces -> stringResource(selectedNavigationItem.labelRes)
+                    else -> stringResource(selectedNavigationItem.labelRes)
                 }
-                val style = if (selectedNavigationItem == HomeNavigationBarItem.Chats && spaceFiltersState is SpaceFiltersState.Selected) {
+                val style = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats && spaceFiltersState is SpaceFiltersState.Selected) {
                     ElementTheme.typography.fontHeadingSmMedium
                 } else {
                     ElementTheme.typography.fontHeadingLgBold
@@ -137,20 +142,26 @@ fun HomeTopBar(
                 )
             },
             navigationIcon = {
-                NavigationIcon(
-                    currentUserAndNeighbors = currentUserAndNeighbors,
-                    showAvatarIndicator = showAvatarIndicator,
-                    onAccountSwitch = onAccountSwitch,
-                    onClick = onOpenSettings,
-                )
+                if (showArchivedHeader) {
+                    BackButton(onClick = onExitArchivedView)
+                } else {
+                    NavigationIcon(
+                        currentUserAndNeighbors = currentUserAndNeighbors,
+                        showAvatarIndicator = showAvatarIndicator,
+                        onAccountSwitch = onAccountSwitch,
+                        onClick = onOpenSettings,
+                    )
+                }
             },
             actions = {
-                RoomListMenuItems(
-                    showSpaceFilter = selectedNavigationItem == HomeNavigationBarItem.Chats,
-                    onMenuActionClick = onMenuActionClick,
-                    canReportBug = canReportBug,
-                    spaceFiltersState = spaceFiltersState,
-                )
+                if (!showArchivedHeader) {
+                    RoomListMenuItems(
+                        showSpaceFilter = selectedNavigationItem == HomeNavigationBarItem.Chats,
+                        onMenuActionClick = onMenuActionClick,
+                        canReportBug = canReportBug,
+                        spaceFiltersState = spaceFiltersState,
+                    )
+                }
             },
             // We want a 16dp left padding for the navigationIcon :
             // 4dp from default TopAppBarHorizontalPadding
@@ -158,7 +169,7 @@ fun HomeTopBar(
             // 4dp extra padding using left insets
             windowInsets = WindowInsets(left = 4.dp),
         )
-        if (displayFilters) {
+        if (displayFilters && !showArchivedHeader) {
             TopAppBarScrollBehaviorLayout(scrollBehavior = scrollBehavior) {
                 RoomListFiltersView(
                     state = filtersState,

@@ -27,6 +27,7 @@ import io.element.android.libraries.dateformatter.api.DateFormatter
 import io.element.android.libraries.dateformatter.api.DateFormatterMode
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
+import io.element.android.libraries.designsystem.components.avatar.BridgeDisplayNameParser
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.permalink.PermalinkParser
 import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
@@ -71,11 +72,16 @@ class TimelineItemEventFactory(
             mode = DateFormatterMode.Day,
             useRelative = true,
         )
+        val parsedSender = BridgeDisplayNameParser.parse(
+            rawName = senderProfile.getDisambiguatedDisplayName(currentSender),
+            hintIds = listOf(currentSender.value),
+        )
         val senderAvatarData = AvatarData(
             id = currentSender.value,
-            name = senderProfile.getDisambiguatedDisplayName(currentSender),
+            name = parsedSender.cleanName,
             url = senderProfile.getAvatarUrl(),
-            size = AvatarSize.TimelineSender
+            size = AvatarSize.TimelineSender,
+            bridgeType = parsedSender.bridgeType,
         )
         val mappedThreadInfo = when (val threadInfo = currentTimelineItem.event.threadInfo()) {
             is EventThreadInfo.ThreadResponse -> {

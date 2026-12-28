@@ -17,6 +17,7 @@ import io.element.android.features.location.api.buildTimeMapTilerConfig
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
@@ -35,4 +36,7 @@ class DefaultLocationService(
         started = SharingStarted.Eagerly,
         initialValue = buildTimeMapTilerConfig(),
     )
+
+    // Keyless OpenFreeMap + OpenStreetMap fallback keeps location sharing available even without a MapTiler API key.
+    override fun isServiceAvailable(): StateFlow<Boolean> = MutableStateFlow(true)
 }

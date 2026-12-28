@@ -55,11 +55,13 @@ import io.element.android.libraries.designsystem.components.avatar.Avatar
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.components.avatar.AvatarType
+import io.element.android.libraries.designsystem.components.avatar.BridgeType
 import io.element.android.libraries.designsystem.components.button.BackButton
 import io.element.android.libraries.designsystem.components.button.MainActionButton
 import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.components.preferences.PreferenceCategory
 import io.element.android.libraries.designsystem.components.preferences.PreferenceSwitch
+import io.element.android.libraries.designsystem.components.wallpaper.ChatWallpaperPickerDialog
 import io.element.android.libraries.designsystem.modifiers.niceClickable
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
@@ -125,6 +127,7 @@ fun RoomDetailsView(
     leaveRoomView: @Composable () -> Unit,
 ) {
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
+    var showWallpaperPicker by remember { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -155,6 +158,7 @@ fun RoomDetailsView(
                         roomAlias = state.roomAlias,
                         heroes = state.heroes,
                         isTombstoned = state.isTombstoned,
+                        bridgeType = state.bridgeType,
                         openAvatarPreview = { avatarUrl ->
                             openAvatarPreview(state.roomName, avatarUrl)
                         },
@@ -168,6 +172,7 @@ fun RoomDetailsView(
                         otherMember = state.roomType.otherMember,
                         roomName = state.roomName,
                         isTombstoned = state.isTombstoned,
+                        bridgeType = state.bridgeType,
                         openAvatarPreview = { name, avatarUrl ->
                             openAvatarPreview(name, avatarUrl)
                         },
@@ -303,6 +308,16 @@ fun RoomDetailsView(
                         state.eventSink(RoomDetailsEvent.SetFavorite(it))
                     }
                 )
+                ArchiveItem(
+                    isArchived = state.isArchived,
+                    onArchiveChanges = {
+                        state.eventSink(RoomDetailsEvent.SetArchived(it))
+                    }
+                )
+                ChatWallpaperItem(
+                    hasCustomWallpaper = state.hasRoomChatWallpaperOverride || state.effectiveChatWallpaper != null,
+                    onClick = { showWallpaperPicker = true },
+                )
                 if (state.canShowSecurityAndPrivacy && state.roomType is RoomDetailsType.Room) {
                     SecurityAndPrivacyItem(
                         onClick = onSecurityAndPrivacyClick
@@ -338,6 +353,16 @@ fun RoomDetailsView(
                 )
             }
         }
+    }
+    if (showWallpaperPicker) {
+        ChatWallpaperPickerDialog(
+            currentWallpaper = state.effectiveChatWallpaper,
+            currentDimming = state.chatWallpaperDimming,
+            onSave = { wallpaper, dimming ->
+                state.eventSink(RoomDetailsEvent.SetRoomChatWallpaper(wallpaper, dimming))
+            },
+            onDismiss = { showWallpaperPicker = false },
+        )
     }
 }
 
@@ -465,6 +490,7 @@ private fun RoomHeaderSection(
     roomAlias: RoomAlias?,
     heroes: ImmutableList<MatrixUser>,
     isTombstoned: Boolean,
+    bridgeType: BridgeType?,
     openAvatarPreview: (url: String) -> Unit,
     onSubtitleClick: (String) -> Unit,
 ) {
@@ -475,7 +501,7 @@ private fun RoomHeaderSection(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Avatar(
-            avatarData = AvatarData(roomId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader),
+            avatarData = AvatarData(roomId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader, bridgeType = bridgeType),
             avatarType = AvatarType.Room(
                 heroes = heroes.map { user ->
                     user.getAvatarData(size = AvatarSize.RoomDetailsHeader)
@@ -484,7 +510,6 @@ private fun RoomHeaderSection(
             ),
             contentDescription = stringResource(CommonStrings.a11y_room_avatar),
             modifier = Modifier
-                .clip(CircleShape)
                 .then(
                     if (avatarUrl != null) {
                         Modifier.clickable(
@@ -525,6 +550,7 @@ private fun DmHeaderSection(
     otherMember: RoomMember,
     roomName: String,
     isTombstoned: Boolean,
+    bridgeType: BridgeType?,
     openAvatarPreview: (name: String, url: String) -> Unit,
     onSubtitleClick: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -537,7 +563,7 @@ private fun DmHeaderSection(
     ) {
         val avatarUrl = otherMember.avatarUrl
         Avatar(
-            avatarData = AvatarData(otherMember.userId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader),
+            avatarData = AvatarData(otherMember.userId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader, bridgeType = bridgeType),
             avatarType = AvatarType.Room(
                 heroes = persistentListOf(
                     otherMember.getAvatarData(size = AvatarSize.RoomDetailsHeader)
@@ -546,7 +572,6 @@ private fun DmHeaderSection(
             ),
             contentDescription = stringResource(CommonStrings.a11y_room_avatar),
             modifier = Modifier
-                .clip(CircleShape)
                 .then(
                     if (avatarUrl != null) {
                         Modifier.clickable(
@@ -735,6 +760,44 @@ private fun FavoriteItem(
         title = stringResource(id = textResId),
         isChecked = isFavorite,
         onCheckedChange = onFavoriteChanges
+    )
+}
+
+@Composable
+private fun ArchiveItem(
+    isArchived: Boolean,
+    onArchiveChanges: (Boolean) -> Unit,
+) {
+    PreferenceSwitch(
+        icon = if (isArchived) CompoundIcons.ArrowUp() else CompoundIcons.ArrowDown(),
+        title = stringResource(
+            id = if (isArchived) CommonStrings.common_archived else CommonStrings.action_archive
+        ),
+        isChecked = isArchived,
+        onCheckedChange = onArchiveChanges,
+    )
+}
+
+@Composable
+private fun ChatWallpaperItem(
+    hasCustomWallpaper: Boolean,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        content = { Text(stringResource(id = CommonStrings.common_chat_wallpaper)) },
+        supportingContent = {
+            Text(
+                text = stringResource(
+                    id = if (hasCustomWallpaper) {
+                        CommonStrings.screen_chat_wallpaper_subtitle_custom
+                    } else {
+                        CommonStrings.screen_chat_wallpaper_subtitle_default
+                    }
+                )
+            )
+        },
+        leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Image())),
+        onClick = onClick,
     )
 }
 

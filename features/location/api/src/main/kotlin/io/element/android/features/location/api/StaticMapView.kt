@@ -38,6 +38,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.enterprise.api.remoteconfig.MapTilerConfig
+import io.element.android.features.location.api.internal.OpenStreetMapStaticTileView
 import io.element.android.features.location.api.internal.StaticMapPlaceholder
 import io.element.android.features.location.api.internal.centerBottomEdge
 import io.element.android.features.location.api.internal.rememberStaticMapBuilder
@@ -53,7 +54,7 @@ import io.element.android.libraries.designsystem.utils.CommonDrawables
  * Handles 5 distinct cases:
  * 1. Stale location (pinVariant is StaleLocation) - shows stale map with stale pin, no fetching
  * 2. Null location - shows blurred placeholder, no pin, no loading
- * 3. Null mapTilerConfig (no map provider configured) - shows blurred placeholder, no pin, no fetching
+ * 3. Null mapTilerConfig (no paid MapTiler key configured) - renders OpenStreetMap static tile mosaic
  * 4. Loading (location != null, fetching) - shows blurred placeholder with loading indicator
  * 5. Success (location != null, loaded) - shows actual map with pin
  */
@@ -85,8 +86,7 @@ fun StaticMapView(
                 )
             }
             // Case 2: Null location - show blurred placeholder, no pin, no loading
-            // Case 3: No map provider configured - show blurred placeholder, no pin, no fetching
-            location == null || mapTilerConfig == null && !LocalInspectionMode.current -> {
+            location == null -> {
                 StaticMapPlaceholder(
                     painter = painterResource(R.drawable.blurred_map),
                     canReload = false,
@@ -96,7 +96,19 @@ fun StaticMapView(
                     onLoadMapClick = {}
                 )
             }
-            // Cases 4 & 5: Non-null location - fetch map
+            // Case 3: No MapTiler API key configured - render keyless OpenStreetMap static tile mosaic
+            mapTilerConfig == null && !LocalInspectionMode.current -> {
+                OpenStreetMapStaticTileView(
+                    location = location,
+                    zoom = zoom,
+                    pinVariant = pinVariant,
+                    contentDescription = contentDescription,
+                    width = maxWidth,
+                    height = maxHeight,
+                    darkMode = darkMode,
+                )
+            }
+            // Cases 4 & 5: Non-null location with MapTiler config (or Compose preview) - fetch map
             else -> LoadableMapContent(
                 mapTilerConfig = mapTilerConfig,
                 location = location,
