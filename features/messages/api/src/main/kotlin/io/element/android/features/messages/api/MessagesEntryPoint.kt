@@ -32,7 +32,10 @@ interface MessagesEntryPoint : FeatureEntryPoint {
         data object PinnedMessages : InitialTarget
     }
 
+    enum class ChatDestination { NewGroup, Search, Media, Notifications }
+
     interface Callback : Plugin {
+        fun openChatDestination(destination: ChatDestination)
         fun navigateToRoomDetails()
         fun navigateToRoomMemberDetails(userId: UserId)
         fun handlePermalinkClick(data: PermalinkData, pushToBackstack: Boolean)

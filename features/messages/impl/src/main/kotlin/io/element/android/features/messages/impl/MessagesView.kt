@@ -144,6 +144,7 @@ import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSen
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.matrix.ui.media.contentvalidation.ContentValidationValue
 import io.element.android.libraries.matrix.ui.media.contentvalidation.LocalEventContentValidationState
+import io.element.android.libraries.preferences.api.store.ChatTheme
 import io.element.android.libraries.textcomposer.model.TextEditorState
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.wysiwyg.link.Link
@@ -171,6 +172,8 @@ fun MessagesView(
     composerEmojiPicker: @Composable (height: Dp) -> Unit,
     modifier: Modifier = Modifier,
     forceJumpToBottomVisibility: Boolean = false,
+    chatTheme: ChatTheme = ChatTheme.Default,
+    chatMenu: @Composable () -> Unit = {},
     customReactionBottomSheet: @Composable () -> Unit,
 ) {
     val eventContentValidationState = LocalEventContentValidationState.current
@@ -327,6 +330,7 @@ fun MessagesView(
                                         onJoinCallClick = onJoinCallClick,
                                         onThreadsListClick = onThreadsListClick
                                     )
+                                    chatMenu()
                                 }
                             )
                         }
@@ -337,6 +341,7 @@ fun MessagesView(
                         modifier = Modifier
                             .padding(padding)
                             .consumeWindowInsets(padding)
+                            .background(chatTheme.background())
                     ) {
                         MessagesViewContent(
                             state = state,

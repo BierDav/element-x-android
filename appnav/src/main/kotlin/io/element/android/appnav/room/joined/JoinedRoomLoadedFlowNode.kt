@@ -27,6 +27,7 @@ import io.element.android.annotations.ContributesNode
 import io.element.android.appnav.di.RoomGraphFactory
 import io.element.android.appnav.di.TimelineBindings
 import io.element.android.appnav.room.RoomNavigationTarget
+import io.element.android.features.createroom.api.CreateRoomEntryPoint
 import io.element.android.features.forward.api.ForwardEntryPoint
 import io.element.android.features.messages.api.MessagesEntryPoint
 import io.element.android.features.roomdetails.api.RoomDetailsEntryPoint
@@ -63,6 +64,7 @@ class JoinedRoomLoadedFlowNode(
     @Assisted buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
     private val messagesEntryPoint: MessagesEntryPoint,
+    private val createRoomEntryPoint: CreateRoomEntryPoint,
     private val roomDetailsEntryPoint: RoomDetailsEntryPoint,
     private val spaceEntryPoint: SpaceEntryPoint,
     private val forwardEntryPoint: ForwardEntryPoint,
@@ -180,6 +182,17 @@ class JoinedRoomLoadedFlowNode(
             is NavTarget.Messages -> {
                 createMessagesNode(buildContext, navTarget)
             }
+            NavTarget.NewGroup -> {
+                val newGroup = object : CreateRoomEntryPoint.Callback {
+                    override fun onRoomCreated(roomId: RoomId) {
+                        backstack.pop()
+                        callback.navigateToRoom(roomId, emptyList())
+                    }
+                }
+                createRoomEntryPoint.builder(this, buildContext, newGroup).build()
+            }
+            NavTarget.Search -> createRoomDetailsNode(buildContext, RoomDetailsEntryPoint.InitialTarget.Search)
+            NavTarget.Media -> createRoomDetailsNode(buildContext, RoomDetailsEntryPoint.InitialTarget.MediaGallery)
             NavTarget.RoomDetails -> {
                 createRoomDetailsNode(buildContext, RoomDetailsEntryPoint.InitialTarget.RoomDetails)
             }
@@ -241,6 +254,16 @@ class JoinedRoomLoadedFlowNode(
         navTarget: NavTarget.Messages,
     ): Node {
         val callback = object : MessagesEntryPoint.Callback {
+            override fun openChatDestination(destination: MessagesEntryPoint.ChatDestination) {
+                val target = when (destination) {
+                    MessagesEntryPoint.ChatDestination.NewGroup -> NavTarget.NewGroup
+                    MessagesEntryPoint.ChatDestination.Search -> NavTarget.Search
+                    MessagesEntryPoint.ChatDestination.Media -> NavTarget.Media
+                    MessagesEntryPoint.ChatDestination.Notifications -> NavTarget.RoomNotificationSettings
+                }
+                backstack.push(target)
+            }
+
             override fun navigateToRoomDetails() {
                 backstack.push(NavTarget.RoomDetails)
             }
@@ -287,6 +310,15 @@ class JoinedRoomLoadedFlowNode(
 
         @Parcelize
         data object RoomDetails : NavTarget
+
+        @Parcelize
+        data object NewGroup : NavTarget
+
+        @Parcelize
+        data object Search : NavTarget
+
+        @Parcelize
+        data object Media : NavTarget
 
         @Parcelize
         data object RoomMemberList : NavTarget

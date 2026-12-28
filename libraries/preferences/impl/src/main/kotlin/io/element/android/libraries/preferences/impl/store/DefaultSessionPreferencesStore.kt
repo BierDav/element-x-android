@@ -19,7 +19,9 @@ import io.element.android.libraries.androidutils.file.safeDelete
 import io.element.android.libraries.androidutils.hash.hash
 import io.element.android.libraries.core.data.tryOrNull
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
+import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
+import io.element.android.libraries.preferences.api.store.ChatTheme
 import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import kotlinx.coroutines.CoroutineScope
@@ -93,6 +95,17 @@ class DefaultSessionPreferencesStore(
     override suspend fun setVideoCompressionPreset(preset: VideoCompressionPreset) = update(compressMediaPreset, preset.name)
     override fun getVideoCompressionPreset(): Flow<VideoCompressionPreset> = get(compressMediaPreset) { VideoCompressionPreset.STANDARD.name }
         .map { tryOrNull { VideoCompressionPreset.valueOf(it) } ?: VideoCompressionPreset.STANDARD }
+
+    private fun themeKey(roomId: RoomId) = stringPreferencesKey("chatTheme.${roomId.value.hash()}")
+
+    override fun chatTheme(roomId: RoomId) = get(themeKey(roomId)) { ChatTheme.Default.name }
+        .map { name -> ChatTheme.entries.firstOrNull { it.name == name } ?: ChatTheme.Default }
+
+    override suspend fun setChatTheme(roomId: RoomId, theme: ChatTheme) {
+        store.edit { prefs ->
+            if (theme == ChatTheme.Default) prefs.remove(themeKey(roomId)) else prefs[themeKey(roomId)] = theme.name
+        }
+    }
 
     override suspend fun clear() {
         dataStoreFile.safeDelete()

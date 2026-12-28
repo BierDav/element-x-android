@@ -8,6 +8,8 @@
 
 package io.element.android.libraries.preferences.test
 
+import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.preferences.api.store.ChatTheme
 import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import kotlinx.coroutines.flow.Flow
@@ -84,7 +86,16 @@ class InMemorySessionPreferencesStore(
         return videoCompressionPreset
     }
 
+    private val themes = mutableMapOf<RoomId, MutableStateFlow<ChatTheme>>()
+
+    override fun chatTheme(roomId: RoomId) = themes.getOrPut(roomId) { MutableStateFlow(ChatTheme.Default) }
+
+    override suspend fun setChatTheme(roomId: RoomId, theme: ChatTheme) {
+        chatTheme(roomId).value = theme
+    }
+
     override suspend fun clear() {
+        themes.values.forEach { it.value = ChatTheme.Default }
         clearCallCount++
         isSendPublicReadReceiptsEnabled.tryEmit(true)
     }

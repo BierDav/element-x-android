@@ -91,6 +91,8 @@ class DefaultRoomDetailsEntryPointTest {
 
     @Test
     fun `test initial target to nav target mapping`() {
+        assertThat(RoomDetailsEntryPoint.InitialTarget.Search.toNavTarget()).isEqualTo(RoomDetailsFlowNode.NavTarget.Search)
+        assertThat(RoomDetailsEntryPoint.InitialTarget.MediaGallery.toNavTarget()).isEqualTo(RoomDetailsFlowNode.NavTarget.MediaGallery)
         assertThat(RoomDetailsEntryPoint.InitialTarget.RoomDetails.toNavTarget())
             .isEqualTo(RoomDetailsFlowNode.NavTarget.RoomDetails)
         assertThat(RoomDetailsEntryPoint.InitialTarget.RoomMemberDetails(A_USER_ID).toNavTarget())

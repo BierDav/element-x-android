@@ -14,15 +14,21 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
@@ -34,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +95,8 @@ import io.element.android.libraries.matrix.api.room.RoomMember
 import io.element.android.libraries.matrix.api.room.RoomNotificationMode
 import io.element.android.libraries.matrix.api.room.getBestName
 import io.element.android.libraries.matrix.api.user.MatrixUser
+import io.element.android.libraries.matrix.ui.components.AttachmentThumbnail
+import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailInfo
 import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.matrix.ui.model.toText
 import io.element.android.libraries.testtags.TestTags
@@ -122,6 +131,7 @@ fun RoomDetailsView(
     onProfileClick: (UserId) -> Unit,
     onReportRoomClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onSearch: () -> Unit = {},
     leaveRoomView: @Composable () -> Unit,
 ) {
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
@@ -177,17 +187,20 @@ fun RoomDetailsView(
                     )
                 }
             }
-            BadgeList(
-                roomBadge = state.roomBadges,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            Spacer(Modifier.height(32.dp))
-            MainActionsSection(
-                state = state,
-                onShareRoom = onShareRoom,
-                onInvitePeople = invitePeople,
-                onCall = onJoinCallClick,
-            )
+            if (state.roomType is RoomDetailsType.Dm) {
+                ContactActions(state.roomCallState.hasPermissionToJoin(), onJoinCallClick, onSearch)
+                Spacer(Modifier.height(12.dp))
+                PreferenceCategory {
+                    MediaGalleryItem(onClick = openMediaGallery)
+                    if (state.mediaPreviews.isNotEmpty()) {
+                        ContactMedia(state.mediaPreviews, openMediaGallery)
+                    }
+                }
+            } else {
+                BadgeList(state.roomBadges, Modifier.align(Alignment.CenterHorizontally))
+                Spacer(Modifier.height(32.dp))
+                MainActionsSection(state, onShareRoom, invitePeople, onJoinCallClick)
+            }
             Spacer(Modifier.height(12.dp))
 
             if (state.roomTopic !is RoomTopicState.Hidden) {
@@ -239,9 +252,7 @@ fun RoomDetailsView(
             }
             // Room content
             PreferenceCategory {
-                MediaGalleryItem(
-                    onClick = openMediaGallery
-                )
+                if (state.roomType is RoomDetailsType.Room) MediaGalleryItem(onClick = openMediaGallery)
                 PinnedMessagesItem(
                     pinnedMessagesCount = state.pinnedMessagesCount,
                     onPinnedMessagesClick = onPinnedMessagesClick
@@ -292,6 +303,14 @@ fun RoomDetailsView(
             }
             PreferenceCategory {
                 if (state.roomNotificationSettings != null) {
+                    if (state.roomType is RoomDetailsType.Dm) {
+                        val muted = state.roomNotificationSettings.mode == RoomNotificationMode.MUTE
+                        ListItem(
+                            leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.NotificationsOff())),
+                            content = { Text(stringResource(if (muted) CommonStrings.common_unmute else CommonStrings.common_mute)) },
+                            onClick = { state.eventSink(if (muted) RoomDetailsEvent.UnmuteNotification else RoomDetailsEvent.MuteNotification) },
+                        )
+                    }
                     NotificationItem(
                         isDefaultMode = state.roomNotificationSettings.isDefault,
                         openRoomNotificationSettings = openRoomNotificationSettings
@@ -308,6 +327,9 @@ fun RoomDetailsView(
                         onClick = onSecurityAndPrivacyClick
                     )
                 }
+            }
+            if (state.roomType is RoomDetailsType.Dm) {
+                BadgeList(state.roomBadges, Modifier.align(Alignment.CenterHorizontally))
             }
             if (state.isEncrypted) {
                 PreferenceCategory(
@@ -391,6 +413,47 @@ private fun RoomDetailsTopBar(
 }
 
 @Composable
+private fun ContactActions(canCall: Boolean, onCall: (CallIntent) -> Unit, onSearch: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        if (canCall) {
+            ContactAction(CompoundIcons.VoiceCall(), stringResource(CommonStrings.action_call)) { onCall(CallIntent.AUDIO) }
+            ContactAction(CompoundIcons.VideoCall(), stringResource(CommonStrings.common_video)) { onCall(CallIntent.VIDEO) }
+        }
+        ContactAction(CompoundIcons.Search(), stringResource(CommonStrings.action_search), onSearch)
+    }
+}
+
+@Composable
+private fun ContactAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier.width(88.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).heightIn(min = 72.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Box(
+            Modifier.size(44.dp).background(ElementTheme.colors.bgSubtleSecondary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = ElementTheme.colors.iconAccentPrimary)
+        }
+        Text(label, style = ElementTheme.typography.fontBodySmMedium, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun ContactMedia(previews: ImmutableList<AttachmentThumbnailInfo>, onClick: () -> Unit) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clickable(onClick = onClick),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items(previews) {
+            AttachmentThumbnail(it, Modifier.size(100.dp).clip(RoundedCornerShape(8.dp)), thumbnailSize = 300L)
+        }
+    }
+}
+
+@Composable
 private fun MainActionsSection(
     state: RoomDetailsState,
     onShareRoom: () -> Unit,
@@ -423,16 +486,6 @@ private fun MainActionsSection(
             }
         }
         if (state.roomCallState.hasPermissionToJoin()) {
-            // TODO Improve the view depending on all the cases here?
-            if (state.roomType is RoomDetailsType.Dm) {
-                // As per design, only show voice call in DM
-                MainActionButton(
-                    title = stringResource(CommonStrings.action_call),
-                    imageVector = CompoundIcons.VoiceCall(),
-                    onClick = { onCall(CallIntent.AUDIO) },
-                )
-            }
-
             MainActionButton(
                 title = stringResource(CommonStrings.common_video),
                 imageVector = CompoundIcons.VideoCall(),
@@ -537,10 +590,10 @@ private fun DmHeaderSection(
     ) {
         val avatarUrl = otherMember.avatarUrl
         Avatar(
-            avatarData = AvatarData(otherMember.userId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader),
+            avatarData = AvatarData(otherMember.userId.value, roomName, avatarUrl, AvatarSize.ContactHeader),
             avatarType = AvatarType.Room(
                 heroes = persistentListOf(
-                    otherMember.getAvatarData(size = AvatarSize.RoomDetailsHeader)
+                    otherMember.getAvatarData(size = AvatarSize.ContactHeader)
                 ),
                 isTombstoned = isTombstoned,
             ),
@@ -562,7 +615,7 @@ private fun DmHeaderSection(
                 )
                 .testTag(TestTags.roomDetailAvatar)
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = roomName,
             style = ElementTheme.typography.fontHeadingLgBold,
@@ -581,7 +634,7 @@ private fun DmHeaderSection(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             modifier = Modifier.niceClickable { onSubtitleClick(otherMember.userId.value) },
             text = otherMember.userId.value,
