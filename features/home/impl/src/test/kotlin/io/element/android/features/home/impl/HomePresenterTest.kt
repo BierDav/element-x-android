@@ -34,10 +34,13 @@ import io.element.android.libraries.matrix.test.A_USER_ID
 import io.element.android.libraries.matrix.test.A_USER_NAME
 import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.sync.FakeSyncService
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
+import io.element.android.libraries.preferences.test.InMemoryAppPreferencesStore
 import io.element.android.libraries.sessionstorage.api.SessionStore
 import io.element.android.libraries.sessionstorage.test.InMemorySessionStore
 import io.element.android.libraries.sessionstorage.test.aSessionData
 import io.element.android.tests.testutils.WarmUpRule
+import io.element.android.tests.testutils.consumeItemsUntilPredicate
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.value
 import io.element.android.tests.testutils.test
@@ -104,6 +107,25 @@ class HomePresenterTest {
             assertThat(initialState.canReportBug).isFalse()
             val finalState = awaitItem()
             assertThat(finalState.canReportBug).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - hiding the spaces tab goes back to the chats`() = runTest {
+        val store = InMemoryAppPreferencesStore()
+        val presenter = createHomePresenter(
+            sessionStore = InMemorySessionStore(
+                updateUserProfileResult = { _, _, _, _ -> },
+            ),
+            appPreferencesStore = store,
+        )
+        presenter.test {
+            awaitItem().eventSink(HomeEvent.SelectHomeNavigationBarItem(HomeNavigationBarItem.Spaces))
+            consumeItemsUntilPredicate { it.currentHomeNavigationBarItem == HomeNavigationBarItem.Spaces }
+            store.setSpacesTabVisible(false)
+            val state = consumeItemsUntilPredicate { !it.isNavigationBarVisible }.last()
+            assertThat(state.currentHomeNavigationBarItem).isEqualTo(HomeNavigationBarItem.Chats)
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -315,6 +337,7 @@ internal fun TestScope.createHomePresenter(
     sessionStore: SessionStore = InMemorySessionStore(),
     announcementService: AnnouncementService = FakeAnnouncementService(),
     featureFlagService: FeatureFlagService = FakeFeatureFlagService(),
+    appPreferencesStore: AppPreferencesStore = InMemoryAppPreferencesStore(),
     appCoroutineScope: CoroutineScope = backgroundScope,
 ) = HomePresenter(
     client = client,
@@ -327,5 +350,6 @@ internal fun TestScope.createHomePresenter(
     sessionStore = sessionStore,
     announcementService = announcementService,
     featureFlagService = featureFlagService,
+    appPreferencesStore = appPreferencesStore,
     appCoroutineScope = appCoroutineScope,
 )

@@ -33,9 +33,11 @@ class ChatAppearanceStatePreviewParam : PreviewParameterProvider<ChatAppearanceS
 fun aChatAppearanceState(
     appearance: ChatAppearance = ChatAppearance(),
     hiddenFilters: Set<ChatListFilter> = emptySet(),
+    isSpacesTabVisible: Boolean = true,
     eventSink: (ChatAppearanceEvent) -> Unit = {},
 ) = ChatAppearanceState(
     appearance = appearance,
     hiddenFilters = hiddenFilters.toImmutableSet(),
+    isSpacesTabVisible = isSpacesTabVisible,
     eventSink = eventSink,
 )

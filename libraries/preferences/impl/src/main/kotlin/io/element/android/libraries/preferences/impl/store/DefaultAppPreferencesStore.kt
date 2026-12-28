@@ -64,6 +64,8 @@ private val incomingTextColorKey = intPreferencesKey("incomingTextColor")
 private val outgoingTextColorKey = intPreferencesKey("outgoingTextColor")
 private val hiddenChatListFiltersKey = stringSetPreferencesKey("hiddenChatListFilters")
 
+private val spacesTabVisibleKey = booleanPreferencesKey("spacesTabVisible")
+
 // Each entry is "<timestamp>|<event id>"
 private fun locallyPinnedMessagesKey(roomId: String) = stringSetPreferencesKey("locallyPinnedMessages_$roomId")
 
@@ -391,6 +393,14 @@ class DefaultAppPreferencesStore(
             val names = prefs[hiddenChatListFiltersKey].orEmpty()
             prefs[hiddenChatListFiltersKey] = if (hidden) names + filter.name else names - filter.name
         }
+    }
+
+    override fun isSpacesTabVisibleFlow(): Flow<Boolean> {
+        return store.data.map { prefs -> prefs[spacesTabVisibleKey] ?: true }
+    }
+
+    override suspend fun setSpacesTabVisible(visible: Boolean) {
+        store.edit { prefs -> prefs[spacesTabVisibleKey] = visible }
     }
 
     override fun getLocallyPinnedMessagesFlow(roomId: String): Flow<List<LocallyPinnedMessage>> {

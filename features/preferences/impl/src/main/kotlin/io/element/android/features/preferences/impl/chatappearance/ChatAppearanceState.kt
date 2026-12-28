@@ -14,6 +14,7 @@ import kotlinx.collections.immutable.ImmutableSet
 data class ChatAppearanceState(
     val appearance: ChatAppearance,
     val hiddenFilters: ImmutableSet<ChatListFilter>,
+    val isSpacesTabVisible: Boolean,
     val eventSink: (ChatAppearanceEvent) -> Unit,
 )
 

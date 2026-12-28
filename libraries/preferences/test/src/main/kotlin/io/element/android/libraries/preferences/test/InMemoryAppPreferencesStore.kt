@@ -67,6 +67,7 @@ class InMemoryAppPreferencesStore(
     private val defaultChatWallpaper = MutableStateFlow(defaultChatWallpaper)
     private val roomChatWallpapers = MutableStateFlow<Map<String, String>>(emptyMap())
     private val chatWallpaperDimming = MutableStateFlow(chatWallpaperDimming)
+    private val isSpacesTabVisible = MutableStateFlow(true)
     private val locallyPinnedMessages = MutableStateFlow<Map<String, List<LocallyPinnedMessage>>>(emptyMap())
     private val chatAppearance = MutableStateFlow(chatAppearance)
     private val hiddenChatListFilters = MutableStateFlow(hiddenChatListFilters)
@@ -204,6 +205,12 @@ class InMemoryAppPreferencesStore(
             callRingtoneVersion = callRingtoneChannelVersion.value,
             callRingtoneDisplayName = callRingtoneDisplayName.value,
         )
+    }
+
+    override fun isSpacesTabVisibleFlow(): Flow<Boolean> = isSpacesTabVisible
+
+    override suspend fun setSpacesTabVisible(visible: Boolean) {
+        isSpacesTabVisible.value = visible
     }
 
     override fun getLocallyPinnedMessagesFlow(roomId: String): Flow<List<LocallyPinnedMessage>> {

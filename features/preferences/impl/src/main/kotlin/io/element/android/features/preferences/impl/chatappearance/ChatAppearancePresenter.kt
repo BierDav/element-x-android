@@ -35,6 +35,9 @@ class ChatAppearancePresenter(
         val hiddenFilters by remember {
             appPreferencesStore.getHiddenChatListFiltersFlow()
         }.collectAsState(initial = emptySet())
+        val isSpacesTabVisible by remember {
+            appPreferencesStore.isSpacesTabVisibleFlow()
+        }.collectAsState(initial = true)
         val editedAppearance = remember { mutableStateOf<ChatAppearance?>(null) }
 
         fun store(appearance: ChatAppearance) {
@@ -51,6 +54,9 @@ class ChatAppearancePresenter(
                 is ChatAppearanceEvent.SetFilterVisible -> sessionCoroutineScope.launch {
                     appPreferencesStore.setChatListFilterHidden(event.filter, hidden = !event.visible)
                 }
+                is ChatAppearanceEvent.SetSpacesTabVisible -> sessionCoroutineScope.launch {
+                    appPreferencesStore.setSpacesTabVisible(event.visible)
+                }
                 ChatAppearanceEvent.Reset -> store(ChatAppearance())
             }
         }
@@ -58,6 +64,7 @@ class ChatAppearancePresenter(
         return ChatAppearanceState(
             appearance = editedAppearance.value ?: storedAppearance,
             hiddenFilters = hiddenFilters.toImmutableSet(),
+            isSpacesTabVisible = isSpacesTabVisible,
             eventSink = ::handleEvent,
         )
     }
