@@ -86,6 +86,7 @@ class JoinedRoomLoadedFlowNodeTest : RobolectricTest() {
     }
 
     private class FakeRoomDetailsEntryPoint : RoomDetailsEntryPoint {
+        var initialTarget: RoomDetailsEntryPoint.InitialTarget? = null
         var nodeId: String? = null
 
         override fun createNode(
@@ -94,6 +95,7 @@ class JoinedRoomLoadedFlowNodeTest : RobolectricTest() {
             params: RoomDetailsEntryPoint.Params,
             callback: RoomDetailsEntryPoint.Callback,
         ) = node(buildContext) {}.also {
+            initialTarget = params.initialElement
             nodeId = it.id
         }
     }
@@ -194,6 +196,22 @@ class JoinedRoomLoadedFlowNodeTest : RobolectricTest() {
         roomFlowNodeTestHelper.assertChildHasLifecycle(JoinedRoomLoadedFlowNode.NavTarget.RoomDetails, Lifecycle.State.CREATED)
         val roomDetailsNode = roomFlowNode.childNode(JoinedRoomLoadedFlowNode.NavTarget.RoomDetails)!!
         assertThat(roomDetailsNode.id).isEqualTo(fakeRoomDetailsEntryPoint.nodeId)
+    }
+
+    @Test
+    fun `chat menu opens room notifications even without a custom override`() = runTest {
+        val room = FakeJoinedRoom(baseRoom = FakeBaseRoom(updateMembersResult = {}))
+        val messages = FakeMessagesEntryPoint()
+        val details = FakeRoomDetailsEntryPoint()
+        val inputs = JoinedRoomLoadedFlowNode.Inputs(room, RoomNavigationTarget.Root())
+        val flow = createJoinedRoomLoadedFlowNode(
+            plugins = listOf(inputs, FakeJoinedRoomLoadedFlowNodeCallback()),
+            messagesEntryPoint = messages,
+            roomDetailsEntryPoint = details,
+        )
+        flow.parentNodeTestHelper()
+        messages.callback!!.openChatDestination(MessagesEntryPoint.ChatDestination.Notifications)
+        assertThat(details.initialTarget).isEqualTo(RoomDetailsEntryPoint.InitialTarget.ChatNotifications)
     }
 
     @Test

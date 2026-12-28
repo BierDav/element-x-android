@@ -38,7 +38,10 @@ import org.junit.Test
 class RoomSearchViewTest : RobolectricTest() {
     @Test
     fun `room search supports empty intermediate pages and links to the selected event`() = runAndroidComposeUiTest<ComponentActivity> {
-        val cursor = FakeMessageSearch()
+        var offline = false
+        val cursor = FakeMessageSearch(paginateResult = {
+            if (offline) Result.failure(IllegalStateException()) else Result.success(Unit)
+        })
         var selected: EventId? = null
         setContent { RoomSearchView(cursor, {}, { selected = it }) }
         val field = onNode(hasSetTextAction())
@@ -55,6 +58,13 @@ class RoomSearchViewTest : RobolectricTest() {
                 MessageSearchResult(A_ROOM_ID, AN_EVENT_ID, A_USER_ID, aProfileDetails(), aMessageContent("a match"), 1L)
             )
         )
+        offline = true
+        clickOn(CommonStrings.action_load_more)
+        onNodeWithText("a match").assertExists()
+        offline = false
+        clickOn(CommonStrings.action_retry)
+        waitForIdle()
+        assertThat(cursor.paginateCallCount).isEqualTo(3)
         onNodeWithText("a match").performClick()
         assertThat(selected).isEqualTo(AN_EVENT_ID)
         field.performTextClearance()

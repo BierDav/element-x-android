@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.matrix.ui.room
 
+import androidx.compose.runtime.mutableStateOf
 import app.cash.molecule.RecompositionMode
 import app.cash.molecule.moleculeFlow
 import app.cash.turbine.test
@@ -28,6 +29,19 @@ class RoomMembersTest {
     private val roomMember1 = aRoomMember(A_USER_ID)
     private val roomMember2 = aRoomMember(A_USER_ID_2)
     private val roomMember3 = aRoomMember(A_USER_ID_3)
+
+    @Test
+    fun `the contact is resolved when members load after a DM opens`() = runTest {
+        val room = FakeBaseRoom(sessionId = A_USER_ID, initialRoomInfo = aRoomInfo(isDm = true))
+        val members = mutableStateOf<RoomMembersState>(RoomMembersState.Unknown)
+        moleculeFlow(RecompositionMode.Immediate) {
+            room.getDirectRoomMember(members.value).value
+        }.test {
+            assertThat(awaitItem()).isNull()
+            members.value = RoomMembersState.Ready(persistentListOf(roomMember1, roomMember2))
+            assertThat(awaitItem()).isEqualTo(roomMember2)
+        }
+    }
 
     @Test
     fun `getDirectRoomMember emits other member for encrypted DM`() = runTest {
