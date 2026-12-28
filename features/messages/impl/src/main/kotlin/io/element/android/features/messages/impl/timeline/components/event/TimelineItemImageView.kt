@@ -60,7 +60,9 @@ fun TimelineItemImageView(
         val eventContentValidation by contentValidationState.collectOverallState()
         val isContentBeingValidated = !eventContentValidation.isValidated()
         TimelineItemAspectRatioBox(
+            maxHeight = if (content.isGif) MAX_GIF_HEIGHT_IN_DP else MAX_HEIGHT_IN_DP,
             modifier = Modifier
+                .gifWidth(content.isGif)
                 .blurHashBackground(content.blurhash, alpha = 0.9f)
                 .align(Alignment.CenterHorizontally),
             aspectRatio = coerceRatioWhenHidingContent(content.aspectRatio, hideMediaContent),

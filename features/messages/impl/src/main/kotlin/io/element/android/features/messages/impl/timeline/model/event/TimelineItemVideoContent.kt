@@ -32,6 +32,8 @@ data class TimelineItemVideoContent(
     override val mimeType: String,
     override val formattedFileSize: String,
     override val fileExtension: String,
+    /** Whether this is a GIF sent as a video, as WhatsApp and Telegram do. */
+    val isGif: Boolean = false,
 ) : TimelineItemEventContentWithAttachment {
     override val type: String = "TimelineItemImageContent"
 

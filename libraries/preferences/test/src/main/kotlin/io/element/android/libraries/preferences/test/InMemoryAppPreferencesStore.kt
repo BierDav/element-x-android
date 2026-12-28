@@ -12,6 +12,8 @@ import io.element.android.libraries.matrix.api.media.MediaPreviewValue
 import io.element.android.libraries.matrix.api.tracing.LogLevel
 import io.element.android.libraries.matrix.api.tracing.TraceLogPack
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
+import io.element.android.libraries.preferences.api.store.ChatAppearance
+import io.element.android.libraries.preferences.api.store.ChatListFilter
 import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.preferences.api.store.NotificationSound
 import io.element.android.libraries.preferences.api.store.NotificationSoundChannelConfig
@@ -41,6 +43,8 @@ class InMemoryAppPreferencesStore(
     callRingtoneDisplayName: String? = null,
     defaultChatWallpaper: String? = null,
     chatWallpaperDimming: Float = 0.25f,
+    chatAppearance: ChatAppearance = ChatAppearance(),
+    hiddenChatListFilters: Set<ChatListFilter> = emptySet(),
 ) : AppPreferencesStore {
     private val isDeveloperModeEnabled = MutableStateFlow(isDeveloperModeEnabled)
     private val isOtherAccountsExpanded = MutableStateFlow(isOtherAccountsExpanded)
@@ -62,6 +66,8 @@ class InMemoryAppPreferencesStore(
     private val defaultChatWallpaper = MutableStateFlow(defaultChatWallpaper)
     private val roomChatWallpapers = MutableStateFlow<Map<String, String>>(emptyMap())
     private val chatWallpaperDimming = MutableStateFlow(chatWallpaperDimming)
+    private val chatAppearance = MutableStateFlow(chatAppearance)
+    private val hiddenChatListFilters = MutableStateFlow(hiddenChatListFilters)
 
     override suspend fun setDeveloperModeEnabled(enabled: Boolean) {
         isDeveloperModeEnabled.value = enabled
@@ -196,6 +202,18 @@ class InMemoryAppPreferencesStore(
             callRingtoneVersion = callRingtoneChannelVersion.value,
             callRingtoneDisplayName = callRingtoneDisplayName.value,
         )
+    }
+
+    override fun getChatAppearanceFlow(): Flow<ChatAppearance> = chatAppearance
+
+    override suspend fun setChatAppearance(appearance: ChatAppearance) {
+        chatAppearance.value = appearance
+    }
+
+    override fun getHiddenChatListFiltersFlow(): Flow<Set<ChatListFilter>> = hiddenChatListFilters
+
+    override suspend fun setChatListFilterHidden(filter: ChatListFilter, hidden: Boolean) {
+        hiddenChatListFilters.update { if (hidden) it + filter else it - filter }
     }
 
     override fun getDefaultChatWallpaperFlow(): Flow<String?> {

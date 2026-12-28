@@ -21,6 +21,8 @@ sealed interface MessageComposerEvent {
     data class SetMode(val composerMode: MessageComposerMode) : MessageComposerEvent
     data object AddAttachment : MessageComposerEvent
     data object DismissAttachmentMenu : MessageComposerEvent
+    data class CameraPhotoCaptured(val uri: Uri) : MessageComposerEvent
+    data object DismissCamera : MessageComposerEvent
     data object OpenEmojiPicker : MessageComposerEvent
     data object DismissEmojiPicker : MessageComposerEvent
     data object DeleteBackward : MessageComposerEvent

@@ -66,7 +66,7 @@ private const val MAX_RECENT_GALLERY_PHOTOS = 80
 private const val VISIBLE_PHOTOS_IN_STRIP = 5
 
 @Immutable
-private data class QuickGalleryPhoto(
+internal data class QuickGalleryPhoto(
     val id: Long,
     val uri: Uri,
 )
@@ -104,7 +104,7 @@ internal fun QuickGalleryStrip(
     LaunchedEffect(hasPhotoPermission) {
         if (hasPhotoPermission) {
             photos = withContext(Dispatchers.IO) {
-                loadRecentGalleryPhotos(context)
+                loadGalleryPhotos(context, limit = MAX_RECENT_GALLERY_PHOTOS)
             }
         }
     }
@@ -278,7 +278,7 @@ private fun QuickGalleryPreviewPlaceholder(
     }
 }
 
-private fun requiredGalleryPermissions(): Array<String> {
+internal fun requiredGalleryPermissions(): Array<String> {
     return when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
             Manifest.permission.READ_MEDIA_IMAGES,
@@ -293,7 +293,7 @@ private fun requiredGalleryPermissions(): Array<String> {
     }
 }
 
-private fun hasGalleryReadPermission(context: Context): Boolean {
+internal fun hasGalleryReadPermission(context: Context): Boolean {
     return when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED ||
@@ -308,7 +308,7 @@ private fun hasGalleryReadPermission(context: Context): Boolean {
     }
 }
 
-private fun loadRecentGalleryPhotos(context: Context): List<QuickGalleryPhoto> {
+internal fun loadGalleryPhotos(context: Context, limit: Int): List<QuickGalleryPhoto> {
     val result = mutableListOf<QuickGalleryPhoto>()
     val projection = arrayOf(
         MediaStore.Images.Media._ID,
@@ -323,7 +323,7 @@ private fun loadRecentGalleryPhotos(context: Context): List<QuickGalleryPhoto> {
             "${MediaStore.Images.Media.DATE_ADDED} DESC",
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-            while (cursor.moveToNext() && result.size < MAX_RECENT_GALLERY_PHOTOS) {
+            while (cursor.moveToNext() && result.size < limit) {
                 val id = cursor.getLong(idColumn)
                 val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
                 result.add(QuickGalleryPhoto(id = id, uri = uri))

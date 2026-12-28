@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.compound.theme.ElementThemeTextColor
 import io.element.android.features.messages.impl.timeline.model.TimelineItemGroupPosition
 import io.element.android.features.messages.impl.timeline.model.bubble.BubbleState
 import io.element.android.features.messages.impl.timeline.model.bubble.BubbleStatePreviewParam
@@ -47,9 +48,11 @@ import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.text.toDp
 import io.element.android.libraries.designsystem.text.toPx
+import io.element.android.libraries.designsystem.theme.LocalChatAppearance
+import io.element.android.libraries.designsystem.theme.bubbleColor
+import io.element.android.libraries.designsystem.theme.chatGlow
 import io.element.android.libraries.designsystem.theme.components.Text
-import io.element.android.libraries.designsystem.theme.messageFromMeBackground
-import io.element.android.libraries.designsystem.theme.messageFromOtherBackground
+import io.element.android.libraries.designsystem.theme.customTextColor
 import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.testtags.testTag
 import io.element.android.libraries.ui.utils.a11y.isTalkbackActive
@@ -69,6 +72,7 @@ fun MessageEventBubble(
     modifier: Modifier = Modifier,
     customBackgroundColor: Color? = null,
     borderColor: Color? = null,
+    showGlow: Boolean = true,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val bubbleShape = remember(state) { MessageEventBubbleDefaults.shape(state.cutTopStart, state.groupPosition, state.isMine) }
@@ -85,6 +89,7 @@ fun MessageEventBubble(
             .onKeyboardContextMenuAction(onLongClick)
     }
 
+    val chatAppearance = LocalChatAppearance.current
     val cutTopStart = state.cutTopStart
     // Ignore state.isHighlighted for now, we need a design decision on it.
     val backgroundBubbleColor by rememberUpdatedState(customBackgroundColor ?: MessageEventBubbleDefaults.backgroundBubbleColor(state.isMine))
@@ -94,6 +99,7 @@ fun MessageEventBubble(
     val updatedBorderColor by rememberUpdatedState(borderColor)
     BoxWithConstraints(
         modifier = modifier
+            .then(if (showGlow) Modifier.chatGlow(bubbleShape, chatAppearance) else Modifier)
             .drawWithCache {
                 // Calculate the outline of the background and cache it
                 val outline = bubbleShape.createOutline(size, layoutDirection, this)
@@ -144,8 +150,14 @@ fun MessageEventBubble(
                         .toDp()
                 )
                 .then(clickableModifier),
-            content = content,
-        )
+        ) {
+            val textColor = chatAppearance.customTextColor(state.isMine)
+            if (textColor == null) {
+                content()
+            } else {
+                ElementThemeTextColor(textColor) { content() }
+            }
+        }
     }
 }
 
@@ -181,11 +193,7 @@ object MessageEventBubbleDefaults {
     @Composable
     @ReadOnlyComposable
     fun backgroundBubbleColor(isMine: Boolean): Color {
-        return if (isMine) {
-            ElementTheme.colors.messageFromMeBackground
-        } else {
-            ElementTheme.colors.messageFromOtherBackground
-        }
+        return LocalChatAppearance.current.bubbleColor(isMine)
     }
 
     // Design says: The maximum width of a bubble is still 3/4 of the screen width. But try with 78% now.

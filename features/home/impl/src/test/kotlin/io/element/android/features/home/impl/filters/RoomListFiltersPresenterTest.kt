@@ -11,7 +11,11 @@ package io.element.android.features.home.impl.filters
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.home.impl.filters.selection.DefaultFilterSelectionStrategy
 import io.element.android.features.home.impl.filters.selection.FilterSelectionState
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
+import io.element.android.libraries.preferences.api.store.ChatListFilter
+import io.element.android.libraries.preferences.test.InMemoryAppPreferencesStore
 import io.element.android.tests.testutils.awaitLastSequentialItem
+import io.element.android.tests.testutils.consumeItemsUntilPredicate
 import io.element.android.tests.testutils.test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -134,6 +138,22 @@ class RoomListFiltersPresenterTest {
             assertThat(awaitLastSequentialItem().hasAnyFilterSelected).isFalse()
         }
     }
+
+    @Test
+    fun `present - hiding a selected filter removes and deselects it`() = runTest {
+        val store = InMemoryAppPreferencesStore()
+        val presenter = createRoomListFiltersPresenter(store)
+        presenter.test {
+            awaitItem().eventSink(RoomListFiltersEvent.ToggleFilter(RoomListFilter.Unread))
+            assertThat(awaitItem().hasAnyFilterSelected).isTrue()
+            store.setChatListFilterHidden(ChatListFilter.Unread, hidden = true)
+            val hidden = consumeItemsUntilPredicate { state -> state.filterSelectionStates.none { it.filter == RoomListFilter.Unread } }.last()
+            assertThat(hidden.hasAnyFilterSelected).isFalse()
+            store.setChatListFilterHidden(ChatListFilter.Unread, hidden = false)
+            val shown = consumeItemsUntilPredicate { state -> state.filterSelectionStates.any { it.filter == RoomListFilter.Unread } }.last()
+            assertThat(shown.hasAnyFilterSelected).isFalse()
+        }
+    }
 }
 
 private fun filterSelectionState(filter: RoomListFilter, selected: Boolean) = FilterSelectionState(
@@ -141,8 +161,11 @@ private fun filterSelectionState(filter: RoomListFilter, selected: Boolean) = Fi
     isSelected = selected,
 )
 
-private fun TestScope.createRoomListFiltersPresenter(): RoomListFiltersPresenter {
+private fun TestScope.createRoomListFiltersPresenter(
+    appPreferencesStore: AppPreferencesStore = InMemoryAppPreferencesStore(),
+): RoomListFiltersPresenter {
     return RoomListFiltersPresenter(
         filterSelectionStrategy = DefaultFilterSelectionStrategy(),
+        appPreferencesStore = appPreferencesStore,
     )
 }

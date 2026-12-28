@@ -259,3 +259,34 @@ tests = [
     "OpenFreeMapFallbackTest",
     "RoomDetailsEditPresenterTest",
 ]
+
+[[patch]]
+id = "quickme-chat-appearance"
+summary = "Choose the glow and colors of messages, hide chat filters, play bridged GIFs inline and take photos next to the recent gallery"
+paths = [
+    "libraries/core/**/bridge/BridgeNameSuffix*.kt",
+    "libraries/designsystem/**/colors/HslColor*.kt",
+    "libraries/designsystem/**/theme/ChatAppearanceTheme.kt",
+    "libraries/designsystem/**/theme/ElementThemeApp.kt",
+    "libraries/matrix/api/build.gradle.kts",
+    "libraries/matrix/api/**/NotificationData.kt",
+    "libraries/matrix/api/**/RoomMember.kt",
+    "libraries/matrix/api/**/ProfileDetails.kt",
+    "libraries/matrixui/**/sender/SenderName.kt",
+    "libraries/preferences/**/ChatAppearance.kt",
+    "features/home/impl/**/filters/RoomListFilter*.kt",
+    "features/home/impl/src/main/res/drawable/ic_archive.xml",
+    "features/preferences/impl/**/chatappearance/**",
+    "features/messages/impl/build.gradle.kts",
+    "features/messages/impl/src/main/AndroidManifest.xml",
+    "features/messages/impl/**/timeline/gif/**",
+    "features/messages/impl/**/timeline/di/FakeTimelineItemPresenterFactories.kt",
+    "features/messages/impl/**/timeline/components/MessagesReactionButton.kt",
+    "features/messages/impl/**/timeline/components/event/GifSize.kt",
+    "features/messages/impl/**/timeline/factories/event/TimelineItemContentFactory.kt",
+    "features/messages/impl/**/timeline/model/event/TimelineItemImageContent.kt",
+    "features/messages/impl/**/timeline/model/event/TimelineItemVideoContent*.kt",
+    "features/messages/impl/**/messagecomposer/CameraCaptureDialog.kt",
+    "features/messages/impl/**/messagecomposer/GalleryPhotos.kt",
+]
+tests = ["BridgeNameSuffixTest", "HslColorTest", "ChatAppearancePresenterTest", "RoomListFiltersPresenterTest", "MessageComposerPresenterTest"]
