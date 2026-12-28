@@ -42,7 +42,7 @@ private fun StartButton(
 ) {
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(48.dp)
             .background(
                 color = ElementTheme.colors.bgAccentRest,
                 shape = CircleShape,
@@ -65,7 +65,7 @@ private fun StopButton(
 ) {
     Box(
         modifier
-            .size(44.dp)
+            .size(48.dp)
             .background(
                 color = ElementTheme.colors.bgActionPrimaryRest,
                 shape = CircleShape,

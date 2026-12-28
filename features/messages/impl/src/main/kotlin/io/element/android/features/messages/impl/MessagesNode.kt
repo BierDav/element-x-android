@@ -10,13 +10,14 @@ package io.element.android.features.messages.impl
 
 import android.app.Activity
 import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.knockrequests.api.banner.KnockRequestsBannerRenderer
+import io.element.android.features.messages.api.MessagesEntryPoint
 import io.element.android.features.messages.impl.actionlist.ActionListPresenter
 import io.element.android.features.messages.impl.actionlist.model.TimelineItemActionPostProcessor
 import io.element.android.features.messages.impl.attachments.Attachment
@@ -51,6 +53,7 @@ import io.element.android.libraries.androidutils.browser.openUrlInChromeCustomTa
 import io.element.android.libraries.androidutils.system.openUrlInExternalApp
 import io.element.android.libraries.androidutils.system.toast
 import io.element.android.libraries.architecture.NodeInputs
+import io.element.android.libraries.architecture.OnBackNavigation
 import io.element.android.libraries.architecture.callback
 import io.element.android.libraries.architecture.inputs
 import io.element.android.libraries.designsystem.utils.OnLifecycleEvent
@@ -64,16 +67,22 @@ import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.ThreadId
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.core.toRoomIdOrAlias
+import io.element.android.libraries.matrix.api.notificationsettings.NotificationSettingsService
 import io.element.android.libraries.matrix.api.permalink.PermalinkData
 import io.element.android.libraries.matrix.api.permalink.PermalinkParser
 import io.element.android.libraries.matrix.api.room.JoinedRoom
+import io.element.android.libraries.matrix.api.room.RoomNotificationMode
 import io.element.android.libraries.matrix.api.room.alias.matches
+import io.element.android.libraries.matrix.api.room.roomNotificationSettings
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.TimelineItemDebugInfo
 import io.element.android.libraries.matrix.ui.media.contentvalidation.EventContentValidationCache
 import io.element.android.libraries.matrix.ui.media.contentvalidation.LocalEventContentValidationState
 import io.element.android.libraries.matrix.ui.model.getBestName
 import io.element.android.libraries.mediaplayer.api.MediaPlayer
+import io.element.android.libraries.preferences.api.store.ChatTheme
+import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
+import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.libraries.ui.utils.a11y.hasExternalKeyboard
 import io.element.android.libraries.ui.utils.a11y.isTalkbackActive
 import io.element.android.services.analytics.api.AnalyticsLongRunningTransaction.LoadMessagesUi
@@ -82,7 +91,9 @@ import io.element.android.services.analytics.api.finishLongRunningTransaction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @ContributesNode(RoomScope::class)
 @AssistedInject
@@ -92,6 +103,8 @@ class MessagesNode(
     @ApplicationContext private val context: Context,
     @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
     private val room: JoinedRoom,
+    private val notifications: NotificationSettingsService,
+    private val preferences: SessionPreferencesStore,
     private val analyticsService: AnalyticsService,
     messageComposerPresenterFactory: MessageComposerPresenter.Factory,
     timelinePresenterFactory: TimelinePresenter.Factory,
@@ -140,6 +153,7 @@ class MessagesNode(
         fun navigateToCurrentLiveLocation()
         fun navigateToRoomCall(roomId: RoomId, isAudioCall: Boolean)
         fun navigateToThread(threadRootId: ThreadId, focusedEventId: EventId?)
+        fun openChatDestination(destination: MessagesEntryPoint.ChatDestination)
         fun navigateToRoomDetails()
         fun navigateToPinnedMessagesList()
         fun navigateToKnockRequestsList()
@@ -264,6 +278,19 @@ class MessagesNode(
         context.toast(R.string.screen_room_permalink_same_room_android)
     }
 
+    private fun setMuted(mute: Boolean) {
+        val info = room.info()
+        room.roomCoroutineScope.launch {
+            val result = if (mute) {
+                notifications.muteRoom(info.id)
+            } else {
+                notifications.unmuteRoom(info.id, info.isEncrypted == true, info.isDm)
+            }
+            if (result.isFailure) withContext(Dispatchers.Main) { context.toast(CommonStrings.common_error) }
+            room.updateRoomNotificationSettings()
+        }
+    }
+
     override fun close() = navigateUp()
 
     @Composable
@@ -277,7 +304,7 @@ class MessagesNode(
         ) {
             val state = presenter.present()
 
-            BackHandler {
+            OnBackNavigation {
                 state.eventSink(MessagesEvent.MarkAsFullyReadAndExit)
             }
 
@@ -292,8 +319,24 @@ class MessagesNode(
                     Lifecycle.Event.ON_ANY -> Unit
                 }
             }
+            val theme by remember { preferences.chatTheme(room.roomId) }.collectAsState(ChatTheme.Default)
             MessagesView(
                 state = state,
+                chatTheme = theme,
+                chatMenu = {
+                    val settings by room.roomNotificationSettingsStateFlow.collectAsState()
+                    ChatMenu(
+                        isDm = state.timelineState.timelineRoomInfo.isDm,
+                        muted = settings.roomNotificationSettings()?.mode?.let { it == RoomNotificationMode.MUTE },
+                        theme = theme,
+                        refresh = { room.updateRoomNotificationSettings() },
+                        onToggleMute = ::setMuted,
+                        onTheme = { sessionCoroutineScope.launch { preferences.setChatTheme(room.roomId, it) } },
+                        onDetails = callback::navigateToRoomDetails,
+                        onDestination = callback::openChatDestination,
+                        onPinned = callback::navigateToPinnedMessagesList,
+                    )
+                },
                 onBackClick = { state.eventSink(MessagesEvent.MarkAsFullyReadAndExit) },
                 onRoomDetailsClick = callback::navigateToRoomDetails,
                 onEventContentClick = { isLive, event ->

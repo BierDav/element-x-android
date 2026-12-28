@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_space_your_rooms">Your rooms</string>
+    <string name="screen_space_other_rooms">More in this space</string>
+    <plurals name="screen_space_room_count">
+        <item quantity="one">Space · %1$d room</item>
+        <item quantity="other">Space · %1$d rooms</item>
+    </plurals>
+</resources>

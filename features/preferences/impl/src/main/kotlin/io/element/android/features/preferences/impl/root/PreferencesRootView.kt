@@ -100,6 +100,14 @@ fun PreferencesRootView(
             title = stringResource(id = CommonStrings.common_settings),
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) {
+            apkUpdates()
+            state.updateStatus?.let { status ->
+                AppUpdatesPreference(
+                    status = status,
+                    onCheck = { state.eventSink(PreferencesRootEvent.CheckForUpdates) },
+                    onOpenAppInfo = onOpenAppInfo,
+                )
+            }
             UserPreferences(
                 modifier = Modifier
                     .testTag(TestTags.settingsUserProfile)
@@ -150,8 +158,6 @@ fun PreferencesRootView(
             GeneralSection(
                 state = state,
                 onOpenAbout = onOpenAbout,
-                onOpenAppInfo = onOpenAppInfo,
-                apkUpdates = apkUpdates,
                 onOpenAnalytics = onOpenAnalytics,
                 onOpenDeveloperSettings = onOpenDeveloperSettings,
                 onOpenLabs = onOpenLabs,
@@ -297,9 +303,7 @@ private fun AppSettingsSection(
 @Composable
 private fun ColumnScope.GeneralSection(
     state: PreferencesRootState,
-    apkUpdates: @Composable () -> Unit,
     onOpenAbout: () -> Unit,
-    onOpenAppInfo: () -> Unit,
     onOpenAnalytics: () -> Unit,
     onOpenLabs: () -> Unit,
     onOpenDeveloperSettings: () -> Unit,
@@ -320,14 +324,6 @@ private fun ColumnScope.GeneralSection(
             content = { Text(stringResource(id = R.string.screen_labs_title)) },
             leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Labs())),
             onClick = onOpenLabs,
-        )
-    }
-    apkUpdates()
-    state.updateStatus?.let { status ->
-        AppUpdatesPreference(
-            status = status,
-            onCheck = { state.eventSink(PreferencesRootEvent.CheckForUpdates) },
-            onOpenAppInfo = onOpenAppInfo,
         )
     }
     ListItem(

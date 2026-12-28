@@ -347,7 +347,7 @@ class MessagesViewTest : RobolectricTest() {
                 state = state,
                 onSendLocationClick = callback,
             )
-            clickOn(R.string.screen_room_attachment_source_location)
+            clickOn(CommonStrings.screen_room_attachment_location)
         }
     }
 
@@ -366,7 +366,7 @@ class MessagesViewTest : RobolectricTest() {
                 onCreatePollClick = callback,
             )
             // Then click on the poll action
-            clickOn(R.string.screen_room_attachment_source_poll)
+            clickOn(CommonStrings.screen_room_attachment_poll)
         }
     }
 

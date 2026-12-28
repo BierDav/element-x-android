@@ -17,7 +17,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.features.roomdetails.impl.members.aRoomMember
 import io.element.android.features.userprofile.shared.aUserProfileState
@@ -41,6 +43,14 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 class RoomDetailsViewTest : RobolectricTest() {
+    @Test
+    fun `the contact search button opens search`() = runAndroidComposeUiTest {
+        ensureCalledOnce { callback ->
+            setRoomDetailView(state = aDmRoomDetailsState(), onSearch = callback)
+            clickOn(CommonStrings.action_search)
+        }
+    }
+
     @Test
     fun `click on back invokes expected callback`() = runAndroidComposeUiTest {
         ensureCalledOnce { callback ->
@@ -174,7 +184,9 @@ class RoomDetailsViewTest : RobolectricTest() {
                 ),
                 onSecurityAndPrivacyClick = callback,
             )
-            clickOn(R.string.screen_room_details_security_and_privacy_title)
+            onNodeWithText(activity!!.getString(R.string.screen_room_details_security_and_privacy_title))
+                .performScrollTo()
+                .performClick()
         }
     }
 
@@ -374,6 +386,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setRoomDetailView(
     openAvatarPreview: (name: String, url: String) -> Unit = EnsureNeverCalledWithTwoParams(),
     openPollHistory: () -> Unit = EnsureNeverCalled(),
     openMediaGallery: () -> Unit = EnsureNeverCalled(),
+    onSearch: () -> Unit = EnsureNeverCalled(),
     openAdminSettings: () -> Unit = EnsureNeverCalled(),
     onJoinCallClick: (CallIntent) -> Unit = EnsureNeverCalledWithParam(),
     onPinnedMessagesClick: () -> Unit = EnsureNeverCalled(),
@@ -394,6 +407,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setRoomDetailView(
             openAvatarPreview = openAvatarPreview,
             openPollHistory = openPollHistory,
             openMediaGallery = openMediaGallery,
+            onSearch = onSearch,
             openAdminSettings = openAdminSettings,
             onJoinCallClick = onJoinCallClick,
             onPinnedMessagesClick = onPinnedMessagesClick,

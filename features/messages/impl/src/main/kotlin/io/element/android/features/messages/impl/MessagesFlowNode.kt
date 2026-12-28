@@ -271,6 +271,10 @@ class MessagesFlowNode(
         return when (navTarget) {
             is NavTarget.Messages -> {
                 val callback = object : MessagesNode.Callback {
+                    override fun openChatDestination(destination: MessagesEntryPoint.ChatDestination) {
+                        callback.openChatDestination(destination)
+                    }
+
                     override fun navigateToRoomDetails() {
                         callback.navigateToRoomDetails()
                     }

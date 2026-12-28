@@ -19,11 +19,13 @@ enum class AvatarSize(val dp: Dp) {
 
     IncomingCall(140.dp),
     RoomDetailsHeader(96.dp),
+    ContactHeader(120.dp),
     RoomListItem(52.dp),
     SearchRoomListItem(32.dp),
     ThreadsListItem(52.dp),
 
     SpaceListItem(52.dp),
+    SpaceChat(40.dp),
 
     RoomSelectRoomListItem(36.dp),
 

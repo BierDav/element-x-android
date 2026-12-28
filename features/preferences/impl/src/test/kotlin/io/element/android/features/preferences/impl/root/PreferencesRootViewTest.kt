@@ -10,9 +10,11 @@
 package io.element.android.features.preferences.impl.root
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.features.preferences.api.AppUpdates
 import io.element.android.features.preferences.impl.R
+import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.emoji.api.picker.NoOpEmojiPickerRenderer
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.user.MatrixUser
@@ -42,6 +45,12 @@ import kotlinx.collections.immutable.toImmutableList
 import org.junit.Test
 
 class PreferencesRootViewTest : RobolectricTest() {
+    @Test
+    fun `a development build exposes Overdub on the first level of settings`() = runAndroidComposeUiTest {
+        setView(aPreferencesRootState(), apkUpdates = { Text("Overdub") })
+        onNodeWithText("Overdub").assertIsDisplayed()
+    }
+
     @Test
     fun `clicking on back invokes back callback`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<PreferencesRootEvent>(expectEvents = false)
@@ -466,6 +475,7 @@ class PreferencesRootViewTest : RobolectricTest() {
 private fun AndroidComposeUiTest<ComponentActivity>.setView(
     state: PreferencesRootState,
     onBackClick: () -> Unit = EnsureNeverCalled(),
+    apkUpdates: @Composable () -> Unit = {},
     onAddAccountClick: () -> Unit = EnsureNeverCalled(),
     onSwitchToSession: (SessionId) -> Unit = EnsureNeverCalledWithParam(),
     onOpenAnalytics: () -> Unit = EnsureNeverCalled(),
@@ -489,6 +499,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setView(
 ) {
     setContent {
         PreferencesRootView(
+            apkUpdates = apkUpdates,
             state = state,
             emojiPickerRenderer = NoOpEmojiPickerRenderer,
             onBackClick = onBackClick,

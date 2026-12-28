@@ -57,6 +57,7 @@ class RoomDetailsNode(
         fun navigateToRoomNotificationSettings()
         fun navigateToAvatarPreview(name: String, url: String)
         fun navigateToPollHistory()
+        fun navigateToSearch()
         fun navigateToMediaGallery()
         fun navigateToAdminSettings()
         fun navigateToPinnedMessagesList()
@@ -132,6 +133,7 @@ class RoomDetailsNode(
             openAvatarPreview = callback::navigateToAvatarPreview,
             openPollHistory = callback::navigateToPollHistory,
             openMediaGallery = callback::navigateToMediaGallery,
+            onSearch = callback::navigateToSearch,
             openAdminSettings = callback::navigateToAdminSettings,
             onJoinCallClick = callback::navigateToRoomCall,
             onPinnedMessagesClick = callback::navigateToPinnedMessagesList,

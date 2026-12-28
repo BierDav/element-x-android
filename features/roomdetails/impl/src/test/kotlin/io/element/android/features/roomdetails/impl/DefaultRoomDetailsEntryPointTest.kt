@@ -91,10 +91,14 @@ class DefaultRoomDetailsEntryPointTest {
 
     @Test
     fun `test initial target to nav target mapping`() {
+        assertThat(RoomDetailsEntryPoint.InitialTarget.Search.toNavTarget()).isEqualTo(RoomDetailsFlowNode.NavTarget.Search)
+        assertThat(RoomDetailsEntryPoint.InitialTarget.MediaGallery.toNavTarget()).isEqualTo(RoomDetailsFlowNode.NavTarget.MediaGallery)
         assertThat(RoomDetailsEntryPoint.InitialTarget.RoomDetails.toNavTarget())
             .isEqualTo(RoomDetailsFlowNode.NavTarget.RoomDetails)
         assertThat(RoomDetailsEntryPoint.InitialTarget.RoomMemberDetails(A_USER_ID).toNavTarget())
             .isEqualTo(RoomDetailsFlowNode.NavTarget.RoomMemberDetails(A_USER_ID))
+        assertThat(RoomDetailsEntryPoint.InitialTarget.ChatNotifications.toNavTarget())
+            .isEqualTo(RoomDetailsFlowNode.NavTarget.RoomNotificationSettings(showUserDefinedSettingStyle = false))
         assertThat(RoomDetailsEntryPoint.InitialTarget.RoomNotificationSettings.toNavTarget())
             .isEqualTo(RoomDetailsFlowNode.NavTarget.RoomNotificationSettings(showUserDefinedSettingStyle = true))
     }

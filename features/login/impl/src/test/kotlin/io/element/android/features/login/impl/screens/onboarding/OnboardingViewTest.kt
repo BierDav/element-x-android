@@ -11,8 +11,10 @@
 package io.element.android.features.login.impl.screens.onboarding
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,6 +25,7 @@ import io.element.android.features.login.impl.R
 import io.element.android.features.login.impl.login.LoginMode
 import io.element.android.features.login.impl.login.aLoginModeState
 import io.element.android.libraries.architecture.AsyncData
+import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.matrix.api.accountprovider.AccountProvider
 import io.element.android.libraries.matrix.api.auth.OAuthDetails
 import io.element.android.libraries.matrix.test.AN_EXCEPTION
@@ -38,6 +41,12 @@ import io.element.android.tests.testutils.robolectric.RobolectricTestParameter
 import org.junit.Test
 
 class OnboardingViewTest : RobolectricTestParameter() {
+    @Test
+    fun `a development build exposes Overdub on the welcome screen`() = runAndroidComposeUiTest {
+        setOnboardingView(anOnBoardingState(), apkUpdates = { Text("Overdub") })
+        onNodeWithText("Overdub").assertIsDisplayed()
+    }
+
     @Test
     fun `when can create account - clicking on create account calls the expected callback`() = runAndroidComposeUiTest {
         val eventSink = EventsRecorder<OnBoardingEvent>(expectEvents = false)
@@ -238,6 +247,7 @@ class OnboardingViewTest : RobolectricTestParameter() {
     private fun AndroidComposeUiTest<ComponentActivity>.setOnboardingView(
         state: OnBoardingState,
         onBackClick: () -> Unit = EnsureNeverCalled(),
+        apkUpdates: @Composable () -> Unit = {},
         onDeveloperSettingsClick: () -> Unit = EnsureNeverCalled(),
         onSignInWithQrCode: () -> Unit = EnsureNeverCalled(),
         onSignIn: (Boolean) -> Unit = EnsureNeverCalledWithParam(),
@@ -249,6 +259,7 @@ class OnboardingViewTest : RobolectricTestParameter() {
     ) {
         setContent {
             OnBoardingView(
+                apkUpdates = apkUpdates,
                 state = state,
                 onBackClick = onBackClick,
                 onDeveloperSettingsClick = onDeveloperSettingsClick,

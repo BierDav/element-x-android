@@ -73,6 +73,7 @@ dependencies {
     testImplementation(projects.libraries.pushproviders.test)
     testImplementation(projects.libraries.sessionStorage.test)
     testImplementation(projects.features.announcement.test)
+    testImplementation(projects.features.createroom.test)
     testImplementation(projects.features.forward.test)
     testImplementation(projects.features.messages.test)
     testImplementation(projects.features.migration.test)

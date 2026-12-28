@@ -41,6 +41,7 @@ import io.element.android.libraries.designsystem.utils.snackbar.collectSnackbarM
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.encryption.identity.IdentityState
+import io.element.android.libraries.matrix.api.media.isPreviewEnabled
 import io.element.android.libraries.matrix.api.notificationsettings.NotificationSettingsService
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.room.RoomMember
@@ -48,8 +49,14 @@ import io.element.android.libraries.matrix.api.room.join.JoinRule
 import io.element.android.libraries.matrix.api.room.powerlevels.canEditRolesAndPermissions
 import io.element.android.libraries.matrix.api.room.powerlevels.permissionsAsState
 import io.element.android.libraries.matrix.api.room.roomNotificationSettings
+import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
 import io.element.android.libraries.matrix.api.timeline.ReceiptType
 import io.element.android.libraries.matrix.api.timeline.Timeline
+import io.element.android.libraries.matrix.api.timeline.item.event.ImageMessageType
+import io.element.android.libraries.matrix.api.timeline.item.event.MessageContent
+import io.element.android.libraries.matrix.api.timeline.item.event.VideoMessageType
+import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailInfo
+import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailType
 import io.element.android.libraries.matrix.ui.model.bridgeType
 import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.matrix.ui.room.getDirectRoomMember
@@ -60,10 +67,14 @@ import io.element.android.libraries.push.api.notifications.NotificationCleaner
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analyticsproviders.api.trackers.captureInteraction
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -214,7 +225,17 @@ class RoomDetailsPresenter(
 
         val canReportRoom by produceState(false) { value = client.canReportRoom() }
 
+        val previewConfig by client.mediaPreviewService.mediaPreviewConfigFlow.collectAsState()
+        val showMedia = roomType is RoomDetailsType.Dm && !roomType.otherMember.isIgnored && previewConfig.mediaPreviewValue.isPreviewEnabled(joinRule)
+        val mediaPreviews = if (showMedia) {
+            remember(room) {
+                room.liveTimeline.timelineItems.map { it.recentMedia() }.flowOn(dispatchers.computation)
+            }.collectAsState(persistentListOf()).value
+        } else {
+            persistentListOf()
+        }
         return RoomDetailsState(
+            mediaPreviews = mediaPreviews,
             roomId = room.roomId,
             roomName = roomName,
             roomAlias = canonicalAlias,
@@ -357,3 +378,13 @@ class RoomDetailsPresenter(
             }
     }
 }
+
+internal fun List<MatrixTimelineItem>.recentMedia() = asReversed().asSequence().mapNotNull { item ->
+    val event = (item as? MatrixTimelineItem.Event)?.event ?: return@mapNotNull null
+    if (!event.isRemote || event.redactionSendState != null) return@mapNotNull null
+    when (val type = (event.content as? MessageContent)?.type) {
+        is ImageMessageType -> AttachmentThumbnailInfo(AttachmentThumbnailType.Image, type.info?.thumbnailSource ?: type.source)
+        is VideoMessageType -> AttachmentThumbnailInfo(AttachmentThumbnailType.Video, type.info?.thumbnailSource)
+        else -> null
+    }
+}.take(8).toList().toImmutableList()

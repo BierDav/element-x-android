@@ -130,6 +130,9 @@ class RoomDetailsFlowNode(
         data object MediaGallery : NavTarget
 
         @Parcelize
+        data object Search : NavTarget
+
+        @Parcelize
         data object AdminSettings : NavTarget
 
         @Parcelize
@@ -202,6 +205,10 @@ class RoomDetailsFlowNode(
 
                     override fun navigateToPollHistory() {
                         backstack.push(NavTarget.PollHistory)
+                    }
+
+                    override fun navigateToSearch() {
+                        backstack.push(NavTarget.Search)
                     }
 
                     override fun navigateToMediaGallery() {
@@ -352,10 +359,19 @@ class RoomDetailsFlowNode(
             is NavTarget.PollHistory -> {
                 pollHistoryEntryPoint.createNode(this, buildContext)
             }
+            NavTarget.Search -> {
+                val search = object : RoomSearchNode.Callback {
+                    override fun viewInTimeline(eventId: EventId) {
+                        val link = PermalinkData.RoomLink(roomIdOrAlias = room.roomId.toRoomIdOrAlias(), eventId = eventId)
+                        callback.handlePermalinkClick(link, pushToBackstack = false)
+                    }
+                }
+                createNode<RoomSearchNode>(buildContext, listOf(search))
+            }
             is NavTarget.MediaGallery -> {
                 val callback = object : MediaGalleryEntryPoint.Callback {
                     override fun onBackClick() {
-                        backstack.pop()
+                        if (backstack.onBackPressedCallback.isEnabled) backstack.pop() else navigateUp()
                     }
 
                     override fun viewInTimeline(eventId: EventId) {
@@ -394,6 +410,7 @@ class RoomDetailsFlowNode(
                     MessagesEntryPoint.InitialTarget.PinnedMessages
                 )
                 val callback = object : MessagesEntryPoint.Callback {
+                    override fun openChatDestination(destination: MessagesEntryPoint.ChatDestination) = Unit
                     override fun navigateToRoomDetails() = Unit
 
                     override fun navigateToRoomMemberDetails(userId: UserId) = Unit
