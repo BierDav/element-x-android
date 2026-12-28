@@ -7,17 +7,23 @@
 
 package io.element.android.libraries.architecture
 
+import android.view.VelocityTracker
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
+import androidx.navigationevent.NavigationEvent
 import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
 import com.bumble.appyx.core.node.node
@@ -31,28 +37,40 @@ import io.element.android.tests.testutils.robolectric.RobolectricTest
 import org.junit.Test
 
 class BackstackViewTest : RobolectricTest() {
-    private class Flow(val exitRoom: (() -> Unit)? = null) : BaseFlowNode<String>(BackStack("Chats", null), BuildContext.root(null), emptyList()) {
+    private class Flow(
+        val activityBack: Boolean = false,
+        val autoPop: Boolean = true,
+        val exitRoom: (() -> Unit)? = null,
+    ) : BaseFlowNode<String>(BackStack("Chats", null), BuildContext.root(null), emptyList()) {
+        lateinit var room: BaseFlowNode<String>
+
         override fun resolve(navTarget: String, buildContext: BuildContext): Node {
             if (navTarget != "Room") return node(buildContext) { Text(navTarget, Modifier.fillMaxSize()) }
             // The chat is the only destination of an inner flow. The outer flow owns the pop.
             return object : BaseFlowNode<String>(BackStack("Timeline", null), buildContext, emptyList()) {
                 override fun resolve(navTarget: String, buildContext: BuildContext): Node = node(buildContext) {
-                    if (exitRoom != null) {
+                    if (navTarget == "Timeline" && exitRoom != null) {
                         OnBackNavigation {
                             exitRoom()
-                            this@Flow.backstack.pop()
+                            if (autoPop) this@Flow.backstack.pop()
                         }
                     }
-                    Text("Room", Modifier.fillMaxSize())
+                    Text(if (navTarget == "Timeline") "Room" else navTarget, Modifier.fillMaxSize())
                 }
 
                 @Composable
                 override fun View(modifier: Modifier) = BackstackView(modifier)
-            }
+            }.also { room = it }
         }
 
         @Composable
-        override fun View(modifier: Modifier) = BackstackWithOverlayBox(modifier)
+        override fun View(modifier: Modifier) {
+            if (activityBack) {
+                BackstackView(modifier) { from, to -> from == "Room" && to == "Chats" }
+            } else {
+                BackstackWithOverlayBox(modifier)
+            }
+        }
     }
 
     @Test
@@ -113,6 +131,174 @@ class BackstackViewTest : RobolectricTest() {
             assertThat(exits).isEqualTo(1)
             assertThat(flow.children.value.keys.map { it.navTarget }).containsExactly("Chats")
             flow.updateLifecycleState(Lifecycle.State.DESTROYED)
+        }
+    }
+
+    @Test
+    fun `activity back tracks both physical edges in RTL and waits for a single exit before settling`() = runAndroidComposeUiTest<ComponentActivity> {
+        var exits = 0
+        val flow = runOnUiThread {
+            Flow(activityBack = true, autoPop = false) { exits++ }.apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { flow.Compose() } }
+        runOnIdle { flow.backstack.push("Room") }
+        val room = onNodeWithText("Room")
+        val chats = onNodeWithText("Chats")
+        val bounds = room.fetchSemanticsNode().size
+        val dispatcher = activity!!.onBackPressedDispatcher
+        fun swipe(edge: Int) = runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 20f, 0f, edge, frameTimeMillis = 100L))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 20f + bounds.height / 2f, 1f, edge, frameTimeMillis = 1100L))
+        }
+        swipe(BackEventCompat.EDGE_LEFT)
+        val margin = 8f * density.density
+        assertThat(room.fetchSemanticsNode().positionInRoot.x).isWithin(1f).of(bounds.width * 0.15f - margin)
+        assertThat(room.fetchSemanticsNode().positionInRoot.y).isWithin(1f).of(bounds.height * 0.15f - margin)
+        val chatsX = chats.fetchSemanticsNode().positionInRoot.x
+        assertThat(chatsX).isLessThan(0f)
+        runOnIdle { dispatcher.dispatchOnBackCancelled() }
+        chats.assertDoesNotExist()
+        assertThat(room.fetchSemanticsNode().positionInRoot.x).isEqualTo(0f)
+        assertThat(exits).isEqualTo(0)
+
+        swipe(BackEventCompat.EDGE_RIGHT)
+        assertThat(room.fetchSemanticsNode().positionInRoot.x).isWithin(1f).of(bounds.width * 0.075f)
+        assertThat(chats.fetchSemanticsNode().positionInRoot.x).isWithin(1f).of(chatsX)
+        runOnIdle { dispatcher.onBackPressed() }
+        runOnIdle { dispatcher.onBackPressed() }
+        assertThat(exits).isEqualTo(1)
+        assertThat(chats.fetchSemanticsNode().positionInRoot.x).isWithin(1f).of(chatsX)
+        mainClock.autoAdvance = false
+        runOnUiThread { flow.backstack.pop() }
+        mainClock.advanceTimeBy(64)
+        assertThat(room.fetchSemanticsNode().positionInRoot.x).isWithin(4f).of(bounds.width * 0.075f)
+        mainClock.advanceTimeBy(136)
+        room.assertExists()
+        val settling = chats.fetchSemanticsNode().positionInRoot.x
+        assertThat(settling).isGreaterThan(chatsX)
+        assertThat(settling).isLessThan(0f)
+        mainClock.autoAdvance = true
+        room.assertDoesNotExist()
+        assertThat(chats.fetchSemanticsNode().positionInRoot.x).isEqualTo(0f)
+        runOnIdle {
+            assertThat(exits).isEqualTo(1)
+            assertThat(flow.children.value.keys.map { it.navTarget }).containsExactly("Chats")
+            flow.updateLifecycleState(Lifecycle.State.DESTROYED)
+        }
+    }
+
+    @Test
+    fun `nested details and rooms opened from other pages keep the custom slide`() = runAndroidComposeUiTest<ComponentActivity> {
+        var exits = 0
+        val flow = runOnUiThread {
+            Flow(activityBack = true) { exits++ }.apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { flow.Compose() }
+        val dispatcher = activity!!.onBackPressedDispatcher
+        fun checkSlide(page: String, previous: String) {
+            runOnIdle {
+                dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_RIGHT))
+                dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 50f, 0.6f, BackEventCompat.EDGE_RIGHT))
+            }
+            assertThat(onNodeWithText(page).fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
+            assertThat(onNodeWithText(previous).fetchSemanticsNode().positionInRoot.x).isGreaterThan(0f)
+            runOnIdle { dispatcher.onBackPressed() }
+            onNodeWithText(page).assertDoesNotExist()
+        }
+        runOnIdle { flow.backstack.push("Room") }
+        runOnIdle { flow.room.backstack.push("Details") }
+        checkSlide("Details", "Room")
+        assertThat(exits).isEqualTo(0)
+        runOnIdle { flow.backstack.pop() }
+        runOnIdle { flow.backstack.push("Search") }
+        runOnIdle { flow.backstack.push("Room") }
+        checkSlide("Room", "Search")
+        assertThat(exits).isEqualTo(1)
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
+    }
+
+    @Test
+    fun `room routes without a conversation exit handler keep the custom slide`() = runAndroidComposeUiTest<ComponentActivity> {
+        val flow = runOnUiThread {
+            Flow(activityBack = true).apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { flow.Compose() }
+        runOnIdle { flow.backstack.push("Room") }
+        val dispatcher = activity!!.onBackPressedDispatcher
+        runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_RIGHT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, BackEventCompat.EDGE_RIGHT))
+        }
+        assertThat(onNodeWithText("Room").fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
+        runOnIdle { dispatcher.onBackPressed() }
+        onNodeWithText("Room").assertDoesNotExist()
+        onNodeWithText("Chats").assertIsDisplayed()
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
+    }
+
+    @Test
+    fun `activity back applies Shell easing, corner limit, offsets and post commit fade`() {
+        val tracker = VelocityTracker.obtain()
+        try {
+            val motion = CrossActivityGesture("Room", "Chats", NavigationEvent(NavigationEvent.EDGE_LEFT, touchY = 500f))
+            motion.update(NavigationEvent(NavigationEvent.EDGE_LEFT, progress = 0.5f, touchY = 250f), tracker)
+            fun frame(closing: Boolean, width: Float = 400f, time: Float = 0f) = motion.frame(
+                closing = closing,
+                width = width,
+                height = 1000f,
+                radius = 50f,
+                density = Density(1f),
+                time = time,
+            )
+            // At half progress the (0.1, 0.1, 0, 1) cubic is about 0.895. A 250 px
+            // upward drag uses 75% of the remaining vertical inset after the 8 dp margin.
+            val room = frame(closing = true)
+            assertThat(room.scale).isWithin(0.001f).of(0.8658f)
+            assertThat(room.x).isWithin(0.1f).of(19.69f)
+            assertThat(room.y).isWithin(0.2f).of(-44.34f)
+            assertThat(room.alpha).isEqualTo(1f)
+            val chats = frame(closing = false)
+            assertThat(chats.y).isEqualTo(room.y)
+            assertThat(chats.scale).isWithin(0.001f).of(room.scale * 0.9f)
+            assertThat(chats.x).isEqualTo(-96f)
+            assertThat(frame(closing = false, width = 1000f).x).isWithin(0.01f).of(-135f)
+
+            // ValueAnimator eases the clock before applying the 5x alpha fade.
+            assertThat(frame(closing = true, time = 0.2f).alpha).isWithin(0.001f).of(0.5225f)
+            assertThat(frame(closing = true, time = 0.3f).alpha).isEqualTo(0f)
+            assertThat(frame(closing = true, time = 1f).x).isWithin(0.1f).of(142.54f)
+            assertThat(frame(closing = false, time = 1f)).isEqualTo(BackFrame(0f, 0f, 1f, 1f))
+        } finally {
+            tracker.recycle()
+        }
+    }
+
+    @Test
+    fun `a quick release near zero still gives both pages the default fling and returns to full scale`() {
+        val tracker = VelocityTracker.obtain()
+        try {
+            val start = NavigationEvent(NavigationEvent.EDGE_LEFT)
+            val motion = CrossActivityGesture("Room", "Chats", start)
+            motion.update(start, tracker)
+            motion.commit(tracker)
+            fun scale(closing: Boolean, time: Float) = motion.frame(closing, 400f, 1000f, 0f, Density(1f), time).scale
+            // An initial spring velocity of -120, stiffness 200 and damping ratio 0.75
+            // brings the closing scale down to roughly 0.962 after 90 ms.
+            assertThat(scale(closing = true, time = 0.2f)).isWithin(0.002f).of(0.962f)
+            assertThat(scale(closing = false, time = 0.2f)).isLessThan(0.95f)
+            assertThat(scale(closing = true, time = 1f)).isEqualTo(1f)
+            assertThat(scale(closing = false, time = 1f)).isEqualTo(1f)
+        } finally {
+            tracker.recycle()
         }
     }
 }
