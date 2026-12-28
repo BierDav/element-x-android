@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -234,7 +235,12 @@ private fun HomeScaffold(
         },
         floatingActionButton = {
             if (showStartChat) {
-                FloatingActionButton(onClick = onStartChatClick, shape = RoundedCornerShape(16.dp)) {
+                FloatingActionButton(
+                    onClick = onStartChatClick,
+                    shape = RoundedCornerShape(16.dp),
+                    // The bottom bar already keeps the button above the system navigation bar
+                    modifier = if (state.isNavigationBarVisible) Modifier else Modifier.navigationBarsPadding(),
+                ) {
                     Icon(
                         resourceId = R.drawable.ic_start_chat,
                         contentDescription = stringResource(CommonStrings.action_start_chat),
@@ -245,30 +251,32 @@ private fun HomeScaffold(
         bottomBar = {
             val coroutineScope = rememberCoroutineScope()
             val haptics = LocalHapticFeedback.current
-            HomeBottomBar(
-                currentHomeNavigationBarItem = state.currentHomeNavigationBarItem,
-                onItemClick = { item ->
-                    // scroll to top if selecting the same item
-                    if (item == state.currentHomeNavigationBarItem) {
-                        val lazyListStateTarget = when (item) {
-                            HomeNavigationBarItem.Chats -> roomsLazyListState
-                            HomeNavigationBarItem.Spaces -> spacesLazyListState
-                        }
-                        coroutineScope.launch {
-                            if (lazyListStateTarget.firstVisibleItemIndex > 10) {
-                                lazyListStateTarget.scrollToItem(10)
+            if (state.isNavigationBarVisible) {
+                HomeBottomBar(
+                    currentHomeNavigationBarItem = state.currentHomeNavigationBarItem,
+                    onItemClick = { item ->
+                        // scroll to top if selecting the same item
+                        if (item == state.currentHomeNavigationBarItem) {
+                            val lazyListStateTarget = when (item) {
+                                HomeNavigationBarItem.Chats -> roomsLazyListState
+                                HomeNavigationBarItem.Spaces -> spacesLazyListState
                             }
-                            // Also reset the scrollBehavior height offset as it's not triggered by programmatic scrolls
-                            scrollBehavior.state.heightOffset = 0f
-                            lazyListStateTarget.animateScrollToItem(0)
+                            coroutineScope.launch {
+                                if (lazyListStateTarget.firstVisibleItemIndex > 10) {
+                                    lazyListStateTarget.scrollToItem(10)
+                                }
+                                // Also reset the scrollBehavior height offset as it's not triggered by programmatic scrolls
+                                scrollBehavior.state.heightOffset = 0f
+                                lazyListStateTarget.animateScrollToItem(0)
+                            }
+                        } else {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            state.eventSink(HomeEvent.SelectHomeNavigationBarItem(item))
                         }
-                    } else {
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        state.eventSink(HomeEvent.SelectHomeNavigationBarItem(item))
-                    }
-                },
-                totalUnreadCount = state.totalUnreadCount.toInt(),
-            )
+                    },
+                    totalUnreadCount = state.totalUnreadCount.toInt(),
+                )
+            }
         },
         contentWindowInsets = scaffoldScrollableContentInsets,
         content = { padding ->

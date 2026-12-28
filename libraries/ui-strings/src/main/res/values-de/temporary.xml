@@ -65,4 +65,9 @@
     <string name="screen_camera_flash_off">Blitz aus</string>
     <string name="a11y_camera_take_photo">Foto aufnehmen</string>
     <string name="a11y_camera_switch">Kamera wechseln</string>
+    <string name="action_pin_message">Nachricht anpinnen</string>
+    <string name="action_unpin_message">Gepinnte Nachricht zurücksetzen</string>
+    <string name="a11y_next_pinned_message">Nächste angepinnte Nachricht anzeigen</string>
+    <string name="screen_chat_appearance_navigation">Navigation</string>
+    <string name="screen_chat_appearance_spaces_tab">Spaces-Leiste unten anzeigen</string>
 </resources>

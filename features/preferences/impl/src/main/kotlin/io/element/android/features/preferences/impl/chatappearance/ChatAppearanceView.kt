@@ -82,6 +82,13 @@ fun ChatAppearanceView(
                 )
             }
         }
+        PreferenceCategory(title = stringResource(CommonStrings.screen_chat_appearance_navigation)) {
+            PreferenceSwitch(
+                title = stringResource(CommonStrings.screen_chat_appearance_spaces_tab),
+                isChecked = state.isSpacesTabVisible,
+                onCheckedChange = { state.eventSink(ChatAppearanceEvent.SetSpacesTabVisible(it)) },
+            )
+        }
         PreferenceCategory {
             ListItem(
                 content = { Text(stringResource(CommonStrings.screen_chat_appearance_reset)) },

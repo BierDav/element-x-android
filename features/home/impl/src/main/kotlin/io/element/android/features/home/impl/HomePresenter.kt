@@ -33,6 +33,7 @@ import io.element.android.libraries.featureflag.api.FeatureFlags
 import io.element.android.libraries.indicator.api.IndicatorService
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.sync.SyncService
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.sessionstorage.api.SessionStore
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,7 @@ class HomePresenter(
     private val sessionStore: SessionStore,
     private val announcementService: AnnouncementService,
     private val featureFlagService: FeatureFlagService,
+    private val appPreferencesStore: AppPreferencesStore,
     @AppCoroutineScope
     private val appCoroutineScope: CoroutineScope,
 ) : Presenter<HomeState> {
@@ -97,9 +99,13 @@ class HomePresenter(
         }
         val roomListState = roomListPresenter.present()
         var currentHomeNavigationBarItemOrdinal by rememberSaveable { mutableIntStateOf(HomeNavigationBarItem.Chats.ordinal) }
+        val isSpacesTabVisible by remember {
+            appPreferencesStore.isSpacesTabVisibleFlow()
+        }.collectAsState(initial = true)
         val currentHomeNavigationBarItem by remember {
             derivedStateOf {
-                HomeNavigationBarItem.from(currentHomeNavigationBarItemOrdinal)
+                // Without the tabs, there would be no way to leave the spaces
+                if (isSpacesTabVisible) HomeNavigationBarItem.from(currentHomeNavigationBarItemOrdinal) else HomeNavigationBarItem.Chats
             }
         }
         LaunchedEffect(Unit) {
@@ -130,6 +136,7 @@ class HomePresenter(
             showAvatarIndicator = showAvatarIndicator,
             hasNetworkConnection = isOnline,
             currentHomeNavigationBarItem = currentHomeNavigationBarItem,
+            isNavigationBarVisible = isSpacesTabVisible,
             roomListState = roomListState,
             homeSpacesState = if (currentHomeNavigationBarItem == HomeNavigationBarItem.Spaces) homeSpacesPresenter.present() else null,
             snackbarMessage = snackbarMessage,
