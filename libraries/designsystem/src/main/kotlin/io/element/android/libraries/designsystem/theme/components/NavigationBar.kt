@@ -10,6 +10,8 @@ package io.element.android.libraries.designsystem.theme.components
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.contentColorFor
@@ -35,7 +37,8 @@ fun NavigationBar(
     content: @Composable RowScope.() -> Unit
 ) {
     androidx.compose.material3.NavigationBar(
-        modifier = modifier,
+        // Smaller than the default height, plus the space of the system navigation bar
+        modifier = modifier.height(ElementNavigationBarDefaults.height + windowInsets.asPaddingValues().calculateBottomPadding()),
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,
@@ -49,6 +52,9 @@ object ElementNavigationBarDefaults {
         @Composable @ReadOnlyComposable get() = ElementTheme.colors.bgCanvasDefault
 
     val tonalElevation: Dp = 0.dp
+
+    /** 70% of the Material height, which is 80.dp. */
+    val height: Dp = 56.dp
 
     val windowInsets: WindowInsets
         @Composable get() = NavigationBarDefaults.windowInsets

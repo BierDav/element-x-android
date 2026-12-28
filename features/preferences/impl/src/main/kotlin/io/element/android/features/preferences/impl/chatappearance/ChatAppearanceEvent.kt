@@ -19,5 +19,6 @@ sealed interface ChatAppearanceEvent {
 
     data class SetColor(val target: ChatColorTarget, val color: Int?) : ChatAppearanceEvent
     data class SetFilterVisible(val filter: ChatListFilter, val visible: Boolean) : ChatAppearanceEvent
+    data class SetSpacesTabVisible(val visible: Boolean) : ChatAppearanceEvent
     data object Reset : ChatAppearanceEvent
 }

@@ -190,6 +190,12 @@ interface AppPreferencesStore {
     /** Shows or hides [filter] above the chat list. */
     suspend fun setChatListFilterHidden(filter: ChatListFilter, hidden: Boolean)
 
+    /** Whether the Spaces tab is shown at the bottom of the home screen; defaults to `true`. */
+    fun isSpacesTabVisibleFlow(): Flow<Boolean>
+
+    /** Shows or hides the Spaces tab at the bottom of the home screen. */
+    suspend fun setSpacesTabVisible(visible: Boolean)
+
     /** The messages of [roomId] pinned on this device only. */
     fun getLocallyPinnedMessagesFlow(roomId: String): Flow<List<LocallyPinnedMessage>>
 

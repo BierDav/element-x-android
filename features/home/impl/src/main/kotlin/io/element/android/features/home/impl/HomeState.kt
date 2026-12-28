@@ -24,6 +24,7 @@ data class HomeState(
     val showAvatarIndicator: Boolean,
     val hasNetworkConnection: Boolean,
     val currentHomeNavigationBarItem: HomeNavigationBarItem,
+    val isNavigationBarVisible: Boolean,
     val roomListState: RoomListState,
     val homeSpacesState: HomeSpacesState?,
     val snackbarMessage: SnackbarMessage?,
