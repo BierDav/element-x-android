@@ -16,8 +16,10 @@ import dev.zacsweers.metro.Inject
 import io.element.android.features.invite.api.SeenInvitesStore
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.matrix.api.MatrixClient
+import io.element.android.libraries.matrix.ui.components.SpaceChatMapper
 import io.element.android.libraries.matrix.ui.safety.rememberHideInvitesAvatar
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.map
 @Inject
 class HomeSpacesPresenter(
     private val client: MatrixClient,
+    private val chatMapper: SpaceChatMapper,
     private val seenInvitesStore: SeenInvitesStore,
 ) : Presenter<HomeSpacesState> {
     @Composable
@@ -34,6 +37,16 @@ class HomeSpacesPresenter(
         val spaceRooms by remember {
             client.spaceService.topLevelSpacesFlow.map { it.toImmutableList() }
         }.collectAsState(persistentListOf())
+
+        val chats by remember {
+            chatMapper.observe(
+                rooms = client.roomListService.allRooms.summaries,
+                groups = client.spaceService.spaceFiltersFlow.map { filters ->
+                    filters.filter { it.level == 0 }.associate { it.spaceRoom.roomId to it.descendants }
+                },
+                recentLimit = 3,
+            )
+        }.collectAsState(persistentMapOf())
 
         val seenSpaceInvites by remember {
             seenInvitesStore.seenRoomIds().map { it.toImmutableSet() }
@@ -46,6 +59,7 @@ class HomeSpacesPresenter(
         return HomeSpacesState(
             space = CurrentSpace.Root,
             spaceRooms = spaceRooms,
+            chats = chats,
             seenSpaceInvites = seenSpaceInvites,
             hideInvitesAvatar = hideInvitesAvatar,
             // TODO enable once we can link to the screen to explore public spaces

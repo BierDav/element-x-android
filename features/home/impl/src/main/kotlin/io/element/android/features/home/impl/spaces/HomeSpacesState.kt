@@ -10,8 +10,11 @@ package io.element.android.features.home.impl.spaces
 
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
+import io.element.android.libraries.matrix.ui.components.SpaceChat
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentMapOf
 
 data class HomeSpacesState(
     val space: CurrentSpace,
@@ -19,6 +22,7 @@ data class HomeSpacesState(
     val seenSpaceInvites: ImmutableSet<RoomId>,
     val hideInvitesAvatar: Boolean,
     val canExploreSpaces: Boolean,
+    val chats: ImmutableMap<RoomId, ImmutableList<SpaceChat>> = persistentMapOf(),
     val eventSink: (HomeSpacesEvent) -> Unit,
 )
 

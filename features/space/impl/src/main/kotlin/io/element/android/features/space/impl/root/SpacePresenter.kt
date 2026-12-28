@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import dev.zacsweers.metro.Inject
 import im.vector.app.features.analytics.plan.JoinedRoom.Trigger
 import io.element.android.features.invite.api.SeenInvitesStore
@@ -40,9 +41,11 @@ import io.element.android.libraries.matrix.api.room.powerlevels.permissionsAsSta
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
 import io.element.android.libraries.matrix.api.spaces.SpaceRoomList
 import io.element.android.libraries.matrix.api.spaces.SpaceService
+import io.element.android.libraries.matrix.ui.components.SpaceChatMapper
 import io.element.android.libraries.matrix.ui.safety.rememberHideInvitesAvatar
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -61,6 +64,7 @@ class SpacePresenter(
     private val spaceRoomList: SpaceRoomList,
     private val room: BaseRoom,
     private val client: MatrixClient,
+    private val chatMapper: SpaceChatMapper,
     private val seenInvitesStore: SeenInvitesStore,
     private val joinRoom: JoinRoom,
     private val acceptDeclineInvitePresenter: Presenter<AcceptDeclineInviteState>,
@@ -224,7 +228,19 @@ class SpacePresenter(
                 }
             }
         }
+        val chats by remember {
+            chatMapper.observe(
+                rooms = client.roomListService.allRooms.summaries,
+                groups = snapshotFlow { filteredChildren }.map { children ->
+                    val ids = children.filter { !it.isSpace && it.state == CurrentUserMembership.JOINED }.map { it.roomId }
+                    mapOf(spaceRoomList.spaceId to ids)
+                },
+            ).map { groups ->
+                groups[spaceRoomList.spaceId].orEmpty().associateBy { it.roomId }.toImmutableMap()
+            }
+        }.collectAsState(persistentMapOf())
         return SpaceState(
+            chats = chats,
             spaceInfo = roomInfo,
             children = filteredChildren,
             seenSpaceInvites = seenSpaceInvites,

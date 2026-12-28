@@ -24,6 +24,7 @@ enum class AvatarSize(val dp: Dp) {
     ThreadsListItem(52.dp),
 
     SpaceListItem(52.dp),
+    SpaceChat(40.dp),
 
     RoomSelectRoomListItem(36.dp),
 

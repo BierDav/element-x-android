@@ -11,21 +11,26 @@ package io.element.android.features.space.impl.root
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,9 +92,8 @@ import io.element.android.libraries.designsystem.utils.scaffoldScrollableContent
 import io.element.android.libraries.matrix.api.room.CurrentUserMembership
 import io.element.android.libraries.matrix.api.room.RoomInfo
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
-import io.element.android.libraries.matrix.api.spaces.SpaceRoomVisibility
 import io.element.android.libraries.matrix.ui.components.JoinButton
-import io.element.android.libraries.matrix.ui.components.SpaceHeaderView
+import io.element.android.libraries.matrix.ui.components.SpaceChatRow
 import io.element.android.libraries.matrix.ui.components.SpaceRoomItemView
 import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.ui.strings.CommonPlurals
@@ -110,14 +114,8 @@ fun SpaceView(
     modifier: Modifier = Modifier,
     acceptDeclineInviteView: @Composable () -> Unit,
 ) {
-    var handledBack by remember { mutableStateOf(false) }
-    BackHandler(enabled = !handledBack) {
-        if (state.isManageMode) {
-            state.eventSink(SpaceEvent.ExitManageMode)
-        } else {
-            handledBack = true
-            onBackClick()
-        }
+    BackHandler(enabled = state.isManageMode) {
+        state.eventSink(SpaceEvent.ExitManageMode)
     }
 
     Scaffold(
@@ -142,6 +140,7 @@ fun SpaceView(
                     exit = fadeOut()
                 ) {
                     SpaceViewTopBar(
+                        roomCount = state.children.size.takeUnless { state.hasMoreToLoad },
                         spaceInfo = state.spaceInfo,
                         canAccessSpaceSettings = state.canAccessSpaceSettings,
                         canEditSpaceGraph = state.canEditSpaceGraph,
@@ -156,6 +155,19 @@ fun SpaceView(
                         onCreateRoomClick = onCreateRoomClick,
                     )
                 }
+            }
+        },
+        bottomBar = {
+            if (state.canEditSpaceGraph && !state.isManageMode && state.children.isNotEmpty()) {
+                Button(
+                    text = stringResource(CommonStrings.action_add_existing_rooms),
+                    leadingIcon = IconSource.Vector(CompoundIcons.Plus()),
+                    onClick = onAddRoomClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
         },
         contentWindowInsets = scaffoldScrollableContentInsets,
@@ -253,34 +265,35 @@ private fun SpaceViewContent(
     onAddRoomClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val orderedChildren = remember(state.children, state.chats.keys, state.isManageMode) {
+        if (state.isManageMode) state.children else state.children.sortedByDescending { it.roomId in state.chats }
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = lazyColumnContentPadding,
     ) {
-        val spaceInfo = state.spaceInfo
-        item(key = "space_header") {
-            AnimatedVisibility(
-                !state.isManageMode,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Column {
-                    SpaceHeaderView(
-                        avatarData = spaceInfo.getAvatarData(AvatarSize.SpaceHeader),
-                        alias = spaceInfo.canonicalAlias,
-                        name = spaceInfo.name,
-                        topic = spaceInfo.topic,
-                        topicMaxLines = 2,
-                        visibility = SpaceRoomVisibility.fromJoinRule(spaceInfo.joinRule),
-                        heroes = spaceInfo.heroes,
-                        numberOfMembers = spaceInfo.joinedMembersCount.toInt(),
-                        onTopicClick = onTopicClick
-                    )
-                    HorizontalDivider()
-                }
+        val topic = state.spaceInfo.topic
+        if (!state.isManageMode && !topic.isNullOrBlank()) {
+            item(key = "topic") {
+                Text(
+                    text = topic,
+                    modifier = Modifier.fillMaxWidth().clickable { onTopicClick(topic) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = ElementTheme.typography.fontBodyMdRegular,
+                    color = ElementTheme.colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-
+        if (!state.isManageMode && state.chats.isNotEmpty()) {
+            item(key = "joined") {
+                Text(
+                    text = stringResource(R.string.screen_space_your_rooms),
+                    modifier = Modifier.padding(16.dp).semantics { heading() },
+                    style = ElementTheme.typography.fontBodyMdMedium,
+                )
+            }
+        }
         if (state.children.isEmpty() && state.canEditSpaceGraph && !state.hasMoreToLoad) {
             item {
                 EmptySpaceView(
@@ -290,9 +303,22 @@ private fun SpaceViewContent(
             }
         } else {
             itemsIndexed(
-                items = state.children,
+                items = orderedChildren,
                 key = { _, spaceRoom -> spaceRoom.roomId }
             ) { index, spaceRoom ->
+                val chat = state.chats[spaceRoom.roomId]?.takeIf { spaceRoom.state == CurrentUserMembership.JOINED }
+                if (chat != null && !state.isManageMode) {
+                    SpaceChatRow(chat = chat, onClick = { onRoomClick(spaceRoom) })
+                    return@itemsIndexed
+                }
+                if (!state.isManageMode && index == state.chats.size && index > 0) {
+                    HorizontalDivider()
+                    Text(
+                        text = stringResource(R.string.screen_space_other_rooms),
+                        modifier = Modifier.padding(16.dp).semantics { heading() },
+                        style = ElementTheme.typography.fontBodyMdMedium,
+                    )
+                }
                 val isInvitation = spaceRoom.state == CurrentUserMembership.INVITED
                 val isCurrentlyJoining = state.isJoining(spaceRoom.roomId)
                 val isSelected = state.isSelected(spaceRoom.roomId)
@@ -403,6 +429,7 @@ private fun LoadingMoreIndicator(
 
 @Composable
 private fun SpaceViewTopBar(
+    roomCount: Int?,
     spaceInfo: RoomInfo,
     canAccessSpaceSettings: Boolean,
     canEditSpaceGraph: Boolean,
@@ -417,109 +444,114 @@ private fun SpaceViewTopBar(
     onCreateRoomClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    TopAppBar(
-        modifier = modifier,
-        navigationIcon = {
-            BackButton(onClick = onBackClick)
-        },
-        title = {
-            val roundedCornerShape = RoundedCornerShape(8.dp)
-            SpaceAvatarAndNameRow(
-                name = spaceInfo.name,
-                avatarData = spaceInfo.getAvatarData(AvatarSize.TimelineRoom),
-                modifier = Modifier
-                    .clip(roundedCornerShape)
-                    .clickable(
-                        interactionSource = null,
-                        indication = ripple(focusRingShape = roundedCornerShape),
-                        enabled = canAccessSpaceSettings,
-                        onClick = onSettingsClick,
+    Column(modifier.background(ElementTheme.colors.bgCanvasDefaultLevel1)) {
+        TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = ElementTheme.colors.bgCanvasDefaultLevel1),
+            navigationIcon = {
+                BackButton(onClick = onBackClick)
+            },
+            title = {},
+            actions = {
+                var showMenu by remember { mutableStateOf(false) }
+                IconButton(
+                    onClick = { showMenu = !showMenu }
+                ) {
+                    Icon(
+                        imageVector = CompoundIcons.OverflowVertical(),
+                        contentDescription = stringResource(CommonStrings.action_open_context_menu),
                     )
-                    .semantics { heading() }
-            )
-        },
-        actions = {
-            var showMenu by remember { mutableStateOf(false) }
-            IconButton(
-                onClick = { showMenu = !showMenu }
-            ) {
-                Icon(
-                    imageVector = CompoundIcons.OverflowVertical(),
-                    contentDescription = null,
-                )
-            }
-            DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false }
-            ) {
-                if (canEditSpaceGraph) {
-                    SpaceMenuItem(
-                        titleRes = CommonStrings.action_create_room,
-                        icon = CompoundIcons.Plus(),
-                        onClick = {
-                            showMenu = false
-                            onCreateRoomClick()
-                        }
-                    )
-                    SpaceMenuItem(
-                        titleRes = CommonStrings.action_add_existing_rooms,
-                        icon = CompoundIcons.Room(),
-                        onClick = {
-                            showMenu = false
-                            onAddRoomClick()
-                        }
-                    )
-                    if (showManageRoomsAction) {
+                }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    if (canEditSpaceGraph) {
                         SpaceMenuItem(
-                            titleRes = CommonStrings.action_manage_rooms,
-                            icon = CompoundIcons.Edit(),
+                            titleRes = CommonStrings.action_create_room,
+                            icon = CompoundIcons.Plus(),
                             onClick = {
                                 showMenu = false
-                                onManageRoomsClick()
+                                onCreateRoomClick()
+                            }
+                        )
+                        SpaceMenuItem(
+                            titleRes = CommonStrings.action_add_existing_rooms,
+                            icon = CompoundIcons.Room(),
+                            onClick = {
+                                showMenu = false
+                                onAddRoomClick()
+                            }
+                        )
+                        if (showManageRoomsAction) {
+                            SpaceMenuItem(
+                                titleRes = CommonStrings.action_manage_rooms,
+                                icon = CompoundIcons.Edit(),
+                                onClick = {
+                                    showMenu = false
+                                    onManageRoomsClick()
+                                }
+                            )
+                        }
+                        HorizontalDivider()
+                    }
+                    SpaceMenuItem(
+                        titleRes = R.string.screen_space_menu_action_members,
+                        icon = CompoundIcons.User(),
+                        onClick = {
+                            showMenu = false
+                            onViewMembersClick()
+                        }
+                    )
+                    SpaceMenuItem(
+                        titleRes = CommonStrings.action_share,
+                        icon = CompoundIcons.ShareAndroid(),
+                        onClick = {
+                            showMenu = false
+                            onShareSpace()
+                        }
+                    )
+                    if (canAccessSpaceSettings) {
+                        SpaceMenuItem(
+                            titleRes = CommonStrings.common_settings,
+                            icon = CompoundIcons.Settings(),
+                            onClick = {
+                                showMenu = false
+                                onSettingsClick()
                             }
                         )
                     }
                     HorizontalDivider()
-                }
-                SpaceMenuItem(
-                    titleRes = R.string.screen_space_menu_action_members,
-                    icon = CompoundIcons.User(),
-                    onClick = {
-                        showMenu = false
-                        onViewMembersClick()
-                    }
-                )
-                SpaceMenuItem(
-                    titleRes = CommonStrings.action_share,
-                    icon = CompoundIcons.ShareAndroid(),
-                    onClick = {
-                        showMenu = false
-                        onShareSpace()
-                    }
-                )
-                if (canAccessSpaceSettings) {
                     SpaceMenuItem(
-                        titleRes = CommonStrings.common_settings,
-                        icon = CompoundIcons.Settings(),
+                        titleRes = CommonStrings.action_leave_space,
+                        icon = CompoundIcons.Leave(),
+                        isCritical = true,
                         onClick = {
                             showMenu = false
-                            onSettingsClick()
+                            onLeaveSpaceClick()
                         }
                     )
                 }
-                HorizontalDivider()
-                SpaceMenuItem(
-                    titleRes = CommonStrings.action_leave_space,
-                    icon = CompoundIcons.Leave(),
-                    isCritical = true,
-                    onClick = {
-                        showMenu = false
-                        onLeaveSpaceClick()
-                    }
+            },
+        )
+        val roundedCornerShape = RoundedCornerShape(8.dp)
+        SpaceAvatarAndNameRow(
+            name = spaceInfo.name,
+            roomCount = roomCount,
+            avatarData = spaceInfo.getAvatarData(AvatarSize.SpaceListItem),
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .clip(roundedCornerShape)
+                .clickable(
+                    interactionSource = null,
+                    indication = ripple(focusRingShape = roundedCornerShape),
+                    enabled = canAccessSpaceSettings,
+                    onClick = onSettingsClick,
                 )
-            }
-        },
-    )
+                .semantics { heading() }
+        )
+    }
 }
 
 @Composable
@@ -584,6 +616,7 @@ private fun SpaceMenuItem(
 private fun SpaceAvatarAndNameRow(
     name: String?,
     avatarData: AvatarData,
+    roomCount: Int?,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -594,15 +627,22 @@ private fun SpaceAvatarAndNameRow(
             avatarData = avatarData,
             avatarType = AvatarType.Space(),
         )
-        Text(
-            modifier = Modifier
-                .padding(horizontal = 8.dp),
-            text = name ?: stringResource(CommonStrings.common_no_space_name),
-            style = ElementTheme.typography.fontBodyLgMedium,
-            fontStyle = FontStyle.Italic.takeIf { name == null },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(Modifier.padding(horizontal = 12.dp)) {
+            Text(
+                text = name ?: stringResource(CommonStrings.common_no_space_name),
+                style = ElementTheme.typography.fontHeadingSmMedium,
+                fontStyle = FontStyle.Italic.takeIf { name == null },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (roomCount != null) {
+                Text(
+                    text = pluralStringResource(R.plurals.screen_space_room_count, roomCount, roomCount),
+                    style = ElementTheme.typography.fontBodySmRegular,
+                    color = ElementTheme.colors.textSecondary,
+                )
+            }
+        }
     }
 }
 
