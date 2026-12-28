@@ -10,15 +10,24 @@ package io.element.android.libraries.architecture
 import android.view.VelocityTracker
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -35,17 +44,19 @@ import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.architecture.overlay.operation.show
 import io.element.android.tests.testutils.robolectric.RobolectricTest
 import org.junit.Test
+import org.robolectric.annotation.GraphicsMode
 
 class BackstackViewTest : RobolectricTest() {
     private class Flow(
         val activityBack: Boolean = false,
         val autoPop: Boolean = true,
+        val onTap: (String) -> Unit = {},
         val exitRoom: (() -> Unit)? = null,
     ) : BaseFlowNode<String>(BackStack("Chats", null), BuildContext.root(null), emptyList()) {
         lateinit var room: BaseFlowNode<String>
 
         override fun resolve(navTarget: String, buildContext: BuildContext): Node {
-            if (navTarget != "Room") return node(buildContext) { Text(navTarget, Modifier.fillMaxSize()) }
+            if (navTarget != "Room") return node(buildContext) { Text(navTarget, Modifier.fillMaxSize().clickable { onTap(navTarget) }) }
             // The chat is the only destination of an inner flow. The outer flow owns the pop.
             return object : BaseFlowNode<String>(BackStack("Timeline", null), buildContext, emptyList()) {
                 override fun resolve(navTarget: String, buildContext: BuildContext): Node = node(buildContext) {
@@ -55,7 +66,7 @@ class BackstackViewTest : RobolectricTest() {
                             if (autoPop) this@Flow.backstack.pop()
                         }
                     }
-                    Text(if (navTarget == "Timeline") "Room" else navTarget, Modifier.fillMaxSize())
+                    Text(if (navTarget == "Timeline") "Room" else navTarget, Modifier.fillMaxSize().clickable { onTap(navTarget) })
                 }
 
                 @Composable
@@ -188,6 +199,56 @@ class BackstackViewTest : RobolectricTest() {
             assertThat(flow.children.value.keys.map { it.navTarget }).containsExactly("Chats")
             flow.updateLifecycleState(Lifecycle.State.DESTROYED)
         }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `transparent chat padding stays opaque over the scrim`() = runAndroidComposeUiTest<ComponentActivity> {
+        val flow = runOnUiThread {
+            Flow(activityBack = true) {}.apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { MaterialTheme(colorScheme = lightColorScheme(background = Color.White)) { flow.Compose() } }
+        runOnIdle { flow.backstack.push("Room") }
+        val dispatcher = activity!!.onBackPressedDispatcher
+        runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 1f, BackEventCompat.EDGE_LEFT))
+        }
+        val image = onRoot().captureToImage().toPixelMap()
+        assertThat(image[image.width / 2, image.height / 2]).isEqualTo(Color.White)
+        assertThat(image[image.width / 32, image.height / 2].red).isLessThan(0.95f)
+        runOnIdle { dispatcher.dispatchOnBackCancelled() }
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
+    }
+
+    @Test
+    fun `the faded conversation cannot intercept taps while Chats is still settling`() = runAndroidComposeUiTest<ComponentActivity> {
+        val taps = mutableListOf<String>()
+        val flow = runOnUiThread {
+            Flow(activityBack = true, onTap = { taps.add(it) }) {}.apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { flow.Compose() }
+        runOnIdle { flow.backstack.push("Room") }
+        val dispatcher = activity!!.onBackPressedDispatcher
+        runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, BackEventCompat.EDGE_LEFT))
+        }
+        mainClock.autoAdvance = false
+        runOnUiThread { dispatcher.onBackPressed() }
+        mainClock.advanceTimeBy(208)
+        onNodeWithText("Room").assertExists()
+        onRoot().performTouchInput { click() }
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertThat(taps).containsExactly("Chats")
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
     }
 
     @Test
