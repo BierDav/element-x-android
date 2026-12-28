@@ -288,7 +288,7 @@ private fun HomeScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .then(if (state.displayRoomListFilters) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier)
             ) {
                 when (state.currentHomeNavigationBarItem) {
                     HomeNavigationBarItem.Chats -> {

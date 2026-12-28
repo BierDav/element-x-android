@@ -53,7 +53,7 @@ internal fun SendButtonIcon(
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .size(44.dp)
+            .size(48.dp)
             .background(backgroundColor)
     ) {
         Icon(
