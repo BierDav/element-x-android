@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -27,7 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,6 +57,7 @@ import io.element.android.libraries.androidutils.throttler.FirstThrottler
 import io.element.android.libraries.designsystem.atomic.atoms.CounterAtom
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
+import io.element.android.libraries.designsystem.theme.components.FloatingActionButton
 import io.element.android.libraries.designsystem.theme.components.HorizontalDivider
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.NavigationBar
@@ -67,6 +71,7 @@ import io.element.android.libraries.designsystem.utils.snackbar.rememberSnackbar
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
+import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.coroutines.launch
 
 @Composable
@@ -177,6 +182,13 @@ private fun HomeScaffold(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(appBarState)
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
     val roomListState: RoomListState = state.roomListState
+    val searching = if (roomListState.globalSearchState.isEnabled) {
+        roomListState.globalSearchState.isSearchActive
+    } else {
+        roomListState.searchState.isSearchActive
+    }
+    val showStartChat = state.currentHomeNavigationBarItem == HomeNavigationBarItem.Chats &&
+        !searching && roomListState.spaceFiltersState !is SpaceFiltersState.Selecting
 
     BackHandler(enabled = state.isBackHandlerEnabled) {
         if (state.currentHomeNavigationBarItem != HomeNavigationBarItem.Chats) {
@@ -199,11 +211,7 @@ private fun HomeScaffold(
                 selectedNavigationItem = state.currentHomeNavigationBarItem,
                 currentUserAndNeighbors = state.currentUserAndNeighbors,
                 showAvatarIndicator = state.showAvatarIndicator,
-                areSearchResultsDisplayed = if (roomListState.globalSearchState.isEnabled) {
-                    roomListState.globalSearchState.isSearchActive
-                } else {
-                    roomListState.searchState.isSearchActive
-                },
+                areSearchResultsDisplayed = searching,
                 onToggleSearch = {
                     if (roomListState.globalSearchState.isEnabled) {
                         roomListState.globalSearchState.eventSink(GlobalSearchEvent.ToggleSearchVisibility)
@@ -225,8 +233,19 @@ private fun HomeScaffold(
                 canReportBug = state.canReportBug,
             )
         },
+        floatingActionButton = {
+            if (showStartChat) {
+                FloatingActionButton(onClick = onStartChatClick, shape = RoundedCornerShape(16.dp)) {
+                    Icon(
+                        resourceId = R.drawable.ic_start_chat,
+                        contentDescription = stringResource(CommonStrings.action_start_chat),
+                    )
+                }
+            }
+        },
         bottomBar = {
             val coroutineScope = rememberCoroutineScope()
+            val haptics = LocalHapticFeedback.current
             HomeBottomBar(
                 currentHomeNavigationBarItem = state.currentHomeNavigationBarItem,
                 onItemClick = { item ->
@@ -245,6 +264,7 @@ private fun HomeScaffold(
                             lazyListStateTarget.animateScrollToItem(0)
                         }
                     } else {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         state.eventSink(HomeEvent.SelectHomeNavigationBarItem(item))
                     }
                 },
@@ -261,7 +281,7 @@ private fun HomeScaffold(
                 top = padding.calculateTopPadding()
             )
             val contentPadding = PaddingValues(
-                bottom = 16.dp,
+                bottom = if (showStartChat) 88.dp else 16.dp,
             )
             // The nested scroll connection is set on the content and not on the Scaffold, else the top bar would
             // consume the scroll events of its own content.

@@ -8,6 +8,7 @@
 
 package io.element.android.features.startchat.impl.userlist
 
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,7 +90,10 @@ class DefaultUserListPresenter(
 
         fun handleEvent(event: UserListEvent) {
             when (event) {
-                is UserListEvent.OnSearchActiveChanged -> isSearchActive = event.active
+                is UserListEvent.OnSearchActiveChanged -> {
+                    isSearchActive = event.active
+                    if (!event.active) queryState.clearText()
+                }
                 is UserListEvent.AddToSelection -> userListDataStore.selectUser(event.matrixUser)
                 is UserListEvent.RemoveFromSelection -> userListDataStore.removeUserFromSelection(event.matrixUser)
             }

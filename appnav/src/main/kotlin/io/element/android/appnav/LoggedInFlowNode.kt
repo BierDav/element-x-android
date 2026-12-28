@@ -689,7 +689,7 @@ class LoggedInFlowNode(
                     ) { contentModifier ->
                         Box(modifier = contentModifier) {
                             val ftueState by ftueService.state.collectAsState()
-                            BackstackView(transitionHandler = rememberLoggedInFlowTransitionHandler(backstack))
+                            BackstackView()
                             if (ftueState is FtueState.Complete) {
                                 PermanentChild(permanentNavModel = permanentNavModel, navTarget = NavTarget.LoggedInPermanent)
                             }
