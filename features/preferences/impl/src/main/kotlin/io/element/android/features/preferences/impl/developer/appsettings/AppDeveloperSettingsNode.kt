@@ -16,6 +16,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
+import io.element.android.features.preferences.api.ApkUpdatesRenderer
 import io.element.android.features.preferences.api.ExtraDeveloperOptionsRenderer
 import io.element.android.features.preferences.api.PreferencesEntryPoint
 import io.element.android.libraries.architecture.callback
@@ -26,6 +27,7 @@ class AppDeveloperSettingsNode(
     @Assisted buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
     private val presenter: AppDeveloperSettingsPresenter,
+    private val apkUpdatesRenderers: Set<ApkUpdatesRenderer>,
     private val extraDeveloperOptionsRenderer: ExtraDeveloperOptionsRenderer,
 ) : Node(buildContext, plugins = plugins) {
     private val callback: PreferencesEntryPoint.DeveloperSettingsCallback = callback()
@@ -37,6 +39,7 @@ class AppDeveloperSettingsNode(
             state = state,
             modifier = modifier,
             onBackClick = callback::onDone,
+            apkUpdates = { apkUpdatesRenderers.forEach { it.Render(Modifier) } },
             extraOptions = { extraDeveloperOptionsRenderer.Render(Modifier) },
         )
     }

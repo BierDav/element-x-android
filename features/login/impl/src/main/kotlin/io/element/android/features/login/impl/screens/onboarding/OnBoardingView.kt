@@ -73,6 +73,7 @@ fun OnBoardingView(
     onLearnMoreClick: () -> Unit,
     onReportProblem: () -> Unit,
     modifier: Modifier = Modifier,
+    apkUpdates: @Composable () -> Unit = {},
 ) {
     val loginView = @Composable {
         LoginModeView(
@@ -119,6 +120,7 @@ fun OnBoardingView(
             buttons = buttons,
             onBackClick = onBackClick,
             onDeveloperSettingsClick = onDeveloperSettingsClick,
+            apkUpdates = apkUpdates,
         )
     }
 }
@@ -130,6 +132,7 @@ private fun AddFirstAccountScaffold(
     buttons: @Composable () -> Unit,
     onBackClick: () -> Unit,
     onDeveloperSettingsClick: () -> Unit,
+    apkUpdates: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     OnBoardingPage(
@@ -175,7 +178,10 @@ private fun AddFirstAccountScaffold(
             loginView()
         },
         footer = {
-            buttons()
+            Column {
+                apkUpdates()
+                buttons()
+            }
         }
     )
 }

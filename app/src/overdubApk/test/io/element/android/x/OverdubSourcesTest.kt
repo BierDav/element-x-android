@@ -18,9 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import at.quickme.overdub.Overdub
 import at.quickme.overdub.OverdubHost
+import at.quickme.overdub.android.ApkUpdateState
 import at.quickme.overdub.app.OverdubApp
 import at.quickme.overdub.dev.DevStatus
 import com.google.common.truth.Truth.assertThat
@@ -45,6 +48,20 @@ class OverdubSourcesTest : RobolectricTest() {
         sources.setAutomaticInstall(true)
         assertThat(sources.canInstall(idle = false, requested = false)).isFalse()
         assertThat(sources.canInstall(idle = true, requested = false)).isTrue()
+    }
+
+    @Test
+    fun `Main offers Install now separately from checking and live servers do not require it`() = runAndroidComposeUiTest<ComponentActivity> {
+        val sources = OverdubSources(prefs, local)
+        var requests = 0
+        setContent {
+            OverdubPage(sources, ApkUpdateState.Ready, false, {}, sources::select, { error("Unexpected check") }, { requests++ })
+        }
+        onNodeWithText("Install now").assertDoesNotExist()
+        onNodeWithText("Main").performScrollTo().performClick()
+        onNodeWithText("Install now").performScrollTo().performClick()
+        assertThat(requests).isEqualTo(1)
+        onNodeWithText("Enable Shizuku").performScrollTo().assertExists()
     }
 
     @Test
@@ -157,5 +174,14 @@ class OverdubSourcesTest : RobolectricTest() {
             assertThat(Overdub.active).isNull()
             assertThat(creations).isEqualTo(1)
         }
+    }
+
+    @Test
+    fun `selecting main from the page stops the preview`() = runAndroidComposeUiTest<ComponentActivity> {
+        val sources = OverdubSources(prefs, local)
+        setContent { OverdubPage(sources, ApkUpdateState.Idle, false, {}, sources::select, {}) }
+        onNodeWithText("Main").performScrollTo().performClick()
+        assertThat(sources.selected).isEqualTo(mainTrack)
+        assertThat(sources.status).isEqualTo(DevStatus.STOPPED)
     }
 }

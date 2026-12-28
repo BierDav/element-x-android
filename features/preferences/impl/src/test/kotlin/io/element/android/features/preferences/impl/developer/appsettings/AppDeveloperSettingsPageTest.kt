@@ -10,8 +10,10 @@
 package io.element.android.features.preferences.impl.developer.appsettings
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.features.preferences.impl.R
 import io.element.android.features.preferences.impl.developer.tracing.LogLevelItem
+import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
 import io.element.android.tests.testutils.EventsRecorder
@@ -34,6 +37,12 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 class AppDeveloperSettingsPageTest : RobolectricTest() {
+    @Test
+    fun `a development build exposes Overdub on developer settings`() = runAndroidComposeUiTest {
+        setAppDeveloperSettingsView(anAppDeveloperSettingsState(), apkUpdates = { Text("Overdub") })
+        onNodeWithText("Overdub").assertIsDisplayed()
+    }
+
     @Test
     fun `clicking on back invokes the expected callback`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<AppDeveloperSettingsEvent>(expectEvents = false)
@@ -94,9 +103,11 @@ class AppDeveloperSettingsPageTest : RobolectricTest() {
 private fun AndroidComposeUiTest<ComponentActivity>.setAppDeveloperSettingsView(
     state: AppDeveloperSettingsState,
     onBackClick: () -> Unit = EnsureNeverCalled(),
+    apkUpdates: @Composable () -> Unit = {},
 ) {
     setContent {
         AppDeveloperSettingsPage(
+            apkUpdates = apkUpdates,
             state = state,
             onBackClick = onBackClick,
         )
