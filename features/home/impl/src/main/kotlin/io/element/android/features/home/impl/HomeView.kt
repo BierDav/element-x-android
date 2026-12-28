@@ -182,13 +182,7 @@ private fun HomeScaffold(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(appBarState)
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
     val roomListState: RoomListState = state.roomListState
-    val searching = if (roomListState.globalSearchState.isEnabled) {
-        roomListState.globalSearchState.isSearchActive
-    } else {
-        roomListState.searchState.isSearchActive
-    }
-    val showStartChat = state.currentHomeNavigationBarItem == HomeNavigationBarItem.Chats &&
-        !searching && !roomListState.isViewingArchived && roomListState.spaceFiltersState !is SpaceFiltersState.Selecting
+    val showStartChat = state.isChatListVisible && roomListState.spaceFiltersState !is SpaceFiltersState.Selecting
 
     BackHandler(enabled = state.isBackHandlerEnabled) {
         if (state.currentHomeNavigationBarItem != HomeNavigationBarItem.Chats) {
@@ -213,7 +207,7 @@ private fun HomeScaffold(
                 selectedNavigationItem = state.currentHomeNavigationBarItem,
                 currentUserAndNeighbors = state.currentUserAndNeighbors,
                 showAvatarIndicator = state.showAvatarIndicator,
-                areSearchResultsDisplayed = searching,
+                areSearchResultsDisplayed = state.isSearchActive,
                 onToggleSearch = {
                     if (roomListState.globalSearchState.isEnabled) {
                         roomListState.globalSearchState.eventSink(GlobalSearchEvent.ToggleSearchVisibility)

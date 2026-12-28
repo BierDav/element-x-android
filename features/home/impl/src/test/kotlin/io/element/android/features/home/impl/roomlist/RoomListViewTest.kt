@@ -44,6 +44,7 @@ import io.element.android.features.home.impl.model.RoomSummaryDisplayType
 import io.element.android.features.home.impl.model.aRoomListRoomSummary
 import io.element.android.features.home.impl.search.GlobalSearchEvent
 import io.element.android.features.home.impl.search.aGlobalSearchState
+import io.element.android.features.home.impl.search.aRoomListSearchState
 import io.element.android.features.home.impl.spaces.HomeSpacesState
 import io.element.android.features.home.impl.spaces.aHomeSpacesState
 import io.element.android.libraries.matrix.api.core.RoomId
@@ -62,6 +63,21 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 class RoomListViewTest : RobolectricTest() {
+    @Test
+    fun `only the Chats list is a conversation back target for activity motion`() {
+        val home = aHomeState()
+        assertThat(home.isChatListVisible).isTrue()
+        assertThat(home.copy(currentHomeNavigationBarItem = HomeNavigationBarItem.Spaces).isChatListVisible).isFalse()
+        assertThat(home.copy(roomListState = home.roomListState.copy(isViewingArchived = true)).isChatListVisible).isFalse()
+        val global = aRoomListState(globalSearchState = aGlobalSearchState(isSearchActive = true))
+        val local = aRoomListState(
+            globalSearchState = aGlobalSearchState(isEnabled = false),
+            searchState = aRoomListSearchState(isSearchActive = true),
+        )
+        assertThat(home.copy(roomListState = global).isChatListVisible).isFalse()
+        assertThat(home.copy(roomListState = local).isChatListVisible).isFalse()
+    }
+
     @Test
     fun `only switching tabs produces a haptic tick`() = runAndroidComposeUiTest {
         val ticks = mutableListOf<HapticFeedbackType>()

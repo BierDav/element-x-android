@@ -7,6 +7,8 @@ package io.element.android.libraries.architecture
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,8 +23,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -45,7 +50,7 @@ import com.bumble.appyx.navmodel.backstack.operation.pop
 import io.element.android.libraries.architecture.overlay.operation.hide
 
 private class BackCompletion {
-    var action: (() -> Unit)? = null
+    var action by mutableStateOf<(() -> Unit)?>(null)
 }
 
 private val LocalBackCompletion = compositionLocalOf<BackCompletion?> { null }
@@ -72,9 +77,18 @@ fun OnBackNavigation(onBack: () -> Unit) {
 
 /** Appyx owns the nodes and restored history. Navigation 3 owns their display, saved UI state and back gesture. */
 @Composable
-fun <T : Any> BaseFlowNode<T>.BackstackView(modifier: Modifier = Modifier) {
+fun <T : Any> BaseFlowNode<T>.BackstackView(
+    modifier: Modifier = Modifier,
+    crossActivityBack: ((from: T, to: T) -> Boolean)? = null,
+) {
     val overlays by overlay.elements.collectAsState()
-    FlowDisplay(backstack, modifier, enabled = overlays.none { it.targetState == State.ACTIVE }) { backstack.pop() }
+    FlowDisplay(
+        model = backstack,
+        modifier = modifier,
+        enabled = overlays.none { it.targetState == State.ACTIVE },
+        crossActivityBack = crossActivityBack,
+        onBack = { backstack.pop() },
+    )
 }
 
 @Composable
@@ -88,6 +102,7 @@ private fun <T : Any> BaseFlowNode<T>.FlowDisplay(
     model: BaseNavModel<T, State>,
     modifier: Modifier,
     enabled: Boolean,
+    crossActivityBack: ((from: T, to: T) -> Boolean)? = null,
     onBack: () -> Unit,
 ) {
     val elements by model.elements.collectAsState()
@@ -98,6 +113,7 @@ private fun <T : Any> BaseFlowNode<T>.FlowDisplay(
     val visible by rememberUpdatedState(LocalActiveStack.current && enabled)
     val canGoBack = visible && model.onBackPressedCallback.isEnabled && (model === overlay || keys.size > 1)
     val completion = if (canGoBack) remember(model, active) { BackCompletion() } else LocalBackCompletion.current
+    val activityBack = if (crossActivityBack != null) remember { CrossActivityBack() } else null
     val composed = remember { mutableSetOf<NavKey<T>>() }
 
     // An outgoing node stays alive until NavDisplay releases its content. A rapid second
@@ -130,31 +146,52 @@ private fun <T : Any> BaseFlowNode<T>.FlowDisplay(
             })
         }
     }
-    val decorated = rememberDecoratedNavEntries(entries, listOf(rememberSaveableStateHolderNavEntryDecorator()))
+    val decorators = listOfNotNull(rememberSaveableStateHolderNavEntryDecorator<String>(), activityBack?.decorator)
+    val decorated = rememberDecoratedNavEntries(entries, decorators)
     val scenes = rememberSceneState(decorated, sceneStrategies = listOf(SinglePaneSceneStrategy()), onBack = onBack)
     val events = rememberNavigationEventState(scenes)
+    val completeBack = { completion?.action?.invoke() ?: onBack() }
+    val matches = keys.size > 1 && crossActivityBack?.invoke(keys.last().navTarget, keys[keys.lastIndex - 1].navTarget) == true
+    // A room route can also show a space, a preview or a loading screen. Only the conversation
+    // registers an exit action with this display. A nested pop has its own completion.
+    val useActivityBack = matches && canGoBack && completion?.action != null
     NavigationBackHandler(
         state = events,
-        isBackEnabled = canGoBack && entries.size > 1,
-        onBackCompleted = { completion?.action?.invoke() ?: onBack() },
+        isBackEnabled = canGoBack && entries.size > 1 && !useActivityBack,
+        onBackCompleted = completeBack,
     )
+    val previewEvents = if (matches && activityBack != null) {
+        key(active) { activityBack.previewEvents(scenes, useActivityBack, completeBack) }
+    } else {
+        null
+    }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     NavDisplay(
         sceneState = scenes,
-        navigationEventState = events,
+        navigationEventState = if (useActivityBack && previewEvents != null) previewEvents else events,
         modifier = modifier,
         transitionSpec = {
             slideInHorizontally(tween(260)) { direction * it } togetherWith
                 (slideOutHorizontally(tween(260)) { -direction * it / 4 } + fadeOut(tween(260), targetAlpha = 0.84f))
         },
-        popTransitionSpec = { pageReturn(direction, interactive = false) },
+        popTransitionSpec = {
+            if (activityBack?.gesture?.closing == initialState.key && activityBack.gesture?.entering == targetState.key) {
+                EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+            } else {
+                pageReturn(direction, interactive = false)
+            }
+        },
         predictivePopTransitionSpec = { edge ->
             val fromEdge = when (edge) {
                 NavigationEvent.EDGE_LEFT -> 1
                 NavigationEvent.EDGE_RIGHT -> -1
                 else -> direction
             }
-            pageReturn(fromEdge, interactive = true)
+            if (useActivityBack) {
+                EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+            } else {
+                pageReturn(fromEdge, interactive = true)
+            }
         },
     )
 }
