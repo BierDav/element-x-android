@@ -199,6 +199,7 @@ class JoinedRoomLoadedFlowNode(
             is NavTarget.RoomMemberDetails -> {
                 createRoomDetailsNode(buildContext, RoomDetailsEntryPoint.InitialTarget.RoomMemberDetails(navTarget.userId))
             }
+            NavTarget.ChatNotifications -> createRoomDetailsNode(buildContext, RoomDetailsEntryPoint.InitialTarget.ChatNotifications)
             NavTarget.RoomNotificationSettings -> {
                 createRoomDetailsNode(buildContext, RoomDetailsEntryPoint.InitialTarget.RoomNotificationSettings)
             }
@@ -259,7 +260,7 @@ class JoinedRoomLoadedFlowNode(
                     MessagesEntryPoint.ChatDestination.NewGroup -> NavTarget.NewGroup
                     MessagesEntryPoint.ChatDestination.Search -> NavTarget.Search
                     MessagesEntryPoint.ChatDestination.Media -> NavTarget.Media
-                    MessagesEntryPoint.ChatDestination.Notifications -> NavTarget.RoomNotificationSettings
+                    MessagesEntryPoint.ChatDestination.Notifications -> NavTarget.ChatNotifications
                 }
                 backstack.push(target)
             }
@@ -328,6 +329,9 @@ class JoinedRoomLoadedFlowNode(
 
         @Parcelize
         data class ForwardEvent(val eventId: EventId) : NavTarget
+
+        @Parcelize
+        data object ChatNotifications : NavTarget
 
         @Parcelize
         data object RoomNotificationSettings : NavTarget

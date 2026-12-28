@@ -52,7 +52,6 @@ import io.element.android.libraries.matrix.api.timeline.item.event.MessageConten
 import io.element.android.libraries.matrix.api.timeline.item.event.getDisambiguatedDisplayName
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @ContributesNode(RoomScope::class)
 @AssistedInject
@@ -100,12 +99,19 @@ internal fun RoomSearchView(search: MessageSearch?, goBack: () -> Unit, select: 
                 return@Column
             }
             LaunchedEffect(focus) { focus.requestFocus() }
-            val scope = rememberCoroutineScope()
             val query = field.text.toString().trim()
             val results by search.results.collectAsState()
             val page by search.paginationState.collectAsState()
             var submitted by remember(query) { mutableStateOf(false) }
             var failed by remember(query) { mutableStateOf(false) }
+            var loadingMore by remember(query) { mutableStateOf(false) }
+            var pageFailed by remember(query) { mutableStateOf(false) }
+            if (loadingMore) {
+                LaunchedEffect(query) {
+                    pageFailed = search.paginate().isFailure
+                    loadingMore = false
+                }
+            }
             LaunchedEffect(query) {
                 if (query.isBlank()) return@LaunchedEffect
                 delay(200)
@@ -132,12 +138,12 @@ internal fun RoomSearchView(search: MessageSearch?, goBack: () -> Unit, select: 
                 item {
                     when {
                         failed -> Text(stringResource(CommonStrings.common_error), Modifier.padding(16.dp))
-                        !submitted || page == MessageSearchPaginationState.Loading ->
+                        !submitted || loadingMore || page == MessageSearchPaginationState.Loading ->
                             Text(stringResource(CommonStrings.common_loading_more), Modifier.padding(16.dp))
                         // The SDK searches all rooms before filtering. Even an empty page can have a next page.
-                        page == MessageSearchPaginationState.Idle(endReached = false) -> ListItem(
-                            content = { Text(stringResource(CommonStrings.action_load_more)) },
-                            onClick = { scope.launch { failed = search.paginate().isFailure } },
+                        pageFailed || page == MessageSearchPaginationState.Idle(endReached = false) -> ListItem(
+                            content = { Text(stringResource(if (pageFailed) CommonStrings.action_retry else CommonStrings.action_load_more)) },
+                            onClick = { loadingMore = true },
                         )
                         results.isEmpty() -> Text(stringResource(CommonStrings.common_no_results), Modifier.padding(16.dp))
                     }
