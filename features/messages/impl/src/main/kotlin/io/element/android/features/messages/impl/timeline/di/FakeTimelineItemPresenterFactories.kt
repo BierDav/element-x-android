@@ -8,7 +8,9 @@
 
 package io.element.android.features.messages.impl.timeline.di
 
+import io.element.android.features.messages.impl.timeline.gif.GifVideoState
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemLocationContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVideoContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVoiceContent
 import io.element.android.features.messages.impl.timeline.model.event.ensureActiveLiveLocation
 import io.element.android.libraries.architecture.Presenter
@@ -25,6 +27,10 @@ fun aFakeTimelineItemPresenterFactories() = TimelineItemPresenterFactories(
             TimelineItemPresenterFactory<TimelineItemLocationContent, TimelineItemLocationContent> { content ->
                 Presenter { content.ensureActiveLiveLocation() }
             },
+        ),
+        Pair(
+            TimelineItemVideoContent::class,
+            TimelineItemPresenterFactory<TimelineItemVideoContent, GifVideoState> { Presenter { GifVideoState(filePath = null) } },
         ),
         Pair(
             TimelineItemVoiceContent::class,

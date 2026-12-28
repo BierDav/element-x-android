@@ -178,6 +178,18 @@ interface AppPreferencesStore {
     /** Persists the chat wallpaper dimming scrim alpha (clamped to 0f..0.75f). */
     suspend fun setChatWallpaperDimming(dimming: Float)
 
+    /** How message bubbles are drawn; defaults to [ChatAppearance]'s own defaults. */
+    fun getChatAppearanceFlow(): Flow<ChatAppearance>
+
+    /** Persists how message bubbles are drawn. */
+    suspend fun setChatAppearance(appearance: ChatAppearance)
+
+    /** The filters hidden from the top of the chat list; empty by default. */
+    fun getHiddenChatListFiltersFlow(): Flow<Set<ChatListFilter>>
+
+    /** Shows or hides [filter] above the chat list. */
+    suspend fun setChatListFilterHidden(filter: ChatListFilter, hidden: Boolean)
+
     /** Erases every app preference, so they all fall back to their defaults. */
     suspend fun reset()
 }

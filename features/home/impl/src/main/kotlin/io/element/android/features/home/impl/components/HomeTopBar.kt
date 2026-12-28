@@ -110,6 +110,7 @@ fun HomeTopBar(
     spaceFiltersState: SpaceFiltersState,
     isViewingArchived: Boolean = false,
     onExitArchivedView: () -> Unit = {},
+    onOpenArchivedView: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
@@ -163,6 +164,14 @@ fun HomeTopBar(
             },
             actions = {
                 if (!showArchivedHeader) {
+                    if (selectedNavigationItem == HomeNavigationBarItem.Chats) {
+                        IconButton(onClick = onOpenArchivedView) {
+                            Icon(
+                                resourceId = R.drawable.ic_archive,
+                                contentDescription = stringResource(CommonStrings.common_archived),
+                            )
+                        }
+                    }
                     RoomListMenuItems(
                         showSpaceFilter = selectedNavigationItem == HomeNavigationBarItem.Chats,
                         onMenuActionClick = onMenuActionClick,
@@ -200,7 +209,7 @@ fun HomeTopBar(
                 )
             }
         }
-        if (displayFilters && !showArchivedHeader) {
+        if (displayFilters && !showArchivedHeader && filtersState.filterSelectionStates.isNotEmpty()) {
             TopAppBarScrollBehaviorLayout(scrollBehavior = scrollBehavior) {
                 RoomListFiltersView(
                     state = filtersState,

@@ -74,6 +74,7 @@ import io.element.android.features.messages.impl.crypto.identity.IdentityChangeS
 import io.element.android.features.messages.impl.link.LinkEvent
 import io.element.android.features.messages.impl.link.LinkView
 import io.element.android.features.messages.impl.messagecomposer.AttachmentsBottomSheet
+import io.element.android.features.messages.impl.messagecomposer.CameraCaptureDialog
 import io.element.android.features.messages.impl.messagecomposer.ComposerEmojiPickerState
 import io.element.android.features.messages.impl.messagecomposer.DisabledComposerView
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerEvent
@@ -611,6 +612,15 @@ private fun MessagesViewContent(
             .navigationBarsPadding()
             .imePadding(),
     ) {
+        if (state.composerState.showCamera) {
+            CameraCaptureDialog(
+                onPhotoCaptured = { uri -> state.composerState.eventSink(MessageComposerEvent.CameraPhotoCaptured(uri)) },
+                onGalleryPhotoSelected = { uri -> state.composerState.eventSink(MessageComposerEvent.PickAttachmentSource.FromQuickGallery(uri)) },
+                onError = { error -> state.composerState.eventSink(MessageComposerEvent.Error(error)) },
+                onDismiss = { state.composerState.eventSink(MessageComposerEvent.DismissCamera) },
+            )
+        }
+
         AttachmentsBottomSheet(
             state = state.composerState,
             onSendLocationClick = onSendLocationClick,

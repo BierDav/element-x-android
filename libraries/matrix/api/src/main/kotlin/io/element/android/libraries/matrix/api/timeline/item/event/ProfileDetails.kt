@@ -9,6 +9,7 @@
 package io.element.android.libraries.matrix.api.timeline.item.event
 
 import androidx.compose.runtime.Immutable
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.user.DisplayedStatus
 import io.element.android.libraries.matrix.api.user.MatrixUser
@@ -36,13 +37,14 @@ sealed interface ProfileDetails {
  * If the display name is null, or profile is not Ready, the user ID is returned.
  * If the display name is ambiguous, the user ID is appended in parentheses.
  * Otherwise, the display name is returned.
+ * The marker added by a bridge, such as `(WA)`, is removed from the display name.
  */
 fun ProfileDetails.getDisambiguatedDisplayName(userId: UserId): String {
     return when (this) {
         is ProfileDetails.Ready -> when {
             displayName == null -> userId.value
-            displayNameAmbiguous -> "$displayName ($userId)"
-            else -> displayName
+            displayNameAmbiguous -> "${BridgeNameSuffix.strip(displayName)} ($userId)"
+            else -> BridgeNameSuffix.strip(displayName)
         }
         ProfileDetails.Unavailable,
         ProfileDetails.Pending,
@@ -50,9 +52,10 @@ fun ProfileDetails.getDisambiguatedDisplayName(userId: UserId): String {
     }
 }
 
+/** Returns the display name without the marker added by a bridge, or null if there is none. */
 fun ProfileDetails.getDisplayName(): String? {
     return when (this) {
-        is ProfileDetails.Ready -> displayName
+        is ProfileDetails.Ready -> displayName?.let(BridgeNameSuffix::strip)
         ProfileDetails.Unavailable,
         ProfileDetails.Pending,
         is ProfileDetails.Error -> null

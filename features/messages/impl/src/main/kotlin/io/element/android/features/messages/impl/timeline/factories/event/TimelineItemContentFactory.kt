@@ -16,6 +16,7 @@ import io.element.android.features.messages.impl.timeline.model.event.TimelineIt
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemLocationContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemRtcNotificationContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemUnknownContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVideoContent
 import io.element.android.libraries.dateformatter.api.DateFormatter
 import io.element.android.libraries.dateformatter.api.DateFormatterMode
 import io.element.android.libraries.matrix.api.core.EventId
@@ -59,13 +60,18 @@ class TimelineItemContentFactory(
     private val stringProvider: StringProvider,
 ) {
     suspend fun create(eventTimelineItem: EventTimelineItem): TimelineItemEventContent {
-        return create(
+        val content = create(
             itemContent = eventTimelineItem.content,
             eventId = eventTimelineItem.eventId,
             isEditable = eventTimelineItem.isEditable,
             sender = eventTimelineItem.sender,
             senderProfile = eventTimelineItem.senderProfile,
         )
+        return if (content is TimelineItemVideoContent && eventTimelineItem.isGifVideo()) {
+            content.copy(isGif = true)
+        } else {
+            content
+        }
     }
 
     suspend fun create(
@@ -151,4 +157,11 @@ class TimelineItemContentFactory(
             }
         }
     }
+}
+
+// Set by the mautrix bridges on the videos which are GIFs in the bridged network. The SDK does not expose it.
+private val gifMarkerRegex = Regex(""""fi\.mau\.gif"\s*:\s*true""")
+
+private fun EventTimelineItem.isGifVideo(): Boolean {
+    return timelineItemDebugInfoProvider().originalJson?.contains(gifMarkerRegex) == true
 }

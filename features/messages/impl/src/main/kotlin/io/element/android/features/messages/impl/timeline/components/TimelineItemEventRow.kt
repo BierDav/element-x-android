@@ -631,6 +631,8 @@ private fun TimelineItemEventRowContent(
             onLongClick = onLongClick,
             customBackgroundColor = bubbleBackgroundColor,
             borderColor = borderColor,
+            // The glow would be visible through the transparent parts of a sticker
+            showGlow = event.content !is TimelineItemStickerContent,
         ) {
             MessageEventBubbleContent(
                 event = event,
