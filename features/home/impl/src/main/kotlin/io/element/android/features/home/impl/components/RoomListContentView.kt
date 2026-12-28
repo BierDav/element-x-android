@@ -227,7 +227,7 @@ private fun RoomsView(
                 Spacer(modifier = Modifier.height(32.dp))
             },
         )
-    } else if (!isViewingArchived && state.summaries.isEmpty() && hasAnyFilterSelected) {
+    } else if (!isViewingArchived && state.summaries.isEmpty() && hasAnyFilterSelected && archivedRoomsCount == 0) {
         EmptyViewForFilterStates(
             selectedFilters = filtersState.selectedFilters(),
             isSpaceFilterSelected = isSpaceFilterSelected,
@@ -237,7 +237,7 @@ private fun RoomsView(
         RoomsViewList(
             state = state,
             hideInvitesAvatars = hideInvitesAvatars,
-            showArchivedEntryRow = !isViewingArchived && archivedRoomsCount > 0 && !hasAnyFilterSelected,
+            showArchivedEntryRow = !isViewingArchived && archivedRoomsCount > 0,
             archivedRoomsCount = archivedRoomsCount,
             eventSink = eventSink,
             onSetUpRecoveryClick = onSetUpRecoveryClick,
