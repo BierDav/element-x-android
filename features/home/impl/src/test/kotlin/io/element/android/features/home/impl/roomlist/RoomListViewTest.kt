@@ -11,21 +11,38 @@
 package io.element.android.features.home.impl.roomlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.features.home.impl.HomeEvent
+import io.element.android.features.home.impl.HomeNavigationBarItem
 import io.element.android.features.home.impl.HomeView
 import io.element.android.features.home.impl.R
 import io.element.android.features.home.impl.aHomeState
 import io.element.android.features.home.impl.components.RoomListMenuAction
 import io.element.android.features.home.impl.model.RoomListRoomSummary
 import io.element.android.features.home.impl.model.RoomSummaryDisplayType
+import io.element.android.features.home.impl.model.aRoomListRoomSummary
+import io.element.android.features.home.impl.search.GlobalSearchEvent
+import io.element.android.features.home.impl.search.aGlobalSearchState
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
@@ -36,10 +53,71 @@ import io.element.android.tests.testutils.ensureCalledOnce
 import io.element.android.tests.testutils.ensureCalledOnceWithParam
 import io.element.android.tests.testutils.robolectric.RobolectricTest
 import io.element.android.tests.testutils.setSafeContent
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Test
 import org.robolectric.annotation.Config
 
 class RoomListViewTest : RobolectricTest() {
+    @Test
+    fun `only switching tabs produces a haptic tick`() = runAndroidComposeUiTest {
+        val ticks = mutableListOf<HapticFeedbackType>()
+        val feedback = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                ticks.add(hapticFeedbackType)
+            }
+        }
+        setRoomListView(aRoomListState(), haptics = feedback)
+        onAllNodesWithText(activity!!.getString(R.string.screen_home_tab_chats)).onLast().performClick()
+        assertThat(ticks).isEmpty()
+        clickOn(R.string.screen_home_tab_spaces)
+        assertThat(ticks).containsExactly(HapticFeedbackType.SegmentTick)
+    }
+
+    @Test
+    fun `search stays pinned below the title when scrolling chats`() = runAndroidComposeUiTest {
+        val rooms = List(40) { aRoomListRoomSummary(id = "!room$it:example.org", name = "Room $it") }
+        setRoomListView(aRoomListState(contentState = aRoomsContentState(summaries = rooms.toImmutableList())))
+        val search = onNodeWithText(activity!!.getString(CommonStrings.action_search))
+        val top = search.getUnclippedBoundsInRoot().top
+        onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("Room 1"))).performTouchInput { swipeUp() }
+        onNodeWithText("Room 1").assertDoesNotExist()
+        search.assertIsDisplayed()
+        assertThat(search.getUnclippedBoundsInRoot().top).isEqualTo(top)
+    }
+
+    @Test
+    fun `the chat shortcuts stay off the spaces tab`() = runAndroidComposeUiTest<ComponentActivity> {
+        setRoomListView(aRoomListState(), tab = HomeNavigationBarItem.Spaces)
+        val context = checkNotNull(activity)
+        onNodeWithText(context.getString(CommonStrings.action_search)).assertDoesNotExist()
+        onNodeWithContentDescription(context.getString(CommonStrings.action_start_chat)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the search bar opens global search when enabled`() = runAndroidComposeUiTest {
+        val events = EventsRecorder<GlobalSearchEvent>()
+        setRoomListView(aRoomListState(globalSearchState = aGlobalSearchState(eventSink = events)))
+        clickOn(CommonStrings.action_search)
+        events.assertSingle(GlobalSearchEvent.ToggleSearchVisibility)
+    }
+
+    @Test
+    fun `the search bar falls back to room search`() = runAndroidComposeUiTest {
+        val events = EventsRecorder<RoomListEvent>()
+        setRoomListView(aRoomListState(globalSearchState = aGlobalSearchState(isEnabled = false), eventSink = events))
+        events.clear()
+        clickOn(CommonStrings.action_search)
+        events.assertSingle(RoomListEvent.ToggleSearchResults)
+    }
+
+    @Test
+    fun `the floating button starts a chat`() = runAndroidComposeUiTest {
+        ensureCalledOnce { callback ->
+            setRoomListView(aRoomListState(), onCreateRoomClick = callback)
+            onNodeWithContentDescription(activity!!.getString(CommonStrings.action_start_chat)).performClick()
+        }
+    }
+
     @Config(qualifiers = "h1024dp")
     @Test
     fun `displaying the view automatically sends a couple of UpdateVisibleRangeEvents`() = runAndroidComposeUiTest {
@@ -307,6 +385,8 @@ class RoomListViewTest : RobolectricTest() {
 
 private fun AndroidComposeUiTest<ComponentActivity>.setRoomListView(
     state: RoomListState,
+    tab: HomeNavigationBarItem = HomeNavigationBarItem.Chats,
+    haptics: HapticFeedback? = null,
     onRoomClick: (RoomId) -> Unit = EnsureNeverCalledWithParam(),
     onSettingsClick: () -> Unit = EnsureNeverCalled(),
     onSetUpRecoveryClick: () -> Unit = EnsureNeverCalled(),
@@ -322,26 +402,29 @@ private fun AndroidComposeUiTest<ComponentActivity>.setRoomListView(
     homeEventSink: (HomeEvent) -> Unit = {},
 ) {
     setSafeContent {
-        HomeView(
-            homeState = aHomeState(
-                roomListState = state,
-                showMultiAccountAnnouncement = showMultiAccountAnnouncement,
-                eventSink = homeEventSink,
-            ),
-            onRoomClick = { roomId, _ -> onRoomClick(roomId) },
-            onSettingsClick = onSettingsClick,
-            onAddAccountClick = onAddAccountClick,
-            onSwitchToAccount = EnsureNeverCalledWithParam(),
-            onSetUpRecoveryClick = onSetUpRecoveryClick,
-            onConfirmRecoveryKeyClick = onConfirmRecoveryKeyClick,
-            onStartChatClick = onCreateRoomClick,
-            onCreateSpaceClick = onCreateSpaceClick,
-            onRoomSettingsClick = onRoomSettingsClick,
-            onMenuActionClick = onMenuActionClick,
-            onDeclineInviteAndBlockUser = onDeclineInviteAndBlockUser,
-            onReportRoomClick = onReportRoomClick,
-            acceptDeclineInviteView = {},
-            leaveRoomView = {},
-        )
+        CompositionLocalProvider(LocalHapticFeedback provides (haptics ?: LocalHapticFeedback.current)) {
+            HomeView(
+                homeState = aHomeState(
+                    currentHomeNavigationBarItem = tab,
+                    roomListState = state,
+                    showMultiAccountAnnouncement = showMultiAccountAnnouncement,
+                    eventSink = homeEventSink,
+                ),
+                onRoomClick = { roomId, _ -> onRoomClick(roomId) },
+                onSettingsClick = onSettingsClick,
+                onAddAccountClick = onAddAccountClick,
+                onSwitchToAccount = EnsureNeverCalledWithParam(),
+                onSetUpRecoveryClick = onSetUpRecoveryClick,
+                onConfirmRecoveryKeyClick = onConfirmRecoveryKeyClick,
+                onStartChatClick = onCreateRoomClick,
+                onCreateSpaceClick = onCreateSpaceClick,
+                onRoomSettingsClick = onRoomSettingsClick,
+                onMenuActionClick = onMenuActionClick,
+                onDeclineInviteAndBlockUser = onDeclineInviteAndBlockUser,
+                onReportRoomClick = onReportRoomClick,
+                acceptDeclineInviteView = {},
+                leaveRoomView = {},
+            )
+        }
     }
 }

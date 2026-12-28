@@ -10,7 +10,6 @@ package io.element.android.features.messages.impl
 
 import android.app.Activity
 import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +50,7 @@ import io.element.android.libraries.androidutils.browser.openUrlInChromeCustomTa
 import io.element.android.libraries.androidutils.system.openUrlInExternalApp
 import io.element.android.libraries.androidutils.system.toast
 import io.element.android.libraries.architecture.NodeInputs
+import io.element.android.libraries.architecture.OnBackNavigation
 import io.element.android.libraries.architecture.callback
 import io.element.android.libraries.architecture.inputs
 import io.element.android.libraries.designsystem.utils.OnLifecycleEvent
@@ -277,7 +277,7 @@ class MessagesNode(
         ) {
             val state = presenter.present()
 
-            BackHandler {
+            OnBackNavigation {
                 state.eventSink(MessagesEvent.MarkAsFullyReadAndExit)
             }
 

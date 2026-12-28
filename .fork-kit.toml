@@ -74,7 +74,14 @@ paths = [
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeFlowNode.kt",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeNavigationBarItem.kt",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeView.kt",
+    "features/startchat/impl/**/root/StartChatView*.kt",
+    "features/startchat/impl/**/userlist/DefaultUserListPresenter*.kt",
+    "features/messages/impl/**/timeline/components/TimelineItemVirtualRow.kt",
+    "features/messages/impl/**/timeline/components/virtual/TimelineItemReadMarkerView.kt",
+    "features/startchat/impl/src/main/res/values/temporary.xml",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/HomeTopBar.kt",
+    "features/home/impl/src/main/res/drawable/ic_start_chat.xml",
+    "features/home/impl/src/test/kotlin/io/element/android/features/home/impl/roomlist/RoomListViewTest.kt",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/RoomListContentView.kt",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/RoomListMenuAction.kt",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/components/RoomSummaryRow.kt",
@@ -96,3 +103,23 @@ paths = [
     "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/topbars/MessagesViewTopBar.kt",
     "features/messages/impl/src/test/kotlin/io/element/android/features/messages/impl/timeline/TimelineViewTest.kt",
 ]
+
+[[patch]]
+id = "quickme-navigation"
+summary = "Display Appyx destinations and overlays with Navigation 3 and predictive back"
+paths = [
+    "libraries/architecture/build.gradle.kts",
+    "libraries/architecture/**/BaseFlowNode.kt",
+    "libraries/architecture/**/BackstackView*.kt",
+    "libraries/architecture/**/appyx/*TransitionHandler.kt",
+    "appnav/**/LoggedInFlowTransitionHandler.kt",
+    "appnav/**/LoggedInFlowNode.kt",
+    "appnav/**/RootFlowNode.kt",
+    "appnav/**/RoomFlowNode.kt",
+    "appnav/**/JoinedRoomFlowNode.kt",
+    "features/startchat/impl/**/StartChatFlowNode.kt",
+    "features/messages/impl/**/MessagesNode.kt",
+    "features/login/impl/**/LoginFlow*.kt",
+    "features/login/impl/**/ClassicFlowNode.kt",
+]
+tests = ["BackstackViewTest", "RootFlowNodeTest"]

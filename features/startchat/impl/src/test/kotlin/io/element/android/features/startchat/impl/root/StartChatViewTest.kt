@@ -13,10 +13,12 @@ package io.element.android.features.startchat.impl.root
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.features.startchat.impl.R
+import io.element.android.features.startchat.impl.userlist.UserListEvent
 import io.element.android.features.startchat.impl.userlist.aRecentDirectRoomList
 import io.element.android.features.startchat.impl.userlist.aUserListState
 import io.element.android.libraries.matrix.api.core.RoomId
@@ -34,6 +36,15 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 class StartChatViewTest : RobolectricTest() {
+    @Test
+    fun `recent contact count and search button open the user directory`() = runAndroidComposeUiTest {
+        val events = EventsRecorder<UserListEvent>()
+        setStartChatView(aCreateRoomRootState(userListState = aUserListState(recentDirectRooms = aRecentDirectRoomList(2), eventSink = events)))
+        onNodeWithText("2 recent contacts").assertExists()
+        onNodeWithContentDescription(activity!!.getString(CommonStrings.action_search)).performClick()
+        events.assertSingle(UserListEvent.OnSearchActiveChanged(true))
+    }
+
     @Test
     fun `clicking on back invokes the expected callback`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<StartChatEvent>(expectEvents = false)

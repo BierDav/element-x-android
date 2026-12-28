@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_start_chat_recent">Recent contacts</string>
+    <plurals name="screen_start_chat_recent_contacts">
+        <item quantity="one">%1$d recent contact</item>
+        <item quantity="other">%1$d recent contacts</item>
+    </plurals>
+</resources>
