@@ -12,6 +12,8 @@ import io.element.android.libraries.matrix.ui.media.AvatarAction
 
 sealed interface EditUserProfileEvent {
     data class HandleAvatarAction(val action: AvatarAction) : EditUserProfileEvent
+    data class ConfirmCroppedAvatar(val uri: String) : EditUserProfileEvent
+    data object DismissAvatarCropper : EditUserProfileEvent
     data object Exit : EditUserProfileEvent
     data object Save : EditUserProfileEvent
     data object CloseDialog : EditUserProfileEvent

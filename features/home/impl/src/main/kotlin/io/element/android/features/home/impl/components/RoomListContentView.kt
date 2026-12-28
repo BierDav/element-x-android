@@ -14,17 +14,21 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,6 +63,7 @@ import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Button
 import io.element.android.libraries.designsystem.theme.components.HorizontalDivider
+import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconSource
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.utils.OnVisibleRangeChangeEffect
@@ -80,6 +85,8 @@ fun RoomListContentView(
     onRoomClick: (RoomListRoomSummary) -> Unit,
     onCreateRoomClick: () -> Unit,
     contentPadding: PaddingValues,
+    isViewingArchived: Boolean = false,
+    archivedRoomsCount: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     when (contentState) {
@@ -107,6 +114,8 @@ fun RoomListContentView(
                 hideInvitesAvatars = hideInvitesAvatars,
                 filtersState = filtersState,
                 spaceFiltersState = spaceFiltersState,
+                isViewingArchived = isViewingArchived,
+                archivedRoomsCount = archivedRoomsCount,
                 eventSink = eventSink,
                 onSetUpRecoveryClick = onSetUpRecoveryClick,
                 onConfirmRecoveryKeyClick = onConfirmRecoveryKeyClick,
@@ -197,6 +206,8 @@ private fun RoomsView(
     hideInvitesAvatars: Boolean,
     filtersState: RoomListFiltersState,
     spaceFiltersState: SpaceFiltersState,
+    isViewingArchived: Boolean,
+    archivedRoomsCount: Int,
     eventSink: (RoomListEvent) -> Unit,
     onSetUpRecoveryClick: () -> Unit,
     onConfirmRecoveryKeyClick: () -> Unit,
@@ -207,7 +218,16 @@ private fun RoomsView(
 ) {
     val isSpaceFilterSelected = spaceFiltersState is SpaceFiltersState.Selected
     val hasAnyFilterSelected = filtersState.hasAnyFilterSelected || isSpaceFilterSelected
-    if (state.summaries.isEmpty() && hasAnyFilterSelected) {
+    if (isViewingArchived && state.summaries.isEmpty()) {
+        EmptyScaffold(
+            title = stringResource(CommonStrings.screen_roomlist_archived_empty_title),
+            subtitle = stringResource(CommonStrings.screen_roomlist_archived_empty_message),
+            modifier = modifier.fillMaxSize(),
+            bottomPart = {
+                Spacer(modifier = Modifier.height(32.dp))
+            },
+        )
+    } else if (!isViewingArchived && state.summaries.isEmpty() && hasAnyFilterSelected) {
         EmptyViewForFilterStates(
             selectedFilters = filtersState.selectedFilters(),
             isSpaceFilterSelected = isSpaceFilterSelected,
@@ -217,6 +237,8 @@ private fun RoomsView(
         RoomsViewList(
             state = state,
             hideInvitesAvatars = hideInvitesAvatars,
+            showArchivedEntryRow = !isViewingArchived && archivedRoomsCount > 0 && !hasAnyFilterSelected,
+            archivedRoomsCount = archivedRoomsCount,
             eventSink = eventSink,
             onSetUpRecoveryClick = onSetUpRecoveryClick,
             onConfirmRecoveryKeyClick = onConfirmRecoveryKeyClick,
@@ -232,6 +254,8 @@ private fun RoomsView(
 private fun RoomsViewList(
     state: RoomListContentState.Rooms,
     hideInvitesAvatars: Boolean,
+    showArchivedEntryRow: Boolean,
+    archivedRoomsCount: Int,
     eventSink: (RoomListEvent) -> Unit,
     onSetUpRecoveryClick: () -> Unit,
     onConfirmRecoveryKeyClick: () -> Unit,
@@ -244,9 +268,10 @@ private fun RoomsViewList(
     // The banner slot must never be 0px high, else the LazyColumn considers that it is not visible and it is
     // removed from the composition. A new banner would then be added above the visible area of the list.
     val bannerSlotMinHeight = with(LocalDensity.current) { 1.toDp() }
+    val headerItemsCount = 1 + if (showArchivedEntryRow) 1 else 0
     OnVisibleRangeChangeEffect(lazyListState) { visibleRange ->
-        // The first item of the list is the banner slot, remove it to get the range of the rooms
-        val roomsRange = (visibleRange.first - 1).coerceAtLeast(0)..<visibleRange.last
+        // Remove header items (banner slot + optional archived row) to get the range of rooms
+        val roomsRange = (visibleRange.first - headerItemsCount).coerceAtLeast(0)..<visibleRange.last
         eventSink(RoomListEvent.UpdateVisibleRange(roomsRange))
     }
     LazyColumn(
@@ -287,6 +312,14 @@ private fun RoomsViewList(
                             RoomListBanner.SwipeAvatar -> eventSink(RoomListEvent.DismissSwipeAvatarBanner)
                         }
                     },
+                )
+            }
+        }
+        if (showArchivedEntryRow) {
+            item(contentType = "archived_entry_row") {
+                ArchivedChatsEntryRow(
+                    archivedRoomsCount = archivedRoomsCount,
+                    onClick = { eventSink(RoomListEvent.ToggleArchivedView(showArchived = true)) },
                 )
             }
         }
@@ -373,6 +406,40 @@ private fun RoomListBannerView(
         )
         RoomListBanner.SwipeAvatar -> SwipeAvatarBanner(
             onDismissClick = onDismissClick,
+        )
+    }
+}
+
+@Composable
+private fun ArchivedChatsEntryRow(
+    archivedRoomsCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = CompoundIcons.ArrowDown(),
+            contentDescription = null,
+            tint = ElementTheme.colors.iconSecondary,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(modifier = Modifier.width(24.dp))
+        Text(
+            text = stringResource(CommonStrings.common_archived),
+            style = ElementTheme.typography.fontBodyLgMedium,
+            color = ElementTheme.colors.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = archivedRoomsCount.toString(),
+            style = ElementTheme.typography.fontBodyMdMedium,
+            color = ElementTheme.colors.textSecondary,
         )
     }
 }

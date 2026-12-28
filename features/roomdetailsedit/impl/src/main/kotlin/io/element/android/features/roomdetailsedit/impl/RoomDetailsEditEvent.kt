@@ -12,6 +12,8 @@ import io.element.android.libraries.matrix.ui.media.AvatarAction
 
 sealed interface RoomDetailsEditEvent {
     data class HandleAvatarAction(val action: AvatarAction) : RoomDetailsEditEvent
+    data class ConfirmCroppedAvatar(val uri: String) : RoomDetailsEditEvent
+    data object DismissAvatarCropper : RoomDetailsEditEvent
     data object OnBackPress : RoomDetailsEditEvent
     data object Save : RoomDetailsEditEvent
     data object CloseDialog : RoomDetailsEditEvent

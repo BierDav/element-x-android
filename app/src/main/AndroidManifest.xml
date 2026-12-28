@@ -48,7 +48,7 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
 
-            <!-- Remove default downloadable EmojiCompat initializer to use our bundled open-source emoji font -->
+            <!-- Keep EmojiCompat disabled so text uses the system emoji font -->
             <meta-data
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"
                 android:value="androidx.startup"

@@ -34,9 +34,11 @@ data class RoomListState(
     val acceptDeclineInviteState: AcceptDeclineInviteState,
     val hideInvitesAvatars: Boolean,
     val canReportRoom: Boolean,
+    val isViewingArchived: Boolean = false,
+    val archivedRoomsCount: Int = 0,
     val eventSink: (RoomListEvent) -> Unit,
 ) {
-    val displayFilters = contentState is RoomListContentState.Rooms
+    val displayFilters = contentState is RoomListContentState.Rooms && !isViewingArchived
 
     sealed interface ContextMenu {
         data object Hidden : ContextMenu
@@ -45,6 +47,7 @@ data class RoomListState(
             val roomName: String?,
             val isDm: Boolean,
             val isFavorite: Boolean,
+            val isLowPriority: Boolean = false,
             val hasNewContent: Boolean,
         ) : ContextMenu
     }

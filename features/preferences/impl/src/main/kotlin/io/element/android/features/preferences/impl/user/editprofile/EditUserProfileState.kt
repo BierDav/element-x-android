@@ -27,5 +27,6 @@ data class EditUserProfileState(
     val cameraPermissionState: PermissionsState,
     val canChangeDisplayName: Boolean,
     val canChangeAvatarUrl: Boolean,
+    val pendingCropAvatarUri: String? = null,
     val eventSink: (EditUserProfileEvent) -> Unit
 )

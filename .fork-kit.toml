@@ -13,7 +13,7 @@ ignore = [".github/**", "docs/custom-fork.md", "tools/fork/**"]
 [[patch]]
 id = "quickme-nightly"
 summary = "Install the independently signed F-Droid nightly alongside Element X"
-paths = ["app/build.gradle.kts", "plugins/src/main/kotlin/config/BuildTimeConfig.kt"]
+paths = ["app/build.gradle.kts", "app/src/main/res/xml/locales_config.xml", "plugins/src/main/kotlin/config/BuildTimeConfig.kt"]
 
 [[patch]]
 id = "overdub"
@@ -52,11 +52,8 @@ tests = ["SendQueuesTest"]
 
 [[patch]]
 id = "quickme-whatsapp-ui"
-summary = "Apply WhatsApp-inspired palette, docked navigation, borderless media, composer, compact open-source emojis, and real checkmark read receipts"
+summary = "Apply WhatsApp-inspired palette, docked navigation, borderless media, composer, and real checkmark read receipts"
 paths = [
-    "app/src/main/assets/fonts/NotoColorEmoji-emojicompat.ttf",
-    "app/src/main/assets/fonts/NotoColorEmoji-LICENSE.txt",
-    "app/src/test/kotlin/io/element/android/x/QuickMeEmojiInitializerTest.kt",
     "libraries/compound/src/main/kotlin/io/element/android/compound/colors/WhatsAppSemanticColors.kt",
     "libraries/compound/src/main/kotlin/io/element/android/compound/colors/SemanticColorsLightDark.kt",
     "libraries/compound/src/main/kotlin/io/element/android/compound/theme/ElementTheme.kt",
@@ -95,4 +92,90 @@ paths = [
     "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/event/TimelineItemVideoView.kt",
     "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/topbars/MessagesViewTopBar.kt",
     "features/messages/impl/src/test/kotlin/io/element/android/features/messages/impl/timeline/TimelineViewTest.kt",
+]
+
+[[patch]]
+id = "quickme-whatsapp-features"
+summary = "Add WhatsApp-synced chat archiving, read-state & profile fixes, quick gallery strip, keyless OSM/OpenFreeMap location sharing, avatar cropper, 40 bundled chat wallpapers, and subtle bridge badges"
+paths = [
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeState.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/datasource/RoomListDataSource.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/datasource/RoomListRoomSummaryFactory.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/model/RoomListRoomSummary.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/model/RoomListRoomSummaryPreviewParam.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/roomlist/RoomListContextMenu.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/roomlist/RoomListEvent.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/roomlist/RoomListPresenter.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/roomlist/RoomListState.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/roomlist/RoomListStateContextMenuShownPreviewParam.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/roomlist/RoomListStatePreviewParam.kt",
+    "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/search/GlobalSearchView.kt",
+    "features/location/api/build.gradle.kts",
+    "features/location/api/src/main/kotlin/io/element/android/features/location/api/StaticMapView.kt",
+    "features/location/api/src/main/kotlin/io/element/android/features/location/api/internal/OpenStreetMapStaticTileView.kt",
+    "features/location/api/src/main/kotlin/io/element/android/features/location/api/internal/TileServerStyleUriBuilder.kt",
+    "features/location/api/src/test/kotlin/io/element/android/features/location/api/internal/OpenFreeMapFallbackTest.kt",
+    "features/location/impl/src/main/kotlin/io/element/android/features/location/impl/DefaultLocationService.kt",
+    "features/location/impl/src/main/kotlin/io/element/android/features/location/impl/share/ShareLocationView.kt",
+    "features/location/impl/src/main/kotlin/io/element/android/features/location/impl/show/ShowLocationView.kt",
+    "features/location/impl/src/test/kotlin/io/element/android/features/location/impl/DefaultLocationServiceTest.kt",
+    "features/messages/impl/src/main/AndroidManifest.xml",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/MessagesPresenter.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/MessagesState.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/MessagesView.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/messagecomposer/AttachmentsBottomSheet.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/messagecomposer/MessageComposerEvent.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/messagecomposer/MessageComposerPresenter.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/messagecomposer/QuickGalleryStrip.kt",
+    "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/factories/event/TimelineItemEventFactory.kt",
+    "features/messages/impl/src/test/kotlin/io/element/android/features/messages/impl/MessagesPresenterTest.kt",
+    "features/preferences/impl/src/main/kotlin/io/element/android/features/preferences/impl/tasks/MarkRoomAsRead.kt",
+    "features/preferences/impl/src/main/kotlin/io/element/android/features/preferences/impl/user/editprofile/EditUserProfileEvent.kt",
+    "features/preferences/impl/src/main/kotlin/io/element/android/features/preferences/impl/user/editprofile/EditUserProfilePresenter.kt",
+    "features/preferences/impl/src/main/kotlin/io/element/android/features/preferences/impl/user/editprofile/EditUserProfileState.kt",
+    "features/preferences/impl/src/main/kotlin/io/element/android/features/preferences/impl/user/editprofile/EditUserProfileView.kt",
+    "features/preferences/impl/src/test/kotlin/io/element/android/features/preferences/impl/tasks/MarkRoomAsReadTest.kt",
+    "features/preferences/impl/src/test/kotlin/io/element/android/features/preferences/impl/user/editprofile/EditUserProfilePresenterTest.kt",
+    "features/roomdetails/impl/src/main/kotlin/io/element/android/features/roomdetails/impl/RoomDetailsEvent.kt",
+    "features/roomdetails/impl/src/main/kotlin/io/element/android/features/roomdetails/impl/RoomDetailsPresenter.kt",
+    "features/roomdetails/impl/src/main/kotlin/io/element/android/features/roomdetails/impl/RoomDetailsState.kt",
+    "features/roomdetails/impl/src/main/kotlin/io/element/android/features/roomdetails/impl/RoomDetailsView.kt",
+    "features/roomdetailsedit/impl/src/main/kotlin/io/element/android/features/roomdetailsedit/impl/RoomDetailsEditEvent.kt",
+    "features/roomdetailsedit/impl/src/main/kotlin/io/element/android/features/roomdetailsedit/impl/RoomDetailsEditPresenter.kt",
+    "features/roomdetailsedit/impl/src/main/kotlin/io/element/android/features/roomdetailsedit/impl/RoomDetailsEditState.kt",
+    "features/roomdetailsedit/impl/src/main/kotlin/io/element/android/features/roomdetailsedit/impl/RoomDetailsEditView.kt",
+    "features/roomdetailsedit/impl/src/test/kotlin/io/element/android/features/roomdetailsedit/impl/RoomDetailsEditPresenterTest.kt",
+    "libraries/designsystem/src/main/assets/wallpapers/**",
+    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/avatar/Avatar.kt",
+    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/avatar/AvatarData.kt",
+    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/avatar/BridgeType.kt",
+    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/wallpaper/**",
+    "libraries/designsystem/src/test/kotlin/io/element/android/libraries/designsystem/components/avatar/BridgeDisplayNameParserTest.kt",
+    "libraries/designsystem/src/test/kotlin/io/element/android/libraries/designsystem/components/wallpaper/**",
+    "libraries/featureflag/api/src/main/kotlin/io/element/android/libraries/featureflag/api/FeatureFlags.kt",
+    "libraries/matrix/api/src/main/kotlin/io/element/android/libraries/matrix/api/room/BaseRoom.kt",
+    "libraries/matrix/api/src/main/kotlin/io/element/android/libraries/matrix/api/roomlist/RoomListFilter.kt",
+    "libraries/matrix/impl/src/main/kotlin/io/element/android/libraries/matrix/impl/room/RustBaseRoom.kt",
+    "libraries/matrix/impl/src/main/kotlin/io/element/android/libraries/matrix/impl/roomlist/RoomListFilterMapper.kt",
+    "libraries/matrix/test/src/main/kotlin/io/element/android/libraries/matrix/test/room/FakeBaseRoom.kt",
+    "libraries/matrixui/src/main/kotlin/io/element/android/libraries/matrix/ui/components/AvatarCropperDialog.kt",
+    "libraries/matrixui/src/main/kotlin/io/element/android/libraries/matrix/ui/model/MatrixUserExtensions.kt",
+    "libraries/matrixui/src/main/kotlin/io/element/android/libraries/matrix/ui/model/RoomInfoExtension.kt",
+    "libraries/matrixui/src/main/kotlin/io/element/android/libraries/matrix/ui/model/RoomMemberExtension.kt",
+    "libraries/mediapickers/impl/src/main/kotlin/io/element/android/libraries/mediapickers/impl/DefaultPickerProvider.kt",
+    "libraries/mediaupload/impl/src/main/kotlin/io/element/android/libraries/mediaupload/impl/AndroidMediaPreProcessor.kt",
+    "libraries/preferences/api/src/main/kotlin/io/element/android/libraries/preferences/api/store/AppPreferencesStore.kt",
+    "libraries/preferences/impl/src/main/kotlin/io/element/android/libraries/preferences/impl/store/DefaultAppPreferencesStore.kt",
+    "libraries/preferences/test/src/main/kotlin/io/element/android/libraries/preferences/test/InMemoryAppPreferencesStore.kt",
+    "libraries/ui-strings/src/main/res/values/temporary.xml",
+    "libraries/ui-strings/src/main/res/values-de/temporary.xml",
+]
+tests = [
+    "BridgeDisplayNameParserTest",
+    "ChatWallpaperCatalogTest",
+    "DefaultLocationServiceTest",
+    "EditUserProfilePresenterTest",
+    "MarkRoomAsReadTest",
+    "OpenFreeMapFallbackTest",
+    "RoomDetailsEditPresenterTest",
 ]

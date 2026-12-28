@@ -52,7 +52,9 @@ class FakeBaseRoom(
     private val getUpdatedMemberResult: (UserId) -> Result<RoomMember> = { lambdaError() },
     private val joinRoomResult: () -> Result<Unit> = { lambdaError() },
     private val setIsFavoriteResult: (Boolean) -> Result<Unit> = { lambdaError() },
+    private val setIsLowPriorityResult: (Boolean) -> Result<Unit> = { Result.success(Unit) },
     private val markAsReadResult: (ReceiptType) -> Result<Unit> = { Result.success(Unit) },
+    private val sendSingleReceiptResult: (ReceiptType, EventId) -> Result<Unit> = { _, _ -> Result.success(Unit) },
     private val powerLevelsResult: () -> Result<RoomPowerLevelsValues> = { lambdaError() },
     private val leaveRoomLambda: () -> Result<Unit> = { lambdaError() },
     private var updateMembersResult: () -> Unit = { lambdaError() },
@@ -174,12 +176,26 @@ class FakeBaseRoom(
         return forgetResult()
     }
 
+    val setIsLowPriorityCalls = mutableListOf<Boolean>()
+
     override suspend fun setIsFavorite(isFavorite: Boolean): Result<Unit> {
         return setIsFavoriteResult(isFavorite)
     }
 
+    override suspend fun setIsLowPriority(isLowPriority: Boolean): Result<Unit> {
+        setIsLowPriorityCalls.add(isLowPriority)
+        return setIsLowPriorityResult(isLowPriority)
+    }
+
+    val sendSingleReceiptCalls = mutableListOf<Pair<ReceiptType, EventId>>()
+
     override suspend fun markAsRead(receiptType: ReceiptType): Result<Unit> {
         return markAsReadResult(receiptType)
+    }
+
+    override suspend fun sendSingleReceipt(receiptType: ReceiptType, eventId: EventId): Result<Unit> {
+        sendSingleReceiptCalls.add(receiptType to eventId)
+        return sendSingleReceiptResult(receiptType, eventId)
     }
 
     val setUnreadFlagCalls = mutableListOf<Boolean>()
