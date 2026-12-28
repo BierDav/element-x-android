@@ -120,6 +120,7 @@ import io.element.android.libraries.designsystem.components.ExpandableBottomShee
 import io.element.android.libraries.designsystem.components.dialogs.ConfirmationDialog
 import io.element.android.libraries.designsystem.components.dialogs.TextFieldDialog
 import io.element.android.libraries.designsystem.components.rememberExpandableBottomSheetLayoutState
+import io.element.android.libraries.designsystem.components.wallpaper.ChatWallpaperBackground
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.text.toAnnotatedString
@@ -341,10 +342,10 @@ fun MessagesView(
                         modifier = Modifier
                             .padding(padding)
                             .consumeWindowInsets(padding)
-                            .background(chatTheme.background())
                     ) {
                         MessagesViewContent(
                             state = state,
+                            chatTheme = chatTheme,
                             onContentClick = ::onContentClick,
                             onGalleryItemClick = { event, index ->
                                 val hideKeyboard = onGalleryEventItemClick(
@@ -585,6 +586,7 @@ private fun ReinviteDialog(state: MessagesState) {
 @Composable
 private fun MessagesViewContent(
     state: MessagesState,
+    chatTheme: ChatTheme,
     onContentClick: (TimelineItem.Event) -> Unit,
     onUserDataClick: (MatrixUser) -> Unit,
     onLinkClick: (Link, Boolean) -> Unit,
@@ -634,6 +636,17 @@ private fun MessagesViewContent(
         }
 
         Box {
+            ChatWallpaperBackground(
+                wallpaperValue = state.chatWallpaper,
+                dimming = state.chatWallpaperDimming,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            if (chatTheme != ChatTheme.Default) {
+                val tint = chatTheme.background().copy(alpha = if (state.chatWallpaper == null) 1f else 0.25f)
+                Box(Modifier.matchParentSize().background(tint))
+            }
+
             val scrollBehavior = PinnedMessagesBannerViewDefaults.rememberScrollBehavior(
                 pinnedMessagesCount = (state.pinnedMessagesBannerState as? PinnedMessagesBannerState.Visible)?.pinnedMessagesCount() ?: 0,
             )

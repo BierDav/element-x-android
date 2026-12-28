@@ -20,6 +20,8 @@ data class AvatarData(
     val size: AvatarSize,
     /** Base64 encoded thumbnail of [url], stored locally, used as a fallback when the avatar cannot be loaded. */
     val thumbnail: String? = null,
+    /** Optional bridge indicator (e.g. WhatsApp, Telegram, SMS) rendered as a subtle badge at bottom-left. */
+    val bridgeType: BridgeType? = null,
 ) {
     val initialLetter by lazy {
         // For roomIds, use "#" as initial

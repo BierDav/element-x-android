@@ -44,6 +44,7 @@ import io.element.android.libraries.designsystem.theme.components.TextButton
 import io.element.android.libraries.designsystem.theme.components.TextField
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.matrix.ui.components.AvatarActionBottomSheet
+import io.element.android.libraries.matrix.ui.components.AvatarCropperDialog
 import io.element.android.libraries.matrix.ui.components.AvatarPickerState
 import io.element.android.libraries.matrix.ui.components.AvatarPickerView
 import io.element.android.libraries.permissions.api.PermissionsView
@@ -174,6 +175,18 @@ fun RoomDetailsEditView(
         errorMessage = { stringResource(R.string.screen_room_details_edition_error) },
         onErrorDismiss = { state.eventSink(RoomDetailsEditEvent.CloseDialog) }
     )
+
+    state.pendingCropAvatarUri?.let { pendingUri ->
+        AvatarCropperDialog(
+            sourceUri = pendingUri,
+            onConfirm = { croppedUri ->
+                state.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(croppedUri))
+            },
+            onDismiss = {
+                state.eventSink(RoomDetailsEditEvent.DismissAvatarCropper)
+            },
+        )
+    }
 
     PermissionsView(
         state = state.cameraPermissionState,

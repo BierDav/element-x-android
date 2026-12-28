@@ -181,7 +181,7 @@ private fun ShareLocationScaffold(
         )
     )
     MapBottomSheetScaffold(
-        isReady = state.mapTilerConfig != null,
+        isReady = true,
         mapState = mapState,
         modifier = modifier,
         scaffoldState = scaffoldState,

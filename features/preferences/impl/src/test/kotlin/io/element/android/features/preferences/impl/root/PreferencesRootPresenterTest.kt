@@ -405,6 +405,24 @@ class PreferencesRootPresenterTest {
         }
     }
 
+    @Test
+    fun `present - setting default chat wallpaper updates state and store`() = runTest {
+        val appPreferencesStore = InMemoryAppPreferencesStore()
+        createPreferencesRootPresenter(appPreferencesStore = appPreferencesStore).test {
+            val initial = awaitFirstItem()
+            assertThat(initial.defaultChatWallpaper).isNull()
+            initial.eventSink(PreferencesRootEvent.SetDefaultChatWallpaper("asset:wallpaper_01.webp", 0.4f))
+            val updated = consumeItemsUntilPredicate {
+                it.defaultChatWallpaper == "asset:wallpaper_01.webp" && it.chatWallpaperDimming == 0.4f
+            }.last()
+            assertThat(updated.defaultChatWallpaper).isEqualTo("asset:wallpaper_01.webp")
+            assertThat(updated.chatWallpaperDimming).isEqualTo(0.4f)
+            assertThat(appPreferencesStore.getDefaultChatWallpaperFlow().first()).isEqualTo("asset:wallpaper_01.webp")
+            assertThat(appPreferencesStore.getChatWallpaperDimmingFlow().first()).isEqualTo(0.4f)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private class FakeAppUpdates : AppUpdates {
         override val status = MutableStateFlow<AppUpdates.Status?>(null)
 

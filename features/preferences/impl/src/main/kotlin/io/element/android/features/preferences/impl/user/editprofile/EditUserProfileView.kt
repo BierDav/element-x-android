@@ -48,6 +48,7 @@ import io.element.android.libraries.designsystem.theme.components.TextButton
 import io.element.android.libraries.designsystem.theme.components.TextField
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.matrix.ui.components.AvatarActionBottomSheet
+import io.element.android.libraries.matrix.ui.components.AvatarCropperDialog
 import io.element.android.libraries.matrix.ui.components.AvatarPickerState
 import io.element.android.libraries.matrix.ui.components.AvatarPickerView
 import io.element.android.libraries.permissions.api.PermissionsView
@@ -165,8 +166,27 @@ fun EditUserProfileView(
             },
             onSuccess = { onEditProfileSuccess() },
             errorTitle = { stringResource(R.string.screen_edit_profile_error_title) },
-            errorMessage = { stringResource(R.string.screen_edit_profile_error) },
+            errorMessage = { throwable ->
+                val detail = throwable.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: throwable.message?.takeIf { it.isNotBlank() }
+                if (detail != null) {
+                    stringResource(CommonStrings.screen_edit_profile_error_with_reason, detail.take(180))
+                } else {
+                    stringResource(R.string.screen_edit_profile_error)
+                }
+            },
             onErrorDismiss = { state.eventSink(EditUserProfileEvent.CloseDialog) },
+        )
+    }
+    state.pendingCropAvatarUri?.let { pendingUri ->
+        AvatarCropperDialog(
+            sourceUri = pendingUri,
+            onConfirm = { croppedUri ->
+                state.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(croppedUri))
+            },
+            onDismiss = {
+                state.eventSink(EditUserProfileEvent.DismissAvatarCropper)
+            },
         )
     }
     PermissionsView(

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Unarchive</string>
+    <string name="common_archived">Archived</string>
+    <string name="screen_roomlist_archived_empty_title">No archived chats</string>
+    <string name="screen_roomlist_archived_empty_message">Archived chats will appear here and stay synced with WhatsApp.</string>
+    <string name="common_chat_wallpaper">Chat wallpaper</string>
+    <string name="screen_chat_wallpaper_subtitle_default">Default</string>
+    <string name="screen_chat_wallpaper_subtitle_custom">Custom wallpaper</string>
+    <string name="screen_chat_wallpaper_pick_from_gallery">Choose from gallery</string>
+    <string name="screen_chat_wallpaper_reset_default">Reset to default</string>
+    <string name="screen_chat_wallpaper_dimming">Wallpaper dimming</string>
+    <string name="screen_chat_wallpaper_category_all">All</string>
+    <string name="screen_chat_wallpaper_category_nature">Nature</string>
+    <string name="screen_chat_wallpaper_category_mountains">Mountains &amp; Water</string>
+    <string name="screen_chat_wallpaper_category_night">Night &amp; Space</string>
+    <string name="screen_chat_wallpaper_category_botanical">Botanical</string>
+    <string name="screen_chat_wallpaper_category_architecture">Architecture</string>
+    <string name="screen_chat_wallpaper_category_art">Art</string>
+    <string name="screen_chat_wallpaper_category_minimal">Minimal &amp; Textures</string>
+    <string name="screen_chat_wallpaper_category_dark">Dark</string>
+    <string name="screen_chat_wallpaper_preview_incoming">Hey! How does this wallpaper look?</string>
+    <string name="screen_chat_wallpaper_preview_outgoing">Looks great, super clean!</string>
+    <string name="screen_avatar_crop_title">Adjust photo</string>
+    <string name="screen_avatar_crop_hint">Pinch to zoom, drag to move</string>
+    <string name="action_rotate_left">Rotate left</string>
+    <string name="action_rotate_right">Rotate right</string>
+    <string name="screen_room_quick_gallery_title">Recent photos</string>
+    <string name="screen_room_quick_gallery_permission_title">Allow photo access to show recent images here</string>
+    <string name="screen_room_quick_gallery_permission_action">Allow</string>
+    <string name="screen_room_quick_gallery_more">Gallery</string>
+    <string name="screen_room_attachment_document">Document</string>
+    <string name="screen_room_attachment_camera">Camera</string>
+    <string name="screen_room_attachment_video">Video</string>
+    <string name="screen_room_attachment_gallery">Gallery</string>
+    <string name="screen_room_attachment_location">Location</string>
+    <string name="screen_room_attachment_poll">Poll</string>
+    <string name="screen_room_attachment_formatting">Format</string>
+    <string name="screen_edit_profile_error_with_reason">An error occurred and the information could not be changed: %1$s</string>
+</resources>

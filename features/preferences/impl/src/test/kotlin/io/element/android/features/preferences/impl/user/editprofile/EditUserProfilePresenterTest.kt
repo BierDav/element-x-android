@@ -212,7 +212,35 @@ class EditUserProfilePresenterTest {
             val initialState = awaitItem()
             assertThat(initialState.userAvatarUrl).isEqualTo(AN_AVATAR_URL)
             initialState.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
-            assertThat(awaitItem().userAvatarUrl).isEqualTo(ANOTHER_AVATAR_URL)
+            val cropperState = awaitItem()
+            assertThat(cropperState.pendingCropAvatarUri).isEqualTo(ANOTHER_AVATAR_URL)
+            assertThat(cropperState.userAvatarUrl).isEqualTo(AN_AVATAR_URL)
+            cropperState.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(ANOTHER_AVATAR_URL))
+            val croppedState = awaitItem()
+            assertThat(croppedState.pendingCropAvatarUri).isNull()
+            assertThat(croppedState.userAvatarUrl).isEqualTo(ANOTHER_AVATAR_URL)
+        }
+    }
+
+    @Test
+    fun `present - dismissing avatar cropper keeps previous avatar and cleans temporary file`() = runTest {
+        val user = aMatrixUser(id = A_USER_ID.value, displayName = "Name", avatarUrl = AN_AVATAR_URL)
+        fakePickerProvider.givenResult(anotherAvatarUri)
+        val deleteCallback = lambdaRecorder<Uri?, Unit> {}
+        val presenter = createEditUserProfilePresenter(
+            matrixUser = user,
+            temporaryUriDeleter = FakeTemporaryUriDeleter(deleteLambda = deleteCallback),
+        )
+        presenter.test {
+            val initialState = awaitItem()
+            initialState.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+            val cropperState = awaitItem()
+            assertThat(cropperState.pendingCropAvatarUri).isEqualTo(ANOTHER_AVATAR_URL)
+            cropperState.eventSink(EditUserProfileEvent.DismissAvatarCropper)
+            val dismissedState = awaitItem()
+            assertThat(dismissedState.pendingCropAvatarUri).isNull()
+            assertThat(dismissedState.userAvatarUrl).isEqualTo(AN_AVATAR_URL)
+            deleteCallback.assertions().isCalledOnce().with(value(anotherAvatarUri))
         }
     }
 
@@ -239,11 +267,17 @@ class EditUserProfilePresenterTest {
             fakePermissionsPresenter.setPermissionGranted()
             val stateWithPermission = awaitItem()
             assertThat(stateWithPermission.cameraPermissionState.permissionGranted).isTrue()
+            val stateWithCropper = awaitItem()
+            assertThat(stateWithCropper.pendingCropAvatarUri).isEqualTo(ANOTHER_AVATAR_URL)
+            stateWithCropper.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(ANOTHER_AVATAR_URL))
             val stateWithNewAvatar = awaitItem()
             assertThat(stateWithNewAvatar.userAvatarUrl).isEqualTo(ANOTHER_AVATAR_URL)
             // Do it again, no permission is requested
             fakePickerProvider.givenResult(userAvatarUri)
             stateWithNewAvatar.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.TakePhoto))
+            val stateWithCropper2 = awaitItem()
+            assertThat(stateWithCropper2.pendingCropAvatarUri).isEqualTo(AN_AVATAR_URL)
+            stateWithCropper2.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(AN_AVATAR_URL))
             val stateWithNewAvatar2 = awaitItem()
             assertThat(stateWithNewAvatar2.userAvatarUrl).isEqualTo(AN_AVATAR_URL)
             deleteCallback.assertions().isCalledExactly(2).withSequence(
@@ -278,6 +312,8 @@ class EditUserProfilePresenterTest {
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // Revert it...
             initialState.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+            val cropperState = awaitItem()
+            cropperState.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(AN_AVATAR_URL))
             assertThat(awaitItem().saveButtonEnabled).isFalse()
             deleteCallback.assertions().isCalledExactly(2).withSequence(
                 listOf(value(userAvatarUri)),
@@ -308,6 +344,8 @@ class EditUserProfilePresenterTest {
             assertThat(awaitItem().saveButtonEnabled).isFalse()
             // Make a change...
             initialState.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+            val cropperState = awaitItem()
+            cropperState.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(AN_AVATAR_URL))
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // Revert it...
             initialState.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.Remove))
@@ -396,7 +434,10 @@ class EditUserProfilePresenterTest {
             presenter.test {
                 val initialState = awaitItem()
                 initialState.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
-                initialState.eventSink(EditUserProfileEvent.Save)
+                val cropperState = awaitItem()
+                cropperState.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(ANOTHER_AVATAR_URL))
+                val croppedState = awaitItem()
+                croppedState.eventSink(EditUserProfileEvent.Save)
                 consumeItemsUntilPredicate { matrixClient.uploadAvatarCalled }
                 assertThat(matrixClient.uploadAvatarCalled).isTrue()
                 // The old avatar goes when a new one is picked, the picked file once it is uploaded.
@@ -423,8 +464,11 @@ class EditUserProfilePresenterTest {
         presenter.test {
             val initialState = awaitItem()
             initialState.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
-            initialState.eventSink(EditUserProfileEvent.Save)
-            skipItems(2)
+            val cropperState = awaitItem()
+            cropperState.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(ANOTHER_AVATAR_URL))
+            val croppedState = awaitItem()
+            croppedState.eventSink(EditUserProfileEvent.Save)
+            skipItems(1)
             assertThat(matrixClient.uploadAvatarCalled).isFalse()
             assertThat(awaitItem().saveAction).isInstanceOf(AsyncAction.Failure::class.java)
         }
@@ -456,7 +500,10 @@ class EditUserProfilePresenterTest {
             givenUploadAvatarResult(Result.failure(RuntimeException("!")))
         }
         try {
-            saveAndAssertFailure(user, matrixClient) { it.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto)) }
+            saveAndAssertFailure(user, matrixClient) {
+                it.eventSink(EditUserProfileEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+                it.eventSink(EditUserProfileEvent.ConfirmCroppedAvatar(ANOTHER_AVATAR_URL))
+            }
         } finally {
             tmpFile.delete()
         }
@@ -496,8 +543,9 @@ class EditUserProfilePresenterTest {
         presenter.test {
             val initialState = awaitItem()
             action(initialState)
+            // Drain any state updates caused by preparing the action (for example opening the cropper).
+            consumeItemsUntilTimeout()
             initialState.eventSink(EditUserProfileEvent.Save)
-            skipItems(1)
             assertThat(awaitItem().saveAction).isInstanceOf(AsyncAction.Loading::class.java)
             assertThat(awaitItem().saveAction).isInstanceOf(AsyncAction.Failure::class.java)
         }

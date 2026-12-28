@@ -23,7 +23,6 @@ import extension.allLibrariesImpl
 import extension.allServicesImpl
 import extension.buildConfigFieldStr
 import extension.environmentOrGradleValue
-import extension.locales
 import extension.setupDependencyInjection
 import extension.testCommonDependencies
 import java.util.Locale
@@ -99,9 +98,9 @@ android {
         }
         manifestPlaceholders["elementMobileLinkPath"] = elementMobileLinkPath
 
-        // Keep abiFilter for the universalApk
+        // QuickMe targets modern 64-bit ARM phones (Galaxy S24, Pixel 9).
         ndk {
-            abiFilters += listOf("armeabi-v7a", "x86", "arm64-v8a", "x86_64")
+            abiFilters += listOf("arm64-v8a")
         }
 
         // Ref: https://developer.android.com/studio/build/configure-apk-splits.html#configure-abi-split
@@ -113,22 +112,24 @@ android {
                 // Enables building multiple APKs per ABI. This should be disabled when building an AAB.
                 isEnable = !buildingAppBundle && forkCode == null
 
-                // By default all ABIs are included, so use reset() and include to specify that we only
-                // want APKs for armeabi-v7a, x86, arm64-v8a and x86_64.
+                // Only 64-bit ARM is supported by QuickMe (Galaxy S24, Pixel 9).
                 // Resets the list of ABIs that Gradle should create APKs for to none.
                 reset()
 
                 if (!buildingAppBundle) {
                     // Specifies a list of ABIs that Gradle should create APKs for.
-                    include("armeabi-v7a", "x86", "arm64-v8a", "x86_64")
-                    // Generate a universal APK that includes all ABIs, so user who installs from CI tool can use this one by default.
+                    include("arm64-v8a")
+                    // Generate a universal APK that includes the supported ABIs.
                     isUniversalApk = true
                 }
             }
         }
 
         androidResources {
-            localeFilters += locales
+            // QuickMe only ships English and German resources.
+            localeFilters += setOf("en", "de")
+            // Element Call bundles development source maps (~14 MB uncompressed); never ship them.
+            ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.map"
         }
     }
 
@@ -208,7 +209,8 @@ android {
             matchingFallbacks += listOf("release")
             // CI signs the single universal APK in a separate job that never executes Gradle.
             signingConfig = null
-            optimization.enable = false
+            // Shrink and optimize the nightly APK too; the F-Droid flavor keeps stack traces deobfuscated.
+            optimization.enable = true
 
             firebaseAppDistribution {
                 artifactType = "APK"
@@ -357,7 +359,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.startup)
-    implementation("androidx.emoji2:emoji2:1.7.0")
     implementation(libs.androidx.preference)
 
     implementation(platform(libs.network.okhttp.bom))

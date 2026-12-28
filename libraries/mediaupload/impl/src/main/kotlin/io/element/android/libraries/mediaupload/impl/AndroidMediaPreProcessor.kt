@@ -127,7 +127,6 @@ class AndroidMediaPreProcessor(
      * from it. Re-encoding a transparent image as JPEG flattens its alpha channel to black, so resolve the real format from the image header first.
      */
     private fun resolveImageMimeType(uri: Uri, declaredMimeType: String): String {
-        if (declaredMimeType == MimeTypes.Png || declaredMimeType == MimeTypes.Jpeg) return declaredMimeType
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         tryOrNull {
             contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
@@ -140,9 +139,10 @@ class AndroidMediaPreProcessor(
 
         suspend fun processImageWithCompression(): MediaUploadInfo {
             // Read the orientation metadata from its own stream. Trying to reuse this stream for compression will fail.
-            val orientation = contentResolver.openInputStream(uri).use { input ->
-                val exifInterface = input?.let { ExifInterface(it) }
-                exifInterface?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+            val orientation = tryOrNull {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+                }
             } ?: ExifInterface.ORIENTATION_UNDEFINED
 
             val compressionResult = imageCompressor.compressToTmpFile(
@@ -274,44 +274,46 @@ class AndroidMediaPreProcessor(
     }
 
     private fun removeSensitiveImageMetadata(file: File) {
-        // Remove GPS info, user comments and subject location tags
-        ExifInterface(file).apply {
-            // See ExifInterface.TAG_GPS_INFO_IFD_POINTER
-            setAttribute("GPSInfoIFDPointer", null)
-            setAttribute(ExifInterface.TAG_USER_COMMENT, null)
-            setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, null)
+        // Remove GPS info, user comments and subject location tags; ignore non-EXIF or malformed formats safely.
+        tryOrNull {
+            ExifInterface(file).apply {
+                // See ExifInterface.TAG_GPS_INFO_IFD_POINTER
+                setAttribute("GPSInfoIFDPointer", null)
+                setAttribute(ExifInterface.TAG_USER_COMMENT, null)
+                setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, null)
 
-            setAttribute(ExifInterface.TAG_GPS_VERSION_ID, null)
-            setAttribute(ExifInterface.TAG_GPS_ALTITUDE_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_ALTITUDE, null)
-            setAttribute(ExifInterface.TAG_GPS_TIMESTAMP, null)
-            setAttribute(ExifInterface.TAG_GPS_DATESTAMP, null)
-            setAttribute(ExifInterface.TAG_GPS_SATELLITES, null)
-            setAttribute(ExifInterface.TAG_GPS_STATUS, null)
-            setAttribute(ExifInterface.TAG_GPS_MEASURE_MODE, null)
-            setAttribute(ExifInterface.TAG_GPS_DOP, null)
-            setAttribute(ExifInterface.TAG_GPS_SPEED_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_SPEED, null)
-            setAttribute(ExifInterface.TAG_GPS_TRACK_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_TRACK, null)
-            setAttribute(ExifInterface.TAG_GPS_IMG_DIRECTION_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_IMG_DIRECTION, null)
-            setAttribute(ExifInterface.TAG_GPS_MAP_DATUM, null)
-            setAttribute(ExifInterface.TAG_GPS_DEST_BEARING_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_DEST_BEARING, null)
-            setAttribute(ExifInterface.TAG_GPS_DEST_DISTANCE_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_DEST_DISTANCE, null)
-            setAttribute(ExifInterface.TAG_GPS_PROCESSING_METHOD, null)
-            setAttribute(ExifInterface.TAG_GPS_AREA_INFORMATION, null)
-            setAttribute(ExifInterface.TAG_GPS_DIFFERENTIAL, null)
-            setAttribute(ExifInterface.TAG_GPS_H_POSITIONING_ERROR, null)
-            setAttribute(ExifInterface.TAG_GPS_LATITUDE, null)
-            setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_LONGITUDE, null)
-            setAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF, null)
-            setAttribute(ExifInterface.TAG_GPS_DEST_LONGITUDE, null)
-            setAttribute(ExifInterface.TAG_GPS_DEST_LONGITUDE_REF, null)
-            tryOrNull { saveAttributes() }
+                setAttribute(ExifInterface.TAG_GPS_VERSION_ID, null)
+                setAttribute(ExifInterface.TAG_GPS_ALTITUDE_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_ALTITUDE, null)
+                setAttribute(ExifInterface.TAG_GPS_TIMESTAMP, null)
+                setAttribute(ExifInterface.TAG_GPS_DATESTAMP, null)
+                setAttribute(ExifInterface.TAG_GPS_SATELLITES, null)
+                setAttribute(ExifInterface.TAG_GPS_STATUS, null)
+                setAttribute(ExifInterface.TAG_GPS_MEASURE_MODE, null)
+                setAttribute(ExifInterface.TAG_GPS_DOP, null)
+                setAttribute(ExifInterface.TAG_GPS_SPEED_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_SPEED, null)
+                setAttribute(ExifInterface.TAG_GPS_TRACK_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_TRACK, null)
+                setAttribute(ExifInterface.TAG_GPS_IMG_DIRECTION_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_IMG_DIRECTION, null)
+                setAttribute(ExifInterface.TAG_GPS_MAP_DATUM, null)
+                setAttribute(ExifInterface.TAG_GPS_DEST_BEARING_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_DEST_BEARING, null)
+                setAttribute(ExifInterface.TAG_GPS_DEST_DISTANCE_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_DEST_DISTANCE, null)
+                setAttribute(ExifInterface.TAG_GPS_PROCESSING_METHOD, null)
+                setAttribute(ExifInterface.TAG_GPS_AREA_INFORMATION, null)
+                setAttribute(ExifInterface.TAG_GPS_DIFFERENTIAL, null)
+                setAttribute(ExifInterface.TAG_GPS_H_POSITIONING_ERROR, null)
+                setAttribute(ExifInterface.TAG_GPS_LATITUDE, null)
+                setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_LONGITUDE, null)
+                setAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF, null)
+                setAttribute(ExifInterface.TAG_GPS_DEST_LONGITUDE, null)
+                setAttribute(ExifInterface.TAG_GPS_DEST_LONGITUDE_REF, null)
+                saveAttributes()
+            }
         }
     }
 
