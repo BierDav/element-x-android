@@ -9,6 +9,7 @@
 package io.element.android.libraries.designsystem.components.avatar
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,44 @@ fun Avatar(
     // If not null, will be used instead of the size from avatarData
     forcedAvatarSize: Dp? = null,
     // If true, will show initials even if avatarData.url is not null
+    hideImage: Boolean = false,
+) {
+    val bridgeType = avatarData.bridgeType
+    if (bridgeType == null) {
+        AvatarContent(
+            avatarData = avatarData,
+            avatarType = avatarType,
+            modifier = modifier,
+            contentDescription = contentDescription,
+            forcedAvatarSize = forcedAvatarSize,
+            hideImage = hideImage,
+        )
+    } else {
+        Box(modifier = modifier) {
+            AvatarContent(
+                avatarData = avatarData,
+                avatarType = avatarType,
+                modifier = Modifier,
+                contentDescription = contentDescription,
+                forcedAvatarSize = forcedAvatarSize,
+                hideImage = hideImage,
+            )
+            BridgeAvatarBadge(
+                bridgeType = bridgeType,
+                avatarSize = forcedAvatarSize ?: avatarData.size.dp,
+                modifier = Modifier.align(Alignment.BottomStart),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AvatarContent(
+    avatarData: AvatarData,
+    avatarType: AvatarType,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    forcedAvatarSize: Dp? = null,
     hideImage: Boolean = false,
 ) {
     when (avatarType) {

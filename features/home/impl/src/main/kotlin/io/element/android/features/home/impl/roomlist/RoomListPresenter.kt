@@ -134,6 +134,8 @@ class RoomListPresenter(
         val showAllActivity by produceState(initialValue = false) {
             featureFlagService.isFeatureEnabledFlow(ShowAllActivityInRoomListFeature).collect { value = it }
         }
+        var isViewingArchived by rememberSaveable { mutableStateOf(false) }
+        val archivedRoomsCount by roomListDataSource.archivedRoomsCountFlow.collectAsState(initial = 0)
 
         fun handleEvent(event: RoomListEvent) {
             when (event) {
@@ -149,6 +151,7 @@ class RoomListPresenter(
                     announcementService.onAnnouncementDismissed(Announcement.SwipeAvatarToSwitchAccount)
                 }
                 RoomListEvent.ToggleSearchResults -> searchState.eventSink(RoomListSearchEvent.ToggleSearchVisibility)
+                is RoomListEvent.ToggleArchivedView -> isViewingArchived = event.showArchived
                 is RoomListEvent.ShowContextMenu -> {
                     coroutineScope.showContextMenu(event, contextMenu)
                 }
@@ -159,6 +162,7 @@ class RoomListPresenter(
                     leaveRoomState.eventSink(LeaveRoomEvent.LeaveRoom(event.roomId, needsConfirmation = event.needsConfirmation))
                 }
                 is RoomListEvent.SetRoomIsFavorite -> coroutineScope.setRoomIsFavorite(event.roomId, event.isFavorite)
+                is RoomListEvent.SetRoomIsLowPriority -> coroutineScope.setRoomIsLowPriority(event.roomId, event.isLowPriority)
                 is RoomListEvent.MarkAsRead -> coroutineScope.markAsRead(event.roomId)
                 is RoomListEvent.MarkAsUnread -> coroutineScope.markAsUnread(event.roomId)
                 is RoomListEvent.AcceptInvite -> {
@@ -176,10 +180,23 @@ class RoomListPresenter(
             }
         }
 
-        LaunchedEffect(filtersState.filterSelectionStates, spaceFiltersState.selectedFilter()) {
-            val selectedFilters = filtersState.selectedFilters().map { filter -> filter.into() }
-            val selectedSpaceFilter = spaceFiltersState.selectedFilter().into()
-            val allFilters = RoomListFilter.All(selectedFilters + listOfNotNull(selectedSpaceFilter))
+        LaunchedEffect(filtersState.filterSelectionStates, spaceFiltersState.selectedFilter(), isViewingArchived) {
+            val selectedFilters = if (isViewingArchived) {
+                emptyList()
+            } else {
+                filtersState.selectedFilters().map { filter -> filter.into() }
+            }
+            val selectedSpaceFilter = if (isViewingArchived) {
+                null
+            } else {
+                spaceFiltersState.selectedFilter().into()
+            }
+            val archiveFilter = if (isViewingArchived) {
+                RoomListFilter.LowPriority
+            } else {
+                RoomListFilter.NonLowPriority
+            }
+            val allFilters = RoomListFilter.All(selectedFilters + listOfNotNull(selectedSpaceFilter, archiveFilter))
             roomListDataSource.updateFilter(allFilters)
         }
 
@@ -189,11 +206,13 @@ class RoomListPresenter(
         }
 
         val contentState = roomListContentState(
-            securityBannerDismissed,
-            showNewNotificationSoundBanner,
-            showSwipeAvatarBanner,
-            showUnreadCount,
-            showAllActivity,
+            securityBannerDismissed = securityBannerDismissed,
+            showNewNotificationSoundBanner = showNewNotificationSoundBanner,
+            showSwipeAvatarBanner = showSwipeAvatarBanner,
+            showUnreadCount = showUnreadCount,
+            showAllActivity = showAllActivity,
+            isViewingArchived = isViewingArchived,
+            archivedRoomsCount = archivedRoomsCount,
         )
 
         return RoomListState(
@@ -208,6 +227,8 @@ class RoomListPresenter(
             acceptDeclineInviteState = acceptDeclineInviteState,
             hideInvitesAvatars = hideInvitesAvatar,
             canReportRoom = canReportRoom,
+            isViewingArchived = isViewingArchived,
+            archivedRoomsCount = archivedRoomsCount,
             eventSink = ::handleEvent,
         )
     }
@@ -254,14 +275,16 @@ class RoomListPresenter(
         showSwipeAvatarBanner: Boolean,
         showUnreadCount: Boolean,
         showAllActivity: Boolean,
+        isViewingArchived: Boolean,
+        archivedRoomsCount: Int,
     ): RoomListContentState {
         val roomSummaries by produceState(initialValue = AsyncData.Loading()) {
             roomListDataSource.roomSummariesFlow.collect { value = AsyncData.Success(it) }
         }
         val loadingState by roomListDataSource.loadingState.collectAsState()
-        val showEmpty by remember {
+        val showEmpty by remember(isViewingArchived, archivedRoomsCount) {
             derivedStateOf {
-                (loadingState as? RoomList.LoadingState.Loaded)?.numberOfRooms == 0
+                !isViewingArchived && archivedRoomsCount == 0 && (loadingState as? RoomList.LoadingState.Loaded)?.numberOfRooms == 0
             }
         }
         val showSkeleton by remember {
@@ -301,6 +324,7 @@ class RoomListPresenter(
             roomName = event.roomSummary.name,
             isDm = event.roomSummary.isDm,
             isFavorite = event.roomSummary.isFavorite,
+            isLowPriority = event.roomSummary.isLowPriority,
             hasNewContent = event.roomSummary.hasNewContent,
         )
         contextMenuState.value = initialState
@@ -310,13 +334,16 @@ class RoomListPresenter(
             val isShowingContextMenuFlow = snapshotFlow { contextMenuState.value is RoomListState.ContextMenu.Shown }
                 .distinctUntilChanged()
 
-            val isFavoriteFlow = room.roomInfoFlow
-                .map { it.isFavorite }
+            val roomTagsFlow = room.roomInfoFlow
+                .map { it.isFavorite to it.isLowPriority }
                 .distinctUntilChanged()
 
-            isFavoriteFlow
-                .onEach { isFavorite ->
-                    contextMenuState.value = initialState.copy(isFavorite = isFavorite)
+            roomTagsFlow
+                .onEach { (isFavorite, isLowPriority) ->
+                    contextMenuState.value = initialState.copy(
+                        isFavorite = isFavorite,
+                        isLowPriority = isLowPriority,
+                    )
                 }
                 .flatMapLatest { isShowingContextMenuFlow }
                 .takeWhile { isShowingContextMenu -> isShowingContextMenu }
@@ -330,6 +357,12 @@ class RoomListPresenter(
                 .onSuccess {
                     analyticsService.captureInteraction(name = Interaction.Name.MobileRoomListRoomContextMenuFavouriteToggle)
                 }
+        }
+    }
+
+    private fun CoroutineScope.setRoomIsLowPriority(roomId: RoomId, isLowPriority: Boolean) = launch {
+        client.getRoom(roomId)?.use { room ->
+            room.setIsLowPriority(isLowPriority)
         }
     }
 

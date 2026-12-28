@@ -290,7 +290,42 @@ class RoomDetailsEditPresenterTest {
             val initialState = awaitFirstItem()
             assertThat(initialState.roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
-            assertThat(awaitItem().roomAvatarUrl).isEqualTo(anotherAvatarUri.toString())
+            val cropperState = awaitItem()
+            assertThat(cropperState.pendingCropAvatarUri).isEqualTo(anotherAvatarUri.toString())
+            assertThat(cropperState.roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
+            cropperState.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(anotherAvatarUri.toString()))
+            val croppedState = awaitItem()
+            assertThat(croppedState.pendingCropAvatarUri).isNull()
+            assertThat(croppedState.roomAvatarUrl).isEqualTo(anotherAvatarUri.toString())
+        }
+    }
+
+    @Test
+    fun `present - dismissing avatar cropper keeps previous avatar`() = runTest {
+        val room = aJoinedRoom(
+            topic = "My topic",
+            displayName = "Name",
+            avatarUrl = AN_AVATAR_URL,
+        )
+        fakePickerProvider.givenResult(anotherAvatarUri)
+        val deleteCallback = lambdaRecorder<Uri?, Unit> {}
+        val presenter = createRoomDetailsEditPresenter(
+            room = room,
+            temporaryUriDeleter = FakeTemporaryUriDeleter(deleteCallback),
+        )
+        presenter.test {
+            val initialState = awaitFirstItem()
+            initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+            val cropperState = awaitItem()
+            assertThat(cropperState.pendingCropAvatarUri).isEqualTo(anotherAvatarUri.toString())
+            cropperState.eventSink(RoomDetailsEditEvent.DismissAvatarCropper)
+            val dismissedState = awaitItem()
+            assertThat(dismissedState.pendingCropAvatarUri).isNull()
+            assertThat(dismissedState.roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
+            deleteCallback.assertions().isCalledExactly(2).withSequence(
+                listOf(value(null)),
+                listOf(value(anotherAvatarUri)),
+            )
         }
     }
 
@@ -319,11 +354,17 @@ class RoomDetailsEditPresenterTest {
             fakePermissionsPresenter.setPermissionGranted()
             val stateWithPermission = awaitItem()
             assertThat(stateWithPermission.cameraPermissionState.permissionGranted).isTrue()
+            val stateWithCropper = awaitItem()
+            assertThat(stateWithCropper.pendingCropAvatarUri).isEqualTo(anotherAvatarUri.toString())
+            stateWithCropper.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(anotherAvatarUri.toString()))
             val stateWithNewAvatar = awaitItem()
             assertThat(stateWithNewAvatar.roomAvatarUrl).isEqualTo(anotherAvatarUri.toString())
             // Do it again, no permission is requested
             fakePickerProvider.givenResult(roomAvatarUri)
             stateWithNewAvatar.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.TakePhoto))
+            val stateWithCropper2 = awaitItem()
+            assertThat(stateWithCropper2.pendingCropAvatarUri).isEqualTo(AN_AVATAR_URL)
+            stateWithCropper2.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(AN_AVATAR_URL))
             val stateWithNewAvatar2 = awaitItem()
             assertThat(stateWithNewAvatar2.roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
             deleteCallback.assertions().isCalledExactly(3).withSequence(
@@ -367,6 +408,8 @@ class RoomDetailsEditPresenterTest {
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // Revert it...
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+            val cropperState = awaitItem()
+            cropperState.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(AN_AVATAR_URL))
             assertThat(awaitItem().saveButtonEnabled).isFalse()
         }
     }
@@ -401,6 +444,8 @@ class RoomDetailsEditPresenterTest {
             assertThat(awaitItem().saveButtonEnabled).isFalse()
             // Make a change...
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+            val cropperState = awaitItem()
+            cropperState.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(AN_AVATAR_URL))
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // Revert it...
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.Remove))
@@ -519,10 +564,13 @@ class RoomDetailsEditPresenterTest {
         )
         try {
             presenter.test {
-                val initialState = awaitItem()
+                val initialState = awaitFirstItem()
                 initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
-                initialState.eventSink(RoomDetailsEditEvent.Save)
-                skipItems(4)
+                val cropperState = awaitItem()
+                cropperState.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(anotherAvatarUri.toString()))
+                val croppedState = awaitItem()
+                croppedState.eventSink(RoomDetailsEditEvent.Save)
+                skipItems(2)
                 updateAvatarResult.assertions().isCalledOnce().with(
                     value(MimeTypes.Jpeg),
                     matching<ByteArray> { it.contentEquals(fakeFileContents) }
@@ -554,10 +602,13 @@ class RoomDetailsEditPresenterTest {
             temporaryUriDeleter = FakeTemporaryUriDeleter(deleteCallback),
         )
         presenter.test {
-            val initialState = awaitItem()
+            val initialState = awaitFirstItem()
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
-            initialState.eventSink(RoomDetailsEditEvent.Save)
-            skipItems(3)
+            val cropperState = awaitItem()
+            cropperState.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(anotherAvatarUri.toString()))
+            val croppedState = awaitItem()
+            croppedState.eventSink(RoomDetailsEditEvent.Save)
+            skipItems(1)
             assertThat(awaitItem().saveAction).isInstanceOf(AsyncAction.Failure::class.java)
         }
     }
@@ -607,6 +658,7 @@ class RoomDetailsEditPresenterTest {
         try {
             saveAndAssertFailure(room, deleteCallbackNumberOfInvocation = 2) {
                 it.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+                it.eventSink(RoomDetailsEditEvent.ConfirmCroppedAvatar(anotherAvatarUri.toString()))
             }
         } finally {
             tmpFile.delete()

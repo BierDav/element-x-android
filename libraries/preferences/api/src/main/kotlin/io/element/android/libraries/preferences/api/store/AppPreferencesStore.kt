@@ -156,6 +156,28 @@ interface AppPreferencesStore {
     /** Single-snapshot read of all sound prefs; used at boot to seed channels without N reads. */
     suspend fun getNotificationSoundChannelConfig(): NotificationSoundChannelConfig
 
+    /**
+     * Global default chat wallpaper value (`"asset:wallpaper_01.webp"`, `"file:/..."`, or `null` for none).
+     */
+    fun getDefaultChatWallpaperFlow(): Flow<String?>
+
+    /** Sets or clears the global default chat wallpaper. */
+    suspend fun setDefaultChatWallpaper(value: String?)
+
+    /**
+     * Per-room chat wallpaper override for [roomId], or `null` to inherit the global default.
+     */
+    fun getRoomChatWallpaperFlow(roomId: String): Flow<String?>
+
+    /** Sets or clears a per-room chat wallpaper override for [roomId]. */
+    suspend fun setRoomChatWallpaper(roomId: String, value: String?)
+
+    /** Dimming scrim alpha (0f..0.75f) overlaid on chat wallpapers to keep messages legible. */
+    fun getChatWallpaperDimmingFlow(): Flow<Float>
+
+    /** Persists the chat wallpaper dimming scrim alpha (clamped to 0f..0.75f). */
+    suspend fun setChatWallpaperDimming(dimming: Float)
+
     /** Erases every app preference, so they all fall back to their defaults. */
     suspend fun reset()
 }

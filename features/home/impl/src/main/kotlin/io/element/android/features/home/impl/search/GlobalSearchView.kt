@@ -107,6 +107,7 @@ import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnail
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailInfo
+import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.collections.immutable.ImmutableList
@@ -483,7 +484,7 @@ private fun LazyListScope.searchHistory(
 
                     Column(modifier = Modifier.weight(1f, fill = true)) {
                         Text(
-                            text = result.roomInfo.name.orEmpty(),
+                            text = result.roomInfo.cleanDisplayName().orEmpty(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = ElementTheme.typography.fontBodyLgRegular,
@@ -678,7 +679,7 @@ private fun LazyListScope.messageSearchResults(
                     heroes = result.roomInfo.heroes.map { it.getAvatarData(AvatarSize.RoomListItem) }.toImmutableList(),
                     isTombstoned = result.roomInfo.successorRoom != null
                 ),
-                roomName = result.roomInfo.name ?: result.roomInfo.id.value,
+                roomName = result.roomInfo.cleanDisplayName() ?: result.roomInfo.id.value,
                 body = result.body,
                 formattedTimestamp = result.formattedTimestamp,
             )
@@ -690,7 +691,7 @@ private fun LazyListScope.messageSearchResults(
                         heroes = result.roomInfo.heroes.map { it.getAvatarData(AvatarSize.RoomListItem) }.toImmutableList(),
                         isTombstoned = result.roomInfo.successorRoom != null
                     ),
-                    roomName = result.roomInfo.name ?: result.roomInfo.id.value,
+                    roomName = result.roomInfo.cleanDisplayName() ?: result.roomInfo.id.value,
                     content = result.mediaContent,
                     formattedTimestamp = result.formattedTimestamp,
                 )

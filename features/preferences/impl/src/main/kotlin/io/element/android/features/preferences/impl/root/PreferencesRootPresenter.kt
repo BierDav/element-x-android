@@ -102,6 +102,14 @@ class PreferencesRootPresenter(
             appPreferencesStore.getMessageTextSizeFlow()
         }.collectAsState(initial = MessageTextSize.DEFAULT)
 
+        val defaultChatWallpaper by remember {
+            appPreferencesStore.getDefaultChatWallpaperFlow()
+        }.collectAsState(initial = null)
+
+        val chatWallpaperDimming by remember {
+            appPreferencesStore.getChatWallpaperDimmingFlow()
+        }.collectAsState(initial = 0.25f)
+
         val otherSessions by remember {
             sessionStore.sessionsFlow()
                 .map { list -> list.filter { it.userId != matrixClient.sessionId.value } }
@@ -162,6 +170,10 @@ class PreferencesRootPresenter(
                         ThemeOption.Light -> appPreferencesStore.setTheme(Theme.Light.name)
                     }
                 }
+                is PreferencesRootEvent.SetDefaultChatWallpaper -> sessionCoroutineScope.launch {
+                    appPreferencesStore.setDefaultChatWallpaper(event.wallpaper)
+                    appPreferencesStore.setChatWallpaperDimming(event.dimming)
+                }
             }
         }
 
@@ -181,6 +193,8 @@ class PreferencesRootPresenter(
             showDeveloperSettings = showDeveloperSettings,
             showLabsItem = showLabsItem,
             showLocationSettings = isLocationServiceAvailable,
+            defaultChatWallpaper = defaultChatWallpaper,
+            chatWallpaperDimming = chatWallpaperDimming,
             snackbarMessage = snackbarMessage,
             eventSink = ::handleEvent,
         )

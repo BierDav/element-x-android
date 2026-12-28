@@ -68,6 +68,10 @@ fun RoomListContextMenu(
             onFavoriteChange = { isFavorite ->
                 eventSink(RoomListEvent.SetRoomIsFavorite(contextMenu.roomId, isFavorite))
             },
+            onArchiveToggle = { isLowPriority ->
+                eventSink(RoomListEvent.HideContextMenu)
+                eventSink(RoomListEvent.SetRoomIsLowPriority(contextMenu.roomId, isLowPriority))
+            },
             onReportRoomClick = {
                 eventSink(RoomListEvent.HideContextMenu)
                 onReportRoomClick(contextMenu.roomId)
@@ -83,6 +87,7 @@ private fun RoomListModalBottomSheetContent(
     onRoomSettingsClick: () -> Unit,
     onLeaveRoomClick: () -> Unit,
     onFavoriteChange: (isFavorite: Boolean) -> Unit,
+    onArchiveToggle: (isLowPriority: Boolean) -> Unit,
     onRoomMarkReadClick: () -> Unit,
     onRoomMarkUnreadClick: () -> Unit,
     onReportRoomClick: () -> Unit,
@@ -150,6 +155,32 @@ private fun RoomListModalBottomSheetContent(
             ),
             onClick = {
                 onFavoriteChange(!contextMenu.isFavorite)
+            },
+        )
+        ListItem(
+            content = {
+                Text(
+                    text = stringResource(
+                        id = if (contextMenu.isLowPriority) {
+                            CommonStrings.action_unarchive
+                        } else {
+                            CommonStrings.action_archive
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            leadingContent = ListItemContent.Icon(
+                iconSource = IconSource.Vector(
+                    if (contextMenu.isLowPriority) {
+                        CompoundIcons.ArrowUp()
+                    } else {
+                        CompoundIcons.ArrowDown()
+                    }
+                )
+            ),
+            onClick = {
+                onArchiveToggle(!contextMenu.isLowPriority)
             },
         )
         ListItem(
