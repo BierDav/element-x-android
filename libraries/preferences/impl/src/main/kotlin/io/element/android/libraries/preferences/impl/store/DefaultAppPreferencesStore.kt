@@ -25,12 +25,14 @@ import io.element.android.libraries.matrix.api.tracing.TraceLogPack
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.ChatAppearance
 import io.element.android.libraries.preferences.api.store.ChatListFilter
+import io.element.android.libraries.preferences.api.store.LocallyPinnedMessage
 import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.preferences.api.store.NotificationSound
 import io.element.android.libraries.preferences.api.store.NotificationSound.Companion.toStored
 import io.element.android.libraries.preferences.api.store.NotificationSoundChannelConfig
 import io.element.android.libraries.preferences.api.store.PreferenceDataStoreFactory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -61,6 +63,9 @@ private val outgoingBubbleColorKey = intPreferencesKey("outgoingBubbleColor")
 private val incomingTextColorKey = intPreferencesKey("incomingTextColor")
 private val outgoingTextColorKey = intPreferencesKey("outgoingTextColor")
 private val hiddenChatListFiltersKey = stringSetPreferencesKey("hiddenChatListFilters")
+
+// Each entry is "<timestamp>|<event id>"
+private fun locallyPinnedMessagesKey(roomId: String) = stringSetPreferencesKey("locallyPinnedMessages_$roomId")
 
 private fun roomChatWallpaperKey(roomId: String) = stringPreferencesKey("roomChatWallpaper_$roomId")
 
@@ -385,6 +390,27 @@ class DefaultAppPreferencesStore(
         store.edit { prefs ->
             val names = prefs[hiddenChatListFiltersKey].orEmpty()
             prefs[hiddenChatListFiltersKey] = if (hidden) names + filter.name else names - filter.name
+        }
+    }
+
+    override fun getLocallyPinnedMessagesFlow(roomId: String): Flow<List<LocallyPinnedMessage>> {
+        val key = locallyPinnedMessagesKey(roomId)
+        return store.data
+            .map { prefs -> prefs[key].orEmpty() }
+            .distinctUntilChanged()
+            .map { entries ->
+                entries.mapNotNull { entry ->
+                    val timestamp = entry.substringBefore('|').toLongOrNull() ?: return@mapNotNull null
+                    LocallyPinnedMessage(eventId = entry.substringAfter('|'), timestamp = timestamp)
+                }
+            }
+    }
+
+    override suspend fun setMessageLocallyPinned(roomId: String, eventId: String, timestamp: Long, pinned: Boolean) {
+        val key = locallyPinnedMessagesKey(roomId)
+        store.edit { prefs ->
+            val others = prefs[key].orEmpty().filterNot { it.substringAfter('|') == eventId }.toSet()
+            prefs[key] = if (pinned) others + "$timestamp|$eventId" else others
         }
     }
 

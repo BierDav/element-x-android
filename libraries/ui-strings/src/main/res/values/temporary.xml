@@ -65,4 +65,7 @@
     <string name="screen_camera_flash_off">Flash off</string>
     <string name="a11y_camera_take_photo">Take photo</string>
     <string name="a11y_camera_switch">Switch camera</string>
+    <string name="action_pin_message">Pin message</string>
+    <string name="action_unpin_message">Unpin message</string>
+    <string name="a11y_next_pinned_message">Show the next pinned message</string>
 </resources>

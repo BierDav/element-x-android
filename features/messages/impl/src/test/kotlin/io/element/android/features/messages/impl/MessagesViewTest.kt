@@ -30,7 +30,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
-import androidx.compose.ui.text.AnnotatedString
 import io.element.android.emojibasebindings.Emoji
 import io.element.android.emojibasebindings.EmojibaseCategory
 import io.element.android.features.messages.impl.actionlist.ActionListEvent
@@ -41,8 +40,8 @@ import io.element.android.features.messages.impl.crypto.sendfailure.VerifiedUser
 import io.element.android.features.messages.impl.crypto.sendfailure.resolve.aChangedIdentitySendFailure
 import io.element.android.features.messages.impl.messagecomposer.ComposerEmojiPicker
 import io.element.android.features.messages.impl.messagecomposer.aMessageComposerState
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerItem
-import io.element.android.features.messages.impl.pinned.banner.aLoadedPinnedMessagesBannerState
+import io.element.android.features.messages.impl.pinned.navigation.PinNavigationEvent
+import io.element.android.features.messages.impl.pinned.navigation.aPinNavigationState
 import io.element.android.features.messages.impl.timeline.FOCUS_ON_PINNED_EVENT_DEBOUNCE_DURATION_IN_MILLIS
 import io.element.android.features.messages.impl.timeline.SelectionAction
 import io.element.android.features.messages.impl.timeline.SelectionState
@@ -681,24 +680,19 @@ class MessagesViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `clicking on pinned messages banner emits the expected Event`() = runAndroidComposeUiTest {
+    fun `clicking on the pin shows the pinned message and moves to the next one`() = runAndroidComposeUiTest {
+        val pinEventsRecorder = EventsRecorder<PinNavigationEvent>()
         val eventsRecorder = EventsRecorder<TimelineEvent>()
         val state = aMessagesState(
             timelineState = aTimelineState(eventSink = eventsRecorder),
-            pinnedMessagesBannerState = aLoadedPinnedMessagesBannerState(
-                knownPinnedMessagesCount = 2,
-                currentPinnedMessageIndex = 0,
-                currentPinnedMessage = PinnedMessagesBannerItem(
-                    eventId = AN_EVENT_ID,
-                    formatted = AnnotatedString("This is a pinned message")
-                ),
-            ),
+            pinNavigationState = aPinNavigationState(pinnedEventIds = listOf(AN_EVENT_ID), eventSink = pinEventsRecorder),
         )
         setMessagesView(state = state)
         // Clear initial 'LoadMore' event emitted when setting the state
         eventsRecorder.clear()
 
-        onNodeWithText("This is a pinned message").performClick()
+        onNodeWithContentDescription(activity!!.getString(CommonStrings.a11y_next_pinned_message)).performClick()
+        pinEventsRecorder.assertSingle(PinNavigationEvent.MoveToNext)
         eventsRecorder.assertSingle(TimelineEvent.FocusOnEvent(AN_EVENT_ID, debounce = FOCUS_ON_PINNED_EVENT_DEBOUNCE_DURATION_IN_MILLIS.milliseconds))
     }
 

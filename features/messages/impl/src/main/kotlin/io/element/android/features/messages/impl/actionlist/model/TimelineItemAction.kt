@@ -34,8 +34,8 @@ enum class TimelineItemAction(
     ViewSource(CommonStrings.action_view_source, CompoundDrawables.ic_compound_code),
     ReportContent(CommonStrings.action_report_content, CompoundDrawables.ic_compound_chat_problem, destructive = true),
     EndPoll(CommonStrings.action_end_poll, CompoundDrawables.ic_compound_polls_end),
-    Pin(CommonStrings.action_pin, CompoundDrawables.ic_compound_pin),
-    Unpin(CommonStrings.action_unpin, CompoundDrawables.ic_compound_unpin),
+    Pin(CommonStrings.action_pin_message, CompoundDrawables.ic_compound_pin),
+    Unpin(CommonStrings.action_unpin_message, CompoundDrawables.ic_compound_unpin),
 
     // Note: these actions are not used in UI for now
     RetrySending(CommonStrings.action_retry, CompoundDrawables.ic_compound_send_solid),

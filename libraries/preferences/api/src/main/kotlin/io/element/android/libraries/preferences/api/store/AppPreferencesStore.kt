@@ -190,6 +190,12 @@ interface AppPreferencesStore {
     /** Shows or hides [filter] above the chat list. */
     suspend fun setChatListFilterHidden(filter: ChatListFilter, hidden: Boolean)
 
+    /** The messages of [roomId] pinned on this device only. */
+    fun getLocallyPinnedMessagesFlow(roomId: String): Flow<List<LocallyPinnedMessage>>
+
+    /** Pins or unpins the message [eventId] of [roomId], sent at [timestamp], on this device only. */
+    suspend fun setMessageLocallyPinned(roomId: String, eventId: String, timestamp: Long, pinned: Boolean)
+
     /** Erases every app preference, so they all fall back to their defaults. */
     suspend fun reset()
 }

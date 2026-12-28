@@ -21,8 +21,8 @@ import io.element.android.features.messages.impl.link.LinkState
 import io.element.android.features.messages.impl.link.aLinkState
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerState
 import io.element.android.features.messages.impl.messagecomposer.aMessageComposerState
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerState
-import io.element.android.features.messages.impl.pinned.banner.aLoadedPinnedMessagesBannerState
+import io.element.android.features.messages.impl.pinned.navigation.PinNavigationState
+import io.element.android.features.messages.impl.pinned.navigation.aPinNavigationState
 import io.element.android.features.messages.impl.timeline.TimelineState
 import io.element.android.features.messages.impl.timeline.aTimelineItemList
 import io.element.android.features.messages.impl.timeline.aTimelineState
@@ -78,10 +78,7 @@ open class MessagesStatePreviewParam : PreviewParameterProvider<MessagesState> {
                 ),
             ),
             aMessagesState(
-                pinnedMessagesBannerState = aLoadedPinnedMessagesBannerState(
-                    knownPinnedMessagesCount = 4,
-                    currentPinnedMessageIndex = 0,
-                ),
+                pinNavigationState = aPinNavigationState(pinnedEventIds = listOf(EventId("\$aPinnedEventId"))),
             ),
             aMessagesState(isCurrentlySharingLiveLocationInRoom = true),
             aMessagesState(successorRoom = SuccessorRoom(RoomId("!id:domain"), null)),
@@ -135,7 +132,7 @@ fun aMessagesState(
     reactionSummaryState: ReactionSummaryState = aReactionSummaryState(),
     showReinvitePrompt: Boolean = false,
     roomCallState: RoomCallState = aStandByCallState(),
-    pinnedMessagesBannerState: PinnedMessagesBannerState = aLoadedPinnedMessagesBannerState(),
+    pinNavigationState: PinNavigationState = aPinNavigationState(),
     dmUserVerificationState: IdentityState? = null,
     roomMemberModerationState: RoomMemberModerationState = aRoomMemberModerationState(),
     topBarSharedHistoryIcon: SharedHistoryIcon = SharedHistoryIcon.NONE,
@@ -170,7 +167,7 @@ fun aMessagesState(
     enableTextFormatting = true,
     roomCallState = roomCallState,
     appName = "Element",
-    pinnedMessagesBannerState = pinnedMessagesBannerState,
+    pinNavigationState = pinNavigationState,
     dmUserVerificationState = dmUserVerificationState,
     roomMemberModerationState = roomMemberModerationState,
     topBarSharedHistoryIcon = topBarSharedHistoryIcon,

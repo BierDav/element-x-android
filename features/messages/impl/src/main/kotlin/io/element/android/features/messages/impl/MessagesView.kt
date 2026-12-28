@@ -9,9 +9,6 @@
 package io.element.android.features.messages.impl
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,9 +78,7 @@ import io.element.android.features.messages.impl.messagecomposer.MessageComposer
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerView
 import io.element.android.features.messages.impl.messagecomposer.rememberComposerEmojiPickerHeightPx
 import io.element.android.features.messages.impl.messagecomposer.suggestions.SuggestionsPickerView
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerState
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerView
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerViewDefaults
+import io.element.android.features.messages.impl.pinned.navigation.PinNavigationButton
 import io.element.android.features.messages.impl.timeline.FOCUS_ON_PINNED_EVENT_DEBOUNCE_DURATION_IN_MILLIS
 import io.element.android.features.messages.impl.timeline.SelectionAction
 import io.element.android.features.messages.impl.timeline.SelectionState
@@ -136,7 +131,6 @@ import io.element.android.libraries.designsystem.utils.OnLifecycleEvent
 import io.element.android.libraries.designsystem.utils.scaffoldScrollableContentInsets
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarHost
 import io.element.android.libraries.designsystem.utils.snackbar.rememberSnackbarHostState
-import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.encryption.identity.IdentityState
@@ -332,6 +326,18 @@ fun MessagesView(
                                         onJoinCallClick = onJoinCallClick,
                                         onThreadsListClick = onThreadsListClick
                                     )
+                                    PinNavigationButton(
+                                        state = state.pinNavigationState,
+                                        onShowMessage = { eventId ->
+                                            state.timelineState.eventSink(
+                                                TimelineEvent.FocusOnEvent(
+                                                    eventId = eventId,
+                                                    debounce = FOCUS_ON_PINNED_EVENT_DEBOUNCE_DURATION_IN_MILLIS.milliseconds,
+                                                )
+                                            )
+                                        },
+                                        onViewAllClick = onViewAllPinnedMessagesClick,
+                                    )
                                     chatMenu()
                                 }
                             )
@@ -385,7 +391,6 @@ fun MessagesView(
                             },
                             onJoinCallClick = onJoinCallClick,
                             forceJumpToBottomVisibility = forceJumpToBottomVisibility,
-                            onViewAllPinnedMessagesClick = onViewAllPinnedMessagesClick,
                             knockRequestsBannerView = knockRequestsBannerView,
                         )
 
@@ -599,7 +604,6 @@ private fun MessagesViewContent(
     onGalleryItemClick: ((TimelineItem.Event, Int) -> Unit),
     onSendLocationClick: () -> Unit,
     onCreatePollClick: () -> Unit,
-    onViewAllPinnedMessagesClick: () -> Unit,
     onJoinCallClick: (isAudioCall: Boolean) -> Unit,
     forceJumpToBottomVisibility: Boolean,
     onSwipeToReply: (TimelineItem.Event) -> Unit,
@@ -657,9 +661,6 @@ private fun MessagesViewContent(
                 Box(Modifier.matchParentSize().background(tint))
             }
 
-            val scrollBehavior = PinnedMessagesBannerViewDefaults.rememberScrollBehavior(
-                pinnedMessagesCount = (state.pinnedMessagesBannerState as? PinnedMessagesBannerState.Visible)?.pinnedMessagesCount() ?: 0,
-            )
             val density = LocalDensity.current
             // Combined height of the banners overlaid above the timeline. Drives the floating
             // date badge offset so the badge sits below whichever banners are currently showing.
@@ -680,7 +681,6 @@ private fun MessagesViewContent(
                 onReadReceiptClick = onReadReceiptClick,
                 onJoinCallClick = onJoinCallClick,
                 forceJumpToBottomVisibility = forceJumpToBottomVisibility,
-                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 floatingDateTopOffset = topBannersHeightDp,
             )
 
@@ -688,22 +688,6 @@ private fun MessagesViewContent(
                 Column(
                     modifier = Modifier.onSizeChanged { topBannersHeightDp = with(density) { it.height.toDp() } },
                 ) {
-                    AnimatedVisibility(
-                        visible = state.showPinnedMessagesBanner && scrollBehavior.isVisible,
-                        enter = expandVertically(),
-                        exit = shrinkVertically(),
-                    ) {
-                        fun focusOnPinnedEvent(eventId: EventId) {
-                            state.timelineState.eventSink(
-                                TimelineEvent.FocusOnEvent(eventId = eventId, debounce = FOCUS_ON_PINNED_EVENT_DEBOUNCE_DURATION_IN_MILLIS.milliseconds)
-                            )
-                        }
-                        PinnedMessagesBannerView(
-                            state = state.pinnedMessagesBannerState,
-                            onClick = ::focusOnPinnedEvent,
-                            onViewAllClick = onViewAllPinnedMessagesClick,
-                        )
-                    }
                     if (state.showLiveLocationShareBanner) {
                         LiveLocationSharingBanner(
                             onClick = { state.eventSink(MessagesEvent.ShowLiveLocationShare) },
