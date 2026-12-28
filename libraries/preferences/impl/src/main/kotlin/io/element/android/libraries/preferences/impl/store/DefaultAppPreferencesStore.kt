@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.libraries.core.meta.BuildMeta
@@ -22,6 +23,8 @@ import io.element.android.libraries.matrix.api.media.MediaPreviewValue
 import io.element.android.libraries.matrix.api.tracing.LogLevel
 import io.element.android.libraries.matrix.api.tracing.TraceLogPack
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
+import io.element.android.libraries.preferences.api.store.ChatAppearance
+import io.element.android.libraries.preferences.api.store.ChatListFilter
 import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.preferences.api.store.NotificationSound
 import io.element.android.libraries.preferences.api.store.NotificationSound.Companion.toStored
@@ -50,6 +53,14 @@ private val callRingtoneChannelVersionKey = intPreferencesKey("notificationCallR
 private val callRingtoneDisplayNameKey = stringPreferencesKey("notificationCallRingtoneDisplayName")
 private val defaultChatWallpaperKey = stringPreferencesKey("defaultChatWallpaper")
 private val chatWallpaperDimmingKey = floatPreferencesKey("chatWallpaperDimming")
+
+private val chatGlowRadiusKey = intPreferencesKey("chatGlowRadius")
+private val chatGlowOpacityKey = floatPreferencesKey("chatGlowOpacity")
+private val incomingBubbleColorKey = intPreferencesKey("incomingBubbleColor")
+private val outgoingBubbleColorKey = intPreferencesKey("outgoingBubbleColor")
+private val incomingTextColorKey = intPreferencesKey("incomingTextColor")
+private val outgoingTextColorKey = intPreferencesKey("outgoingTextColor")
+private val hiddenChatListFiltersKey = stringSetPreferencesKey("hiddenChatListFilters")
 
 private fun roomChatWallpaperKey(roomId: String) = stringPreferencesKey("roomChatWallpaper_$roomId")
 
@@ -333,6 +344,47 @@ class DefaultAppPreferencesStore(
     override suspend fun setChatWallpaperDimming(dimming: Float) {
         store.edit { prefs ->
             prefs[chatWallpaperDimmingKey] = dimming.coerceIn(0f, MAX_CHAT_WALLPAPER_DIMMING)
+        }
+    }
+
+    override fun getChatAppearanceFlow(): Flow<ChatAppearance> {
+        return store.data.map { prefs ->
+            ChatAppearance(
+                glowRadiusDp = (prefs[chatGlowRadiusKey] ?: ChatAppearance.DEFAULT_GLOW_RADIUS_DP).coerceIn(0, ChatAppearance.MAX_GLOW_RADIUS_DP),
+                glowOpacity = (prefs[chatGlowOpacityKey] ?: ChatAppearance.DEFAULT_GLOW_OPACITY).coerceIn(0f, 1f),
+                incomingBubbleColor = prefs[incomingBubbleColorKey],
+                outgoingBubbleColor = prefs[outgoingBubbleColorKey],
+                incomingTextColor = prefs[incomingTextColorKey],
+                outgoingTextColor = prefs[outgoingTextColorKey],
+            )
+        }
+    }
+
+    override suspend fun setChatAppearance(appearance: ChatAppearance) {
+        store.edit { prefs ->
+            fun setOrRemove(key: Preferences.Key<Int>, value: Int?) {
+                if (value == null) prefs.remove(key) else prefs[key] = value
+            }
+            prefs[chatGlowRadiusKey] = appearance.glowRadiusDp.coerceIn(0, ChatAppearance.MAX_GLOW_RADIUS_DP)
+            prefs[chatGlowOpacityKey] = appearance.glowOpacity.coerceIn(0f, 1f)
+            setOrRemove(incomingBubbleColorKey, appearance.incomingBubbleColor)
+            setOrRemove(outgoingBubbleColorKey, appearance.outgoingBubbleColor)
+            setOrRemove(incomingTextColorKey, appearance.incomingTextColor)
+            setOrRemove(outgoingTextColorKey, appearance.outgoingTextColor)
+        }
+    }
+
+    override fun getHiddenChatListFiltersFlow(): Flow<Set<ChatListFilter>> {
+        return store.data.map { prefs ->
+            val names = prefs[hiddenChatListFiltersKey].orEmpty()
+            ChatListFilter.entries.filter { it.name in names }.toSet()
+        }
+    }
+
+    override suspend fun setChatListFilterHidden(filter: ChatListFilter, hidden: Boolean) {
+        store.edit { prefs ->
+            val names = prefs[hiddenChatListFiltersKey].orEmpty()
+            prefs[hiddenChatListFiltersKey] = if (hidden) names + filter.name else names - filter.name
         }
     }
 

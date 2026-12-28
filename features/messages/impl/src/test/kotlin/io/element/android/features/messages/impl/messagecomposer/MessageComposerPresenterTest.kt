@@ -1020,6 +1020,10 @@ class MessageComposerPresenterTest : RobolectricTest() {
         presenter.test {
             val initialState = awaitFirstItem()
             initialState.eventSink(MessageComposerEvent.PickAttachmentSource.PhotoFromCamera)
+            val cameraState = consumeItemsUntilPredicate { it.showCamera }.last()
+            onPreviewAttachmentLambda.assertions().isNeverCalled()
+            cameraState.eventSink(MessageComposerEvent.CameraPhotoCaptured(mockMediaUrl))
+            assertThat(consumeItemsUntilPredicate { !it.showCamera }.last().showCamera).isFalse()
             onPreviewAttachmentLambda.assertions().isCalledOnce()
         }
     }
@@ -1043,6 +1047,10 @@ class MessageComposerPresenterTest : RobolectricTest() {
             val initialState = awaitFirstItem()
             initialState.eventSink(MessageComposerEvent.PickAttachmentSource.PhotoFromCamera)
             permissionPresenter.setPermissionGranted()
+            val cameraState = consumeItemsUntilPredicate { it.showCamera }.last()
+            onPreviewAttachmentLambda.assertions().isNeverCalled()
+            cameraState.eventSink(MessageComposerEvent.CameraPhotoCaptured(mockMediaUrl))
+            assertThat(consumeItemsUntilPredicate { !it.showCamera }.last().showCamera).isFalse()
             onPreviewAttachmentLambda.assertions().isCalledOnce()
             cancelAndIgnoreRemainingEvents()
         }

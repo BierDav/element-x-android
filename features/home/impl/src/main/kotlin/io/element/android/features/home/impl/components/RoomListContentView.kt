@@ -14,13 +14,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,7 +61,6 @@ import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Button
 import io.element.android.libraries.designsystem.theme.components.HorizontalDivider
-import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconSource
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.utils.OnVisibleRangeChangeEffect
@@ -86,7 +83,6 @@ fun RoomListContentView(
     onCreateRoomClick: () -> Unit,
     contentPadding: PaddingValues,
     isViewingArchived: Boolean = false,
-    archivedRoomsCount: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     when (contentState) {
@@ -115,7 +111,6 @@ fun RoomListContentView(
                 filtersState = filtersState,
                 spaceFiltersState = spaceFiltersState,
                 isViewingArchived = isViewingArchived,
-                archivedRoomsCount = archivedRoomsCount,
                 eventSink = eventSink,
                 onSetUpRecoveryClick = onSetUpRecoveryClick,
                 onConfirmRecoveryKeyClick = onConfirmRecoveryKeyClick,
@@ -207,7 +202,6 @@ private fun RoomsView(
     filtersState: RoomListFiltersState,
     spaceFiltersState: SpaceFiltersState,
     isViewingArchived: Boolean,
-    archivedRoomsCount: Int,
     eventSink: (RoomListEvent) -> Unit,
     onSetUpRecoveryClick: () -> Unit,
     onConfirmRecoveryKeyClick: () -> Unit,
@@ -227,7 +221,7 @@ private fun RoomsView(
                 Spacer(modifier = Modifier.height(32.dp))
             },
         )
-    } else if (!isViewingArchived && state.summaries.isEmpty() && hasAnyFilterSelected && archivedRoomsCount == 0) {
+    } else if (!isViewingArchived && state.summaries.isEmpty() && hasAnyFilterSelected) {
         EmptyViewForFilterStates(
             selectedFilters = filtersState.selectedFilters(),
             isSpaceFilterSelected = isSpaceFilterSelected,
@@ -237,8 +231,6 @@ private fun RoomsView(
         RoomsViewList(
             state = state,
             hideInvitesAvatars = hideInvitesAvatars,
-            showArchivedEntryRow = !isViewingArchived && archivedRoomsCount > 0,
-            archivedRoomsCount = archivedRoomsCount,
             eventSink = eventSink,
             onSetUpRecoveryClick = onSetUpRecoveryClick,
             onConfirmRecoveryKeyClick = onConfirmRecoveryKeyClick,
@@ -254,8 +246,6 @@ private fun RoomsView(
 private fun RoomsViewList(
     state: RoomListContentState.Rooms,
     hideInvitesAvatars: Boolean,
-    showArchivedEntryRow: Boolean,
-    archivedRoomsCount: Int,
     eventSink: (RoomListEvent) -> Unit,
     onSetUpRecoveryClick: () -> Unit,
     onConfirmRecoveryKeyClick: () -> Unit,
@@ -268,10 +258,9 @@ private fun RoomsViewList(
     // The banner slot must never be 0px high, else the LazyColumn considers that it is not visible and it is
     // removed from the composition. A new banner would then be added above the visible area of the list.
     val bannerSlotMinHeight = with(LocalDensity.current) { 1.toDp() }
-    val headerItemsCount = 1 + if (showArchivedEntryRow) 1 else 0
     OnVisibleRangeChangeEffect(lazyListState) { visibleRange ->
-        // Remove header items (banner slot + optional archived row) to get the range of rooms
-        val roomsRange = (visibleRange.first - headerItemsCount).coerceAtLeast(0)..<visibleRange.last
+        // Remove the banner slot to get the range of rooms
+        val roomsRange = (visibleRange.first - 1).coerceAtLeast(0)..<visibleRange.last
         eventSink(RoomListEvent.UpdateVisibleRange(roomsRange))
     }
     LazyColumn(
@@ -312,14 +301,6 @@ private fun RoomsViewList(
                             RoomListBanner.SwipeAvatar -> eventSink(RoomListEvent.DismissSwipeAvatarBanner)
                         }
                     },
-                )
-            }
-        }
-        if (showArchivedEntryRow) {
-            item(contentType = "archived_entry_row") {
-                ArchivedChatsEntryRow(
-                    archivedRoomsCount = archivedRoomsCount,
-                    onClick = { eventSink(RoomListEvent.ToggleArchivedView(showArchived = true)) },
                 )
             }
         }
@@ -406,40 +387,6 @@ private fun RoomListBannerView(
         )
         RoomListBanner.SwipeAvatar -> SwipeAvatarBanner(
             onDismissClick = onDismissClick,
-        )
-    }
-}
-
-@Composable
-private fun ArchivedChatsEntryRow(
-    archivedRoomsCount: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = CompoundIcons.ArrowDown(),
-            contentDescription = null,
-            tint = ElementTheme.colors.iconSecondary,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(modifier = Modifier.width(24.dp))
-        Text(
-            text = stringResource(CommonStrings.common_archived),
-            style = ElementTheme.typography.fontBodyLgMedium,
-            color = ElementTheme.colors.textPrimary,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = archivedRoomsCount.toString(),
-            style = ElementTheme.typography.fontBodyMdMedium,
-            color = ElementTheme.colors.textSecondary,
         )
     }
 }

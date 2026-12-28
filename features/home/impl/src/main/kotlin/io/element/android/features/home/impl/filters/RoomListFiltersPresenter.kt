@@ -9,16 +9,20 @@
 package io.element.android.features.home.impl.filters
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import dev.zacsweers.metro.Inject
 import io.element.android.features.home.impl.filters.selection.FilterSelectionStrategy
 import io.element.android.libraries.architecture.Presenter
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import kotlinx.collections.immutable.toImmutableList
 
 @Inject
 class RoomListFiltersPresenter(
     private val filterSelectionStrategy: FilterSelectionStrategy,
+    private val appPreferencesStore: AppPreferencesStore,
 ) : Presenter<RoomListFiltersState> {
     @Composable
     override fun present(): RoomListFiltersState {
@@ -34,8 +38,19 @@ class RoomListFiltersPresenter(
         }
 
         val filters by filterSelectionStrategy.filterSelectionStates.collectAsState()
+        val hiddenFilters by remember {
+            appPreferencesStore.getHiddenChatListFiltersFlow()
+        }.collectAsState(initial = emptySet())
+        LaunchedEffect(hiddenFilters) {
+            // A hidden filter could not be deselected anymore
+            RoomListFilter.entries
+                .filter { it.toChatListFilter() in hiddenFilters && filterSelectionStrategy.isSelected(it) }
+                .forEach { filterSelectionStrategy.deselect(it) }
+        }
         return RoomListFiltersState(
-            filterSelectionStates = filters.toImmutableList(),
+            filterSelectionStates = filters
+                .filterNot { it.filter.toChatListFilter() in hiddenFilters }
+                .toImmutableList(),
             eventSink = ::handleEvent,
         )
     }

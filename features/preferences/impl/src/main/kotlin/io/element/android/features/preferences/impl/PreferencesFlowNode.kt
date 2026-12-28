@@ -28,6 +28,7 @@ import io.element.android.features.preferences.api.PreferencesEntryPoint
 import io.element.android.features.preferences.impl.about.AboutNode
 import io.element.android.features.preferences.impl.analytics.AnalyticsSettingsNode
 import io.element.android.features.preferences.impl.blockedusers.BlockedUsersNode
+import io.element.android.features.preferences.impl.chatappearance.ChatAppearanceNode
 import io.element.android.features.preferences.impl.developer.DeveloperSettingsNode
 import io.element.android.features.preferences.impl.labs.LabsNode
 import io.element.android.features.preferences.impl.location.LocationSettingsNode
@@ -87,6 +88,9 @@ class PreferencesFlowNode(
 
         @Parcelize
         data object MessageTextSize : NavTarget
+
+        @Parcelize
+        data object ChatAppearance : NavTarget
 
         @Parcelize
         data object MediaSettings : NavTarget
@@ -172,6 +176,10 @@ class PreferencesFlowNode(
 
                     override fun navigateToMessageTextSize() {
                         backstack.push(NavTarget.MessageTextSize)
+                    }
+
+                    override fun navigateToChatAppearance() {
+                        backstack.push(NavTarget.ChatAppearance)
                     }
 
                     override fun navigateToMediaSettings() {
@@ -348,6 +356,9 @@ class PreferencesFlowNode(
                 }
                 val input = EditDefaultNotificationSettingNode.Inputs(navTarget.isOneToOne)
                 createNode<EditDefaultNotificationSettingNode>(buildContext, plugins = listOf(input, callback))
+            }
+            NavTarget.ChatAppearance -> {
+                createNode<ChatAppearanceNode>(buildContext)
             }
             NavTarget.MessageTextSize -> {
                 createNode<MessageTextSizeNode>(buildContext)

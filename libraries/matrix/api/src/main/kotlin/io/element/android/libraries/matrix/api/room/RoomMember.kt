@@ -9,6 +9,7 @@
 package io.element.android.libraries.matrix.api.room
 
 import androidx.compose.runtime.Immutable
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.user.DisplayedStatus
 import io.element.android.libraries.matrix.api.user.MatrixUser
@@ -71,14 +72,14 @@ data class RoomMember(
      */
     val disambiguatedDisplayName: String = when {
         displayName == null -> userId.value
-        isNameAmbiguous -> "$displayName ($userId)"
-        else -> displayName
+        isNameAmbiguous -> "${BridgeNameSuffix.strip(displayName)} ($userId)"
+        else -> BridgeNameSuffix.strip(displayName)
     }
 
     val displayNameOrDefault: String
         get() = when {
             displayName == null -> userId.extractedDisplayName
-            else -> displayName
+            else -> BridgeNameSuffix.strip(displayName)
         }
 }
 
@@ -97,7 +98,7 @@ enum class RoomMembershipState {
  * If the [RoomMember.displayName] is present and not empty it'll be used, otherwise the [RoomMember.userId] will be used.
  */
 fun RoomMember.getBestName(): String {
-    return displayName?.takeIf { it.isNotEmpty() } ?: userId.value
+    return displayName?.takeIf { it.isNotEmpty() }?.let(BridgeNameSuffix::strip) ?: userId.value
 }
 
 fun RoomMember.toMatrixUser() = MatrixUser(

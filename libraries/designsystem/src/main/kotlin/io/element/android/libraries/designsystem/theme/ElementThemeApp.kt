@@ -25,6 +25,7 @@ import io.element.android.libraries.core.meta.BuildType
 import io.element.android.libraries.featureflag.api.FeatureFlagService
 import io.element.android.libraries.featureflag.api.FeatureFlags
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
+import io.element.android.libraries.preferences.api.store.ChatAppearance
 
 val LocalBuildMeta = staticCompositionLocalOf {
     BuildMeta(
@@ -67,6 +68,9 @@ fun ElementThemeApp(
     val theme by remember(isBlackThemeAllowed) {
         appPreferencesStore.getThemeFlow().mapToTheme(allowBlackTheme = isBlackThemeAllowed)
     }.collectAsState(initial = Theme.System)
+    val chatAppearance by remember {
+        appPreferencesStore.getChatAppearanceFlow()
+    }.collectAsState(initial = ChatAppearance())
     LaunchedEffect(theme) {
         AppCompatDelegate.setDefaultNightMode(
             when (theme) {
@@ -78,6 +82,7 @@ fun ElementThemeApp(
     }
     CompositionLocalProvider(
         LocalBuildMeta provides buildMeta,
+        LocalChatAppearance provides chatAppearance,
     ) {
         ElementTheme(
             theme = theme,

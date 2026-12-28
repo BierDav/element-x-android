@@ -470,6 +470,17 @@ class PreferencesRootViewTest : RobolectricTest() {
         onNodeWithText(version).performScrollTo().performClick()
         eventsRecorder.assertSingle(PreferencesRootEvent.OnVersionInfoClick)
     }
+
+    @Test
+    fun `clicking on chat appearance invokes the expected callback`() = runAndroidComposeUiTest {
+        ensureCalledOnce { callback ->
+            setView(
+                aPreferencesRootState(eventSink = EventsRecorder(expectEvents = false)),
+                onOpenChatAppearance = callback,
+            )
+            onNodeWithText(activity!!.getString(CommonStrings.screen_chat_appearance_title)).performScrollTo().performClick()
+        }
+    }
 }
 
 private fun AndroidComposeUiTest<ComponentActivity>.setView(
@@ -487,6 +498,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setView(
     onOpenLocationSettings: () -> Unit = EnsureNeverCalled(),
     onOpenLabs: () -> Unit = EnsureNeverCalled(),
     onOpenMessageTextSize: () -> Unit = EnsureNeverCalled(),
+    onOpenChatAppearance: () -> Unit = EnsureNeverCalled(),
     onEditProfileClick: (MatrixUser) -> Unit = EnsureNeverCalledWithParam(),
     onSecureBackupClick: () -> Unit = EnsureNeverCalled(),
     onManageAccountClick: (url: String) -> Unit = EnsureNeverCalledWithParam(),
@@ -507,6 +519,7 @@ private fun AndroidComposeUiTest<ComponentActivity>.setView(
             onSwitchToSession = onSwitchToSession,
             onOpenAnalytics = onOpenAnalytics,
             onOpenMessageTextSize = onOpenMessageTextSize,
+            onOpenChatAppearance = onOpenChatAppearance,
             onOpenLockScreenSettings = onOpenLockScreenSettings,
             onOpenAbout = onOpenAbout,
             onOpenAppInfo = onOpenAppInfo,
