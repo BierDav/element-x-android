@@ -44,6 +44,7 @@ class PreferencesRootNode(
         fun navigateToAbout()
         fun navigateToDeveloperSettings()
         fun navigateToMessageTextSize()
+        fun navigateToChatAppearance()
         fun navigateToLockScreenSettings()
         fun navigateToMediaSettings()
         fun navigateToLocationSettings()
@@ -88,6 +89,7 @@ class PreferencesRootNode(
             onOpenLocationSettings = callback::navigateToLocationSettings,
             onOpenLabs = callback::navigateToLabs,
             onOpenMessageTextSize = callback::navigateToMessageTextSize,
+            onOpenChatAppearance = callback::navigateToChatAppearance,
             onOpenLockScreenSettings = callback::navigateToLockScreenSettings,
             onOpenRageShake = callback::navigateToBugReport,
             onSecureBackupClick = callback::navigateToSecureBackup,

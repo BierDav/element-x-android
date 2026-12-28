@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.designsystem.theme.components.Icon
 
 enum class BridgeType {
@@ -41,15 +42,9 @@ data class ParsedBridgeName(
 )
 
 object BridgeDisplayNameParser {
-    private val whatsappSuffixRegex = Regex(
-        pattern = """(?i)(?:\s*(?:\((?:WA|WhatsApp|WA\s*Bridge)\)|\[(?:WA|WhatsApp)\]|[-|·]\s*(?:WA|WhatsApp)))\s*$"""
-    )
-    private val telegramSuffixRegex = Regex(
-        pattern = """(?i)(?:\s*(?:\((?:TG|Telegram|TG\s*Bridge)\)|\[(?:TG|Telegram)\]|[-|·]\s*(?:TG|Telegram)))\s*$"""
-    )
-    private val smsSuffixRegex = Regex(
-        pattern = """(?i)(?:\s*(?:\((?:SMS|RCS|Google\s*Messages)\)|\[(?:SMS|RCS)\]|[-|·]\s*(?:SMS|RCS)))\s*$"""
-    )
+    private val whatsappSuffixRegex = BridgeNameSuffix.whatsApp
+    private val telegramSuffixRegex = BridgeNameSuffix.telegram
+    private val smsSuffixRegex = BridgeNameSuffix.sms
 
     private val whatsappIdRegex = Regex("""(?i)^@(?:whatsapp|wa)[_:-]|whatsappbot:""")
     private val telegramIdRegex = Regex("""(?i)^@(?:telegram|tg)[_:-]|telegrambot:""")

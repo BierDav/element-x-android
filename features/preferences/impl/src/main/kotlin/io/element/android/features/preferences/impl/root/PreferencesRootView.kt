@@ -71,6 +71,7 @@ fun PreferencesRootView(
     onSwitchToSession: (SessionId) -> Unit,
     onOpenAnalytics: () -> Unit,
     onOpenMessageTextSize: () -> Unit,
+    onOpenChatAppearance: () -> Unit,
     onOpenLockScreenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenAppInfo: () -> Unit,
@@ -150,6 +151,7 @@ fun PreferencesRootView(
                 state = state,
                 onOpenChatWallpaper = { showWallpaperPicker = true },
                 onOpenMessageTextSize = onOpenMessageTextSize,
+                onOpenChatAppearance = onOpenChatAppearance,
                 onOpenLockScreenSettings = onOpenLockScreenSettings,
                 onOpenMediaSettings = onOpenMediaSettings,
                 onOpenLocationSettings = onOpenLocationSettings,
@@ -241,6 +243,7 @@ private fun AppSettingsSection(
     state: PreferencesRootState,
     onOpenChatWallpaper: () -> Unit,
     onOpenMessageTextSize: () -> Unit,
+    onOpenChatAppearance: () -> Unit,
     onOpenLockScreenSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
     onOpenMediaSettings: () -> Unit,
@@ -257,6 +260,12 @@ private fun AppSettingsSection(
             onSelectOption = { themeOption ->
                 state.eventSink(PreferencesRootEvent.SetTheme(themeOption))
             }
+        )
+        ListItem(
+            content = { Text(stringResource(id = CommonStrings.screen_chat_appearance_title)) },
+            supportingContent = { Text(stringResource(id = CommonStrings.screen_chat_appearance_subtitle)) },
+            leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Chat())),
+            onClick = onOpenChatAppearance,
         )
         ListItem(
             content = { Text(stringResource(id = CommonStrings.common_chat_wallpaper)) },
@@ -396,6 +405,7 @@ private fun ContentToPreview(state: PreferencesRootState) {
         onOpenAbout = {},
         onOpenAppInfo = {},
         onOpenMessageTextSize = {},
+        onOpenChatAppearance = {},
         onOpenLockScreenSettings = {},
         onEditProfileClick = {},
         onSecureBackupClick = {},

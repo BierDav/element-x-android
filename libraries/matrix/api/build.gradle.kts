@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.serialization.json)
     implementation(projects.libraries.androidutils)
+    implementation(projects.libraries.core)
     implementation(projects.libraries.architecture)
     implementation(projects.services.analytics.api)
     implementation(projects.libraries.sessionStorage.api)

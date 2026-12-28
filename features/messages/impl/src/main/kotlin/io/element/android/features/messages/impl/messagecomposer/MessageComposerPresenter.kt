@@ -210,15 +210,13 @@ class MessageComposerPresenter(
         val fileSinglePicker = mediaPickerProvider.registerFilePicker(AnyMimeTypes) { uri, mimeType ->
             localCoroutineScope.handlePickedMedia(uri, mimeType ?: MimeTypes.OctetStream, sendAsFile = true)
         }
-        val cameraPhotoPicker = mediaPickerProvider.registerCameraPhotoPicker { uri ->
-            localCoroutineScope.handlePickedMedia(uri, MimeTypes.Jpeg)
-        }
         val cameraVideoPicker = mediaPickerProvider.registerCameraVideoPicker { uri ->
             localCoroutineScope.handlePickedMedia(uri, MimeTypes.Mp4)
         }
         val isFullScreen = rememberSaveable {
             mutableStateOf(false)
         }
+        var showCamera: Boolean by rememberSaveable { mutableStateOf(false) }
         var showAttachmentSourcePicker: Boolean by remember { mutableStateOf(false) }
         var showEmojiPicker: Boolean by remember { mutableStateOf(false) }
         // The picker presenter is composed only while the picker is visible, so recent emojis reload each time it opens.
@@ -238,7 +236,7 @@ class MessageComposerPresenter(
                 // pendingEvent can only be one of the camera events, no need to list all the other MessageComposerEvents
                 @Suppress("ElseCaseInsteadOfExhaustiveWhen")
                 when (pendingEvent) {
-                    is MessageComposerEvent.PickAttachmentSource.PhotoFromCamera -> cameraPhotoPicker.launch()
+                    is MessageComposerEvent.PickAttachmentSource.PhotoFromCamera -> showCamera = true
                     is MessageComposerEvent.PickAttachmentSource.VideoFromCamera -> cameraVideoPicker.launch()
                     else -> Unit
                 }
@@ -339,8 +337,14 @@ class MessageComposerPresenter(
                         galleryMediaPicker.launch()
                     }
                 }
+                is MessageComposerEvent.CameraPhotoCaptured -> {
+                    showCamera = false
+                    localCoroutineScope.handlePickedMedia(event.uri, MimeTypes.Jpeg)
+                }
+                MessageComposerEvent.DismissCamera -> showCamera = false
                 is MessageComposerEvent.PickAttachmentSource.FromQuickGallery -> {
                     showAttachmentSourcePicker = false
+                    showCamera = false
                     localCoroutineScope.handlePickedMedia(event.uri)
                 }
                 MessageComposerEvent.PickAttachmentSource.FromFiles -> localCoroutineScope.launch {
@@ -354,7 +358,7 @@ class MessageComposerPresenter(
                 MessageComposerEvent.PickAttachmentSource.PhotoFromCamera -> localCoroutineScope.launch {
                     showAttachmentSourcePicker = false
                     if (cameraPermissionState.permissionGranted) {
-                        cameraPhotoPicker.launch()
+                        showCamera = true
                     } else {
                         pendingEvent = event
                         cameraPermissionState.eventSink(PermissionsEvent.RequestPermissions)
@@ -460,6 +464,7 @@ class MessageComposerPresenter(
             mode = messageComposerContext.composerMode,
             isInThreadTimeline = isInThread,
             showAttachmentSourcePicker = showAttachmentSourcePicker,
+            showCamera = showCamera,
             emojiPickerState = emojiPickerState,
             showTextFormatting = showTextFormatting,
             canShareLocation = canShareLocation,
