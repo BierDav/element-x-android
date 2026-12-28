@@ -339,6 +339,10 @@ class MessageComposerPresenter(
                         galleryMediaPicker.launch()
                     }
                 }
+                is MessageComposerEvent.PickAttachmentSource.FromQuickGallery -> {
+                    showAttachmentSourcePicker = false
+                    localCoroutineScope.handlePickedMedia(event.uri)
+                }
                 MessageComposerEvent.PickAttachmentSource.FromFiles -> localCoroutineScope.launch {
                     showAttachmentSourcePicker = false
                     if (isSendGalleryMessagesEnabled) {

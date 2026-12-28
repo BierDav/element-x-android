@@ -18,6 +18,7 @@ sealed interface RoomListEvent {
     data object DismissNewNotificationSoundBanner : RoomListEvent
     data object DismissSwipeAvatarBanner : RoomListEvent
     data object ToggleSearchResults : RoomListEvent
+    data class ToggleArchivedView(val showArchived: Boolean) : RoomListEvent
     data class ShowContextMenu(val roomSummary: RoomListRoomSummary) : RoomListEvent
 
     data class AcceptInvite(val roomSummary: RoomListRoomSummary) : RoomListEvent
@@ -31,4 +32,5 @@ sealed interface RoomListEvent {
     data class MarkAsRead(val roomId: RoomId) : ContextMenuEvent
     data class MarkAsUnread(val roomId: RoomId) : ContextMenuEvent
     data class SetRoomIsFavorite(val roomId: RoomId, val isFavorite: Boolean) : ContextMenuEvent
+    data class SetRoomIsLowPriority(val roomId: RoomId, val isLowPriority: Boolean) : ContextMenuEvent
 }

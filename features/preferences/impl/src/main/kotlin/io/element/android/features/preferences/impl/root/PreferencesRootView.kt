@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,6 +42,7 @@ import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.components.preferences.PreferenceCategory
 import io.element.android.libraries.designsystem.components.preferences.PreferenceDropdown
 import io.element.android.libraries.designsystem.components.preferences.PreferencePage
+import io.element.android.libraries.designsystem.components.wallpaper.ChatWallpaperPickerDialog
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.preview.ElementPreviewLight
 import io.element.android.libraries.designsystem.preview.PreviewWithLargeHeight
@@ -86,6 +91,7 @@ fun PreferencesRootView(
     apkUpdates: @Composable () -> Unit = {},
 ) {
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
+    var showWallpaperPicker by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
         // Include pref from other modules
@@ -134,6 +140,7 @@ fun PreferencesRootView(
             // 'App settings' section
             AppSettingsSection(
                 state = state,
+                onOpenChatWallpaper = { showWallpaperPicker = true },
                 onOpenMessageTextSize = onOpenMessageTextSize,
                 onOpenLockScreenSettings = onOpenLockScreenSettings,
                 onOpenMediaSettings = onOpenMediaSettings,
@@ -161,6 +168,16 @@ fun PreferencesRootView(
         }
         state.userStatusState?.let {
             UserStatusUpdateIndicator(it.updateStatusAction)
+        }
+        if (showWallpaperPicker) {
+            ChatWallpaperPickerDialog(
+                currentWallpaper = state.defaultChatWallpaper,
+                currentDimming = state.chatWallpaperDimming,
+                onSave = { wallpaper, dimming ->
+                    state.eventSink(PreferencesRootEvent.SetDefaultChatWallpaper(wallpaper, dimming))
+                },
+                onDismiss = { showWallpaperPicker = false },
+            )
         }
     }
 }
@@ -216,6 +233,7 @@ private fun ColumnScope.MultiAccountSection(
 @Composable
 private fun AppSettingsSection(
     state: PreferencesRootState,
+    onOpenChatWallpaper: () -> Unit,
     onOpenMessageTextSize: () -> Unit,
     onOpenLockScreenSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
@@ -233,6 +251,22 @@ private fun AppSettingsSection(
             onSelectOption = { themeOption ->
                 state.eventSink(PreferencesRootEvent.SetTheme(themeOption))
             }
+        )
+        ListItem(
+            content = { Text(stringResource(id = CommonStrings.common_chat_wallpaper)) },
+            supportingContent = {
+                Text(
+                    text = stringResource(
+                        id = if (state.defaultChatWallpaper != null) {
+                            CommonStrings.screen_chat_wallpaper_subtitle_custom
+                        } else {
+                            CommonStrings.screen_chat_wallpaper_subtitle_default
+                        }
+                    )
+                )
+            },
+            leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Image())),
+            onClick = onOpenChatWallpaper,
         )
         ListItem(
             content = { Text(stringResource(id = R.string.screen_settings_message_text_size_title)) },

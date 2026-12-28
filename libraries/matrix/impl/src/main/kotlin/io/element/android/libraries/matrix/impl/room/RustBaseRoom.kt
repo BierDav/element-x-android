@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.CallDeclineListener
+import org.matrix.rustcomponents.sdk.ReceiptThread
 import org.matrix.rustcomponents.sdk.RoomStateEvent
 import org.matrix.rustcomponents.sdk.RoomStateEventsListener
 import org.matrix.rustcomponents.sdk.use
@@ -225,9 +226,25 @@ class RustBaseRoom(
         }
     }
 
+    override suspend fun setIsLowPriority(isLowPriority: Boolean): Result<Unit> = withContext(roomDispatcher) {
+        runCatchingExceptions {
+            innerRoom.setIsLowPriority(isLowPriority, null)
+        }
+    }
+
     override suspend fun markAsRead(receiptType: ReceiptType): Result<Unit> = withContext(roomDispatcher) {
         runCatchingExceptions {
             innerRoom.markAsRead(receiptType.toRustReceiptType())
+        }
+    }
+
+    override suspend fun sendSingleReceipt(receiptType: ReceiptType, eventId: EventId): Result<Unit> = withContext(roomDispatcher) {
+        runCatchingExceptions {
+            innerRoom.sendSingleReceipt(
+                receiptType = receiptType.toRustReceiptType(),
+                thread = ReceiptThread.Unthreaded,
+                eventId = eventId.value,
+            )
         }
     }
 

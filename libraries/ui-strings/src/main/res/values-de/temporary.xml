@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_archive">Archivieren</string>
+    <string name="action_unarchive">Aus Archiv entfernen</string>
+    <string name="common_archived">Archiviert</string>
+    <string name="screen_roomlist_archived_empty_title">Keine archivierten Chats</string>
+    <string name="screen_roomlist_archived_empty_message">Archivierte Chats erscheinen hier und werden mit WhatsApp synchronisiert.</string>
+    <string name="common_chat_wallpaper">Chat-Hintergrund</string>
+    <string name="screen_chat_wallpaper_subtitle_default">Standard</string>
+    <string name="screen_chat_wallpaper_subtitle_custom">Eigener Hintergrund</string>
+    <string name="screen_chat_wallpaper_pick_from_gallery">Aus Galerie wählen</string>
+    <string name="screen_chat_wallpaper_reset_default">Standard wiederherstellen</string>
+    <string name="screen_chat_wallpaper_dimming">Hintergrund abdunkeln</string>
+    <string name="screen_chat_wallpaper_category_all">Alle</string>
+    <string name="screen_chat_wallpaper_category_nature">Natur</string>
+    <string name="screen_chat_wallpaper_category_mountains">Berge &amp; Wasser</string>
+    <string name="screen_chat_wallpaper_category_night">Nacht &amp; Weltraum</string>
+    <string name="screen_chat_wallpaper_category_botanical">Botanik</string>
+    <string name="screen_chat_wallpaper_category_architecture">Architektur</string>
+    <string name="screen_chat_wallpaper_category_art">Kunst</string>
+    <string name="screen_chat_wallpaper_category_minimal">Minimal &amp; Texturen</string>
+    <string name="screen_chat_wallpaper_category_dark">Dunkel</string>
+    <string name="screen_chat_wallpaper_preview_incoming">Hey! Wie sieht dieser Hintergrund aus?</string>
+    <string name="screen_chat_wallpaper_preview_outgoing">Sieht super aus, richtig aufgeräumt!</string>
+    <string name="screen_avatar_crop_title">Bild anpassen</string>
+    <string name="screen_avatar_crop_hint">Zwei Finger zum Zoomen, ziehen zum Verschieben</string>
+    <string name="action_rotate_left">Links drehen</string>
+    <string name="action_rotate_right">Rechts drehen</string>
+    <string name="screen_room_quick_gallery_title">Letzte Fotos</string>
+    <string name="screen_room_quick_gallery_permission_title">Fotozugriff erlauben, um letzte Bilder direkt hier anzuzeigen</string>
+    <string name="screen_room_quick_gallery_permission_action">Erlauben</string>
+    <string name="screen_room_quick_gallery_more">Galerie</string>
+    <string name="screen_room_attachment_document">Dokument</string>
+    <string name="screen_room_attachment_camera">Kamera</string>
+    <string name="screen_room_attachment_video">Video</string>
+    <string name="screen_room_attachment_gallery">Galerie</string>
+    <string name="screen_room_attachment_location">Standort</string>
+    <string name="screen_room_attachment_poll">Umfrage</string>
+    <string name="screen_room_attachment_formatting">Format</string>
+    <string name="screen_edit_profile_error_with_reason">Ein Fehler ist aufgetreten und die Informationen konnten nicht geändert werden: %1$s</string>
+</resources>

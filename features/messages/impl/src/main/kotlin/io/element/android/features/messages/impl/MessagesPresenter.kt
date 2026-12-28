@@ -100,9 +100,11 @@ import io.element.android.libraries.matrix.api.timeline.item.SendTarget
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
 import io.element.android.libraries.matrix.api.timeline.item.event.toEventOrTransactionId
 import io.element.android.libraries.matrix.ui.messages.reply.map
+import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.matrix.ui.model.dmUserStatus
 import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.matrix.ui.room.getDirectRoomMember
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.textcomposer.model.MessageComposerMode
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.services.analytics.api.AnalyticsService
@@ -110,6 +112,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -147,6 +150,7 @@ class MessagesPresenter(
     private val addRecentEmoji: AddRecentEmoji,
     private val markAsFullyRead: MarkAsFullyRead,
     private val liveLocationShareManager: ActiveLiveLocationShareManager,
+    private val appPreferencesStore: AppPreferencesStore,
     @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
 ) : Presenter<MessagesState> {
     @AssistedFactory
@@ -194,6 +198,17 @@ class MessagesPresenter(
 
         val canOpenThreadList by featureFlagService.isFeatureEnabledFlow(FeatureFlags.Threads).collectAsState(initial = false)
         val isCurrentlySharingLiveLocationInRoom by remember { liveLocationShareManager.isCurrentlySharing(room.roomId) }.collectAsState()
+        val chatWallpaper by remember(room.roomId) {
+            combine(
+                appPreferencesStore.getRoomChatWallpaperFlow(room.roomId.value),
+                appPreferencesStore.getDefaultChatWallpaperFlow(),
+            ) { roomWallpaper, defaultWallpaper ->
+                roomWallpaper ?: defaultWallpaper
+            }
+        }.collectAsState(initial = null)
+        val chatWallpaperDimming by remember {
+            appPreferencesStore.getChatWallpaperDimmingFlow()
+        }.collectAsState(initial = 0.25f)
 
         val userEventPermissions by room.userEventPermissionsAsState()
 
@@ -338,7 +353,7 @@ class MessagesPresenter(
 
         return MessagesState(
             roomId = room.roomId,
-            roomName = roomInfo.name,
+            roomName = roomInfo.cleanDisplayName(),
             roomAvatar = roomAvatar,
             heroes = heroes,
             userEventPermissions = userEventPermissions,
@@ -373,6 +388,8 @@ class MessagesPresenter(
                 timelineState.timelineMode !is Timeline.Mode.Thread &&
                 !timelineState.isSelectionModeActive,
             redactEventAction = redactEventAction.value,
+            chatWallpaper = chatWallpaper,
+            chatWallpaperDimming = chatWallpaperDimming,
             eventSink = ::handleEvent,
         )
     }
@@ -390,12 +407,7 @@ class MessagesPresenter(
     }
 
     private fun RoomInfo.avatarData(): AvatarData {
-        return AvatarData(
-            id = id.value,
-            name = name,
-            url = avatarUrl,
-            size = AvatarSize.TimelineRoom
-        )
+        return getAvatarData(size = AvatarSize.TimelineRoom)
     }
 
     private fun RoomInfo.heroes(): List<AvatarData> {

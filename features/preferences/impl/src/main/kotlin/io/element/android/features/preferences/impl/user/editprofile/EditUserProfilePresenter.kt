@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -38,6 +39,7 @@ import io.element.android.libraries.matrix.ui.media.AvatarAction
 import io.element.android.libraries.mediapickers.api.PickerProvider
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
 import io.element.android.libraries.mediaupload.api.MediaPreProcessor
+import io.element.android.libraries.mediaupload.api.MediaUploadInfo
 import io.element.android.libraries.permissions.api.PermissionsEvent
 import io.element.android.libraries.permissions.api.PermissionsPresenter
 import kotlinx.collections.immutable.toImmutableList
@@ -72,20 +74,19 @@ class EditUserProfilePresenter(
     override fun present(): EditUserProfileState {
         val cameraPermissionState = cameraPermissionPresenter.present()
         var userAvatarUri by rememberSaveable { mutableStateOf(matrixUser.avatarUrl) }
+        var pendingCropAvatarUri by rememberSaveable { mutableStateOf<String?>(null) }
         val displayNameState = rememberTextFieldState(matrixUser.displayName.orEmpty())
         val cameraPhotoPicker = mediaPickerProvider.registerCameraPhotoPicker(
             onResult = { uri ->
                 if (uri != null) {
-                    temporaryUriDeleter.delete(userAvatarUri?.toUri())
-                    userAvatarUri = uri.toString()
+                    pendingCropAvatarUri = uri.toString()
                 }
             }
         )
         val galleryImagePicker = mediaPickerProvider.registerGalleryImagePicker(
             onResult = { uri ->
                 if (uri != null) {
-                    temporaryUriDeleter.delete(userAvatarUri?.toUri())
-                    userAvatarUri = uri.toString()
+                    pendingCropAvatarUri = uri.toString()
                 }
             }
         )
@@ -148,6 +149,28 @@ class EditUserProfilePresenter(
                         }
                     }
                 }
+                is EditUserProfileEvent.ConfirmCroppedAvatar -> {
+                    val previousAvatar = userAvatarUri
+                    val rawPicked = pendingCropAvatarUri
+                    if (previousAvatar != event.uri) {
+                        temporaryUriDeleter.delete(previousAvatar?.toUri())
+                    }
+                    if (rawPicked != null && rawPicked != event.uri && rawPicked != previousAvatar) {
+                        temporaryUriDeleter.delete(rawPicked.toUri())
+                    }
+                    // Update both states atomically so intermediate states never show a stale cropper/avatar pair.
+                    Snapshot.withMutableSnapshot {
+                        pendingCropAvatarUri = null
+                        userAvatarUri = event.uri
+                    }
+                }
+                EditUserProfileEvent.DismissAvatarCropper -> {
+                    val rawPicked = pendingCropAvatarUri
+                    pendingCropAvatarUri = null
+                    if (rawPicked != null && rawPicked != userAvatarUri) {
+                        temporaryUriDeleter.delete(rawPicked.toUri())
+                    }
+                }
                 EditUserProfileEvent.Exit -> {
                     when (saveAction.value) {
                         is AsyncAction.Confirming -> {
@@ -183,6 +206,7 @@ class EditUserProfilePresenter(
             cameraPermissionState = cameraPermissionState,
             canChangeDisplayName = canChangeDisplayName.value,
             canChangeAvatarUrl = canChangeAvatar.value,
+            pendingCropAvatarUri = pendingCropAvatarUri,
             eventSink = ::handleEvent,
         )
     }
@@ -211,7 +235,13 @@ class EditUserProfilePresenter(
                     Timber.e(it, "Failed to update user's avatar")
                 })
             }
-            if (results.all { it.isSuccess }) Unit else results.first { it.isFailure }.getOrThrow()
+            if (results.all { it.isSuccess }) {
+                // Refresh local cached profile so the updated avatar/name shows immediately.
+                runCatchingExceptions { matrixClient.getUserProfile() }
+                Unit
+            } else {
+                results.first { it.isFailure }.getOrThrow()
+            }
         }.runCatchingUpdatingState(action)
     }
 
@@ -226,7 +256,8 @@ class EditUserProfilePresenter(
                         into = directory,
                         mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
                     ).getOrThrow()
-                    matrixClient.uploadAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                    val uploadMimeType = (preprocessed as? MediaUploadInfo.Image)?.imageInfo?.mimetype ?: MimeTypes.Jpeg
+                    matrixClient.uploadAvatar(uploadMimeType, preprocessed.file.readBytes()).getOrThrow()
                     // The picker made this one for us, so it is ours to clear away.
                     temporaryUriDeleter.delete(avatarUri)
                 } finally {

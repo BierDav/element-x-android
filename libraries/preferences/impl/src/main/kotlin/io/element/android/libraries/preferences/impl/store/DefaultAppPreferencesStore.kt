@@ -11,6 +11,7 @@ package io.element.android.libraries.preferences.impl.store
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.zacsweers.metro.AppScope
@@ -47,6 +48,13 @@ private val messageSoundDisplayNameKey = stringPreferencesKey("notificationMessa
 private val callRingtoneUriKey = stringPreferencesKey("notificationCallRingtoneUri")
 private val callRingtoneChannelVersionKey = intPreferencesKey("notificationCallRingtoneChannelVersion")
 private val callRingtoneDisplayNameKey = stringPreferencesKey("notificationCallRingtoneDisplayName")
+private val defaultChatWallpaperKey = stringPreferencesKey("defaultChatWallpaper")
+private val chatWallpaperDimmingKey = floatPreferencesKey("chatWallpaperDimming")
+
+private fun roomChatWallpaperKey(roomId: String) = stringPreferencesKey("roomChatWallpaper_$roomId")
+
+private const val DEFAULT_CHAT_WALLPAPER_DIMMING = 0.25f
+private const val MAX_CHAT_WALLPAPER_DIMMING = 0.75f
 
 // URLs never contain a newline, so it is a safe delimiter to persist an ordered list in a single String.
 private const val HOMESERVER_HISTORY_DELIMITER = "\n"
@@ -283,6 +291,49 @@ class DefaultAppPreferencesStore(
             callRingtoneVersion = prefs[callRingtoneChannelVersionKey] ?: 0,
             callRingtoneDisplayName = prefs[callRingtoneDisplayNameKey],
         )
+    }
+
+    override fun getDefaultChatWallpaperFlow(): Flow<String?> {
+        return store.data.map { prefs -> prefs[defaultChatWallpaperKey] }
+    }
+
+    override suspend fun setDefaultChatWallpaper(value: String?) {
+        store.edit { prefs ->
+            if (value.isNullOrBlank()) {
+                prefs.remove(defaultChatWallpaperKey)
+            } else {
+                prefs[defaultChatWallpaperKey] = value
+            }
+        }
+    }
+
+    override fun getRoomChatWallpaperFlow(roomId: String): Flow<String?> {
+        val key = roomChatWallpaperKey(roomId)
+        return store.data.map { prefs -> prefs[key] }
+    }
+
+    override suspend fun setRoomChatWallpaper(roomId: String, value: String?) {
+        val key = roomChatWallpaperKey(roomId)
+        store.edit { prefs ->
+            if (value.isNullOrBlank()) {
+                prefs.remove(key)
+            } else {
+                prefs[key] = value
+            }
+        }
+    }
+
+    override fun getChatWallpaperDimmingFlow(): Flow<Float> {
+        return store.data.map { prefs ->
+            (prefs[chatWallpaperDimmingKey] ?: DEFAULT_CHAT_WALLPAPER_DIMMING)
+                .coerceIn(0f, MAX_CHAT_WALLPAPER_DIMMING)
+        }
+    }
+
+    override suspend fun setChatWallpaperDimming(dimming: Float) {
+        store.edit { prefs ->
+            prefs[chatWallpaperDimmingKey] = dimming.coerceIn(0f, MAX_CHAT_WALLPAPER_DIMMING)
+        }
     }
 
     override suspend fun reset() {

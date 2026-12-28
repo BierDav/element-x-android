@@ -166,6 +166,14 @@ interface BaseRoom : Closeable {
     suspend fun setIsFavorite(isFavorite: Boolean): Result<Unit>
 
     /**
+     * Sets the room as low priority (archived) or not, based on the [isLowPriority] parameter.
+     * Matrix `m.lowpriority` is synced with WhatsApp archived chats by mautrix-whatsapp.
+     *
+     * @param isLowPriority true to archive the room, false to unarchive it.
+     */
+    suspend fun setIsLowPriority(isLowPriority: Boolean): Result<Unit>
+
+    /**
      * Mark the room as read by trying to attach an unthreaded read receipt to the latest room event.
      *
      * Note this will instantiate a new timeline, which is an expensive operation.
@@ -174,6 +182,11 @@ interface BaseRoom : Closeable {
      * @param receiptType The type of receipt to send.
      */
     suspend fun markAsRead(receiptType: ReceiptType): Result<Unit>
+
+    /**
+     * Sends an unthreaded single read receipt for [eventId] directly on the room without requiring a live timeline.
+     */
+    suspend fun sendSingleReceipt(receiptType: ReceiptType, eventId: EventId): Result<Unit>
 
     /**
      * Sets a flag on the room to indicate that the user has explicitly marked it as unread, or reverts the flag.

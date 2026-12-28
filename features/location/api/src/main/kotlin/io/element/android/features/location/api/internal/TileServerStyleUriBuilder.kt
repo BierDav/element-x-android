@@ -32,9 +32,22 @@ interface TileServerStyleUriBuilder {
 }
 
 /**
+ * Keyless vector tile style URLs powered by OpenFreeMap (OpenStreetMap data) used when no
+ * paid MapTiler API key is configured.
+ */
+fun openFreeMapStyleUrl(darkMode: Boolean): String {
+    return if (darkMode) {
+        "https://tiles.openfreemap.org/styles/dark"
+    } else {
+        "https://tiles.openfreemap.org/styles/liberty"
+    }
+}
+
+/**
  * Provides and remembers a style URI for a MapLibre compatible tile server.
  *
- * Used for rendering dynamic maps.
+ * Used for rendering dynamic maps. Falls back to keyless OpenFreeMap styles when no
+ * [MapTilerConfig] is configured.
  */
 @Composable
 fun rememberTileStyleUrl(
@@ -42,12 +55,11 @@ fun rememberTileStyleUrl(
 ): String {
     val darkMode = !ElementTheme.isLightTheme
     return remember(darkMode, mapTilerConfig) {
-        // Without config, the map is not displayed, so the style URL is not used.
         mapTilerConfig?.let {
             MapTilerTileServerStyleUriBuilder().build(
                 mapTilerConfig = it,
                 darkMode = darkMode,
             )
-        }.orEmpty()
+        } ?: openFreeMapStyleUrl(darkMode = darkMode)
     }
 }

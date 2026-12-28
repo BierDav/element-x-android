@@ -13,19 +13,24 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
+import io.element.android.libraries.designsystem.components.avatar.BridgeDisplayNameParser
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.ui.strings.CommonStrings
 
-fun MatrixUser.getAvatarData(size: AvatarSize) = AvatarData(
-    id = userId.value,
-    name = displayName,
-    url = avatarUrl,
-    size = size,
-    thumbnail = avatarThumbnail,
-)
+fun MatrixUser.getAvatarData(size: AvatarSize): AvatarData {
+    val parsed = BridgeDisplayNameParser.parse(displayName, listOf(userId.value))
+    return AvatarData(
+        id = userId.value,
+        name = displayName?.let { parsed.cleanName },
+        url = avatarUrl,
+        size = size,
+        thumbnail = avatarThumbnail,
+        bridgeType = parsed.bridgeType,
+    )
+}
 
 fun MatrixUser.getBestName(): String {
-    return displayName?.takeIf { it.isNotEmpty() } ?: userId.value
+    return BridgeDisplayNameParser.stripSuffix(displayName)?.takeIf { it.isNotEmpty() } ?: userId.value
 }
 
 @Composable

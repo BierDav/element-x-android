@@ -40,6 +40,7 @@ import io.element.android.libraries.matrix.ui.media.AvatarAction
 import io.element.android.libraries.mediapickers.api.PickerProvider
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
 import io.element.android.libraries.mediaupload.api.MediaPreProcessor
+import io.element.android.libraries.mediaupload.api.MediaUploadInfo
 import io.element.android.libraries.permissions.api.PermissionsEvent
 import io.element.android.libraries.permissions.api.PermissionsPresenter
 import kotlinx.collections.immutable.toImmutableList
@@ -66,9 +67,12 @@ class RoomDetailsEditPresenter(
         val roomInfo by room.roomInfoFlow.collectAsState()
         val roomAvatarUri = roomInfo.avatarUrl
         var roomAvatarUriEdited by rememberSaveable { mutableStateOf<String?>(null) }
+        var pendingCropAvatarUri by rememberSaveable { mutableStateOf<String?>(null) }
         LaunchedEffect(roomAvatarUri) {
             // Every time the roomAvatar change (from sync), we can set the new avatar.
-            temporaryUriDeleter.delete(roomAvatarUriEdited?.toUri())
+            if (roomAvatarUriEdited != roomAvatarUri) {
+                temporaryUriDeleter.delete(roomAvatarUriEdited?.toUri())
+            }
             roomAvatarUriEdited = roomAvatarUri
         }
 
@@ -108,16 +112,14 @@ class RoomDetailsEditPresenter(
         val cameraPhotoPicker = mediaPickerProvider.registerCameraPhotoPicker(
             onResult = { uri ->
                 if (uri != null) {
-                    temporaryUriDeleter.delete(roomAvatarUriEdited?.toUri())
-                    roomAvatarUriEdited = uri.toString()
+                    pendingCropAvatarUri = uri.toString()
                 }
             }
         )
         val galleryImagePicker = mediaPickerProvider.registerGalleryImagePicker(
             onResult = { uri ->
                 if (uri != null) {
-                    temporaryUriDeleter.delete(roomAvatarUriEdited?.toUri())
-                    roomAvatarUriEdited = uri.toString()
+                    pendingCropAvatarUri = uri.toString()
                 }
             }
         )
@@ -167,6 +169,25 @@ class RoomDetailsEditPresenter(
                         }
                     }
                 }
+                is RoomDetailsEditEvent.ConfirmCroppedAvatar -> {
+                    val previousAvatar = roomAvatarUriEdited
+                    val rawPicked = pendingCropAvatarUri
+                    pendingCropAvatarUri = null
+                    if (previousAvatar != event.uri) {
+                        temporaryUriDeleter.delete(previousAvatar?.toUri())
+                    }
+                    if (rawPicked != null && rawPicked != event.uri && rawPicked != previousAvatar) {
+                        temporaryUriDeleter.delete(rawPicked.toUri())
+                    }
+                    roomAvatarUriEdited = event.uri
+                }
+                RoomDetailsEditEvent.DismissAvatarCropper -> {
+                    val rawPicked = pendingCropAvatarUri
+                    pendingCropAvatarUri = null
+                    if (rawPicked != null && rawPicked != roomAvatarUriEdited) {
+                        temporaryUriDeleter.delete(rawPicked.toUri())
+                    }
+                }
 
                 RoomDetailsEditEvent.CloseDialog -> saveAction.value = AsyncAction.Uninitialized
                 RoomDetailsEditEvent.OnBackPress -> if (saveButtonEnabled.not() || saveAction.value == AsyncAction.ConfirmingCancellation) {
@@ -191,6 +212,7 @@ class RoomDetailsEditPresenter(
             saveAction = saveAction.value,
             cameraPermissionState = cameraPermissionState,
             isSpace = roomInfo.isSpace,
+            pendingCropAvatarUri = pendingCropAvatarUri,
             eventSink = ::handleEvent,
         )
     }
@@ -236,7 +258,8 @@ class RoomDetailsEditPresenter(
                         into = directory,
                         mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
                     ).getOrThrow()
-                    room.updateAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                    val uploadMimeType = (preprocessed as? MediaUploadInfo.Image)?.imageInfo?.mimetype ?: MimeTypes.Jpeg
+                    room.updateAvatar(uploadMimeType, preprocessed.file.readBytes()).getOrThrow()
                     // The picker made this one for us, so it is ours to clear away.
                     temporaryUriDeleter.delete(avatarUri)
                 } finally {

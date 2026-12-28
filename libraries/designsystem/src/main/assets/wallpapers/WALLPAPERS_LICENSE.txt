@@ -1,0 +1,43 @@
+# Bundled Chat Wallpapers — CC0 / Public Domain Attribution & Provenance
+# All 40 bundled wallpapers are sourced from Wikimedia Commons under CC0 or Public Domain.
+
+wallpaper_01.webp | category=nature | license=CC0 | File:Beach chilling (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Beach_chilling_(Unsplash).jpg
+wallpaper_02.webp | category=nature | license=CC0 | File:Colorful beach huts on beach (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Colorful_beach_huts_on_beach_(Unsplash).jpg
+wallpaper_03.webp | category=nature | license=CC0 | File:Driftwood beach (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Driftwood_beach_(Unsplash).jpg
+wallpaper_04.webp | category=nature | license=CC0 | File:Drone lights on Stockton beach. (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Drone_lights_on_Stockton_beach._(Unsplash).jpg
+wallpaper_05.webp | category=nature | license=CC0 | File:Friends on a quiet beach (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Friends_on_a_quiet_beach_(Unsplash).jpg
+wallpaper_06.webp | category=mountains | license=CC0 | File:20250823 085348 HDR.jpg | https://commons.wikimedia.org/wiki/File:20250823_085348_HDR.jpg
+wallpaper_07.webp | category=mountains | license=CC0 | File:20250823 100940 HDR.jpg | https://commons.wikimedia.org/wiki/File:20250823_100940_HDR.jpg
+wallpaper_08.webp | category=mountains | license=CC0 | File:20250823 112255 HDR.jpg | https://commons.wikimedia.org/wiki/File:20250823_112255_HDR.jpg
+wallpaper_09.webp | category=mountains | license=CC0 | File:Alpine valley (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Alpine_valley_(Unsplash).jpg
+wallpaper_10.webp | category=mountains | license=CC0 | File:Cloudy-valley-alps.JPG | https://commons.wikimedia.org/wiki/File:Cloudy-valley-alps.JPG
+wallpaper_11.webp | category=night | license=CC0 | File:Beauty in the Sky - Aurora Borealis seen in Northern Saskatchewan, Canada.jpg | https://commons.wikimedia.org/wiki/File:Beauty_in_the_Sky_-_Aurora_Borealis_seen_in_Northern_Saskatchewan,_Canada.jpg
+wallpaper_12.webp | category=night | license=CC0 | File:PIXNIO-1094468-aurora borealis.jpg | https://commons.wikimedia.org/wiki/File:PIXNIO-1094468-aurora_borealis.jpg
+wallpaper_13.webp | category=night | license=CC0 | File:Colorful aurora borealis (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Colorful_aurora_borealis_(Unsplash).jpg
+wallpaper_14.webp | category=night | license=CC0 | File:Aurora (177743405).jpeg | https://commons.wikimedia.org/wiki/File:Aurora_(177743405).jpeg
+wallpaper_15.webp | category=night | license=CC0 | File:Aurora (177743423).jpeg | https://commons.wikimedia.org/wiki/File:Aurora_(177743423).jpeg
+wallpaper_16.webp | category=botanical | license=CC0 | File:Among fern leaves (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Among_fern_leaves_(Unsplash).jpg
+wallpaper_17.webp | category=botanical | license=CC0 | File:Birch trees in a grove (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Birch_trees_in_a_grove_(Unsplash).jpg
+wallpaper_18.webp | category=botanical | license=CC0 | File:Crunchy Fern (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Crunchy_Fern_(Unsplash).jpg
+wallpaper_19.webp | category=botanical | license=CC0 | File:Detail (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Detail_(Unsplash).jpg
+wallpaper_20.webp | category=botanical | license=CC0 | File:Fallen tree and ferns (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Fallen_tree_and_ferns_(Unsplash).jpg
+wallpaper_21.webp | category=architecture | license=CC0 | File:Architecture and Planning building, IIT Roorkee.jpg | https://commons.wikimedia.org/wiki/File:Architecture_and_Planning_building,_IIT_Roorkee.jpg
+wallpaper_22.webp | category=architecture | license=CC0 | File:Architecture building .jpg | https://commons.wikimedia.org/wiki/File:Architecture_building_.jpg
+wallpaper_23.webp | category=architecture | license=CC0 | File:Architecture building inside ministry of lands and housing compound.jpg | https://commons.wikimedia.org/wiki/File:Architecture_building_inside_ministry_of_lands_and_housing_compound.jpg
+wallpaper_24.webp | category=architecture | license=CC0 | File:Beaux-Arts Architecture in Porto by Robbie Conceptuel.png | https://commons.wikimedia.org/wiki/File:Beaux-Arts_Architecture_in_Porto_by_Robbie_Conceptuel.png
+wallpaper_25.webp | category=architecture | license=CC0 | File:Centre for Wooden Architecture, May 2026, building (1).jpg | https://commons.wikimedia.org/wiki/File:Centre_for_Wooden_Architecture,_May_2026,_building_(1).jpg
+wallpaper_26.webp | category=art | license=Public domain | File:Act XI from the series The Storehouse of Loyal Retainers, A Primer, by Katsushika Hokusai, Japan, Edo period, c. 1806 AD, woodblock print on paper - Sackler Museum - Harvard University - DSC01704.jpg | https://commons.wikimedia.org/wiki/File:Act_XI_from_the_series_The_Storehouse_of_Loyal_Retainers,_A_Primer,_by_Katsushika_Hokusai,_Japan,_Edo_period,_c._1806_AD,_woodblock_print_on_paper_-_Sackler_Museum_-_Harvard_University_-_DSC01704.jpg
+wallpaper_27.webp | category=art | license=Public domain | File:Archers (Kyujutsu) by Katsushika Hokusai 1817.jpg | https://commons.wikimedia.org/wiki/File:Archers_(Kyujutsu)_by_Katsushika_Hokusai_1817.jpg
+wallpaper_28.webp | category=art | license=CC0 | File:Daikoku Lifting a Rice Bale by Katsushika Hokusai.jpg | https://commons.wikimedia.org/wiki/File:Daikoku_Lifting_a_Rice_Bale_by_Katsushika_Hokusai.jpg
+wallpaper_29.webp | category=art | license=Public domain | File:Great Wave off Kanagawa2.jpg | https://commons.wikimedia.org/wiki/File:Great_Wave_off_Kanagawa2.jpg
+wallpaper_30.webp | category=art | license=Public domain | File:Hokusai (1828) Cuckoo and Azaleas.jpg | https://commons.wikimedia.org/wiki/File:Hokusai_(1828)_Cuckoo_and_Azaleas.jpg
+wallpaper_31.webp | category=minimal | license=CC0 | File:Zeru hodeitsua.jpg | https://commons.wikimedia.org/wiki/File:Zeru_hodeitsua.jpg
+wallpaper_32.webp | category=minimal | license=CC0 | File:Minimalism (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Minimalism_(Unsplash).jpg
+wallpaper_33.webp | category=minimal | license=CC0 | File:Abandoned bus in San Pedro de Atacama (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Abandoned_bus_in_San_Pedro_de_Atacama_(Unsplash).jpg
+wallpaper_34.webp | category=minimal | license=CC0 | File:California High Desert (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:California_High_Desert_(Unsplash).jpg
+wallpaper_35.webp | category=minimal | license=CC0 | File:Desert (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Desert_(Unsplash).jpg
+wallpaper_36.webp | category=dark | license=CC0 | File:Backlit lime-green foliage framing a dark trunk, Potawatomi State Park, Wisconsin.jpg | https://commons.wikimedia.org/wiki/File:Backlit_lime-green_foliage_framing_a_dark_trunk,_Potawatomi_State_Park,_Wisconsin.jpg
+wallpaper_37.webp | category=dark | license=CC0 | File:Adrian Pelletier 2015 (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Adrian_Pelletier_2015_(Unsplash).jpg
+wallpaper_38.webp | category=dark | license=CC0 | File:Creek in the dark forest (Unsplash).jpg | https://commons.wikimedia.org/wiki/File:Creek_in_the_dark_forest_(Unsplash).jpg
+wallpaper_39.webp | category=dark | license=CC0 | File:Dark-forest-combo-1.JPG | https://commons.wikimedia.org/wiki/File:Dark-forest-combo-1.JPG
+wallpaper_40.webp | category=dark | license=CC0 | File:Dark-forest-combo-10.jpg | https://commons.wikimedia.org/wiki/File:Dark-forest-combo-10.jpg
