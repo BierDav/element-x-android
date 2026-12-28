@@ -497,7 +497,10 @@ class TimelinePresenter(
         val roomCallState = roomCallStatePresenter.present()
         val userEventPermissions by room.userEventPermissionsAsState()
         val renderReadReceipts by sessionPreferencesStore.isRenderReadReceiptsEnabled().collectAsState(initial = true)
-        val timelineRoomInfo by remember(typingNotificationState, roomCallState, roomInfo, renderReadReceipts) {
+        val locallyPinnedMessages by remember {
+            appPreferencesStore.getLocallyPinnedMessagesFlow(room.roomId.value)
+        }.collectAsState(initial = emptyList())
+        val timelineRoomInfo by remember(typingNotificationState, roomCallState, roomInfo, renderReadReceipts, locallyPinnedMessages) {
             derivedStateOf {
                 TimelineRoomInfo(
                     currentUserId = room.sessionId,
@@ -507,7 +510,7 @@ class TimelinePresenter(
                     userHasPermissionToSendMessage = userEventPermissions.canSendMessage,
                     userHasPermissionToSendReaction = userEventPermissions.canSendReaction,
                     roomCallState = roomCallState,
-                    pinnedEventIds = roomInfo.pinnedEventIds,
+                    pinnedEventIds = (roomInfo.pinnedEventIds + locallyPinnedMessages.map { EventId(it.eventId) }).toImmutableList(),
                     typingNotificationState = typingNotificationState,
                     predecessorRoom = room.predecessorRoom(),
                 )

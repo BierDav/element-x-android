@@ -13,10 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -43,15 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
@@ -63,29 +60,7 @@ import io.element.android.features.messages.impl.crypto.sendfailure.VerifiedUser
 import io.element.android.features.messages.impl.crypto.sendfailure.VerifiedUserSendFailure.None
 import io.element.android.features.messages.impl.crypto.sendfailure.VerifiedUserSendFailure.UnsignedDevice
 import io.element.android.features.messages.impl.timeline.a11y.a11yReactionAction
-import io.element.android.features.messages.impl.timeline.components.MessageShieldView
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemAttachmentsContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemAudioContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemEncryptedContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemFileContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemGalleryContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemImageContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemLegacyCallInviteContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemLocationContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemPollContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemRedactedContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemRtcNotificationContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemStateContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemStickerContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemTextBasedContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemUnknownContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVideoContent
-import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVoiceContent
-import io.element.android.features.messages.impl.utils.messagesummary.DefaultMessageSummaryFormatter
-import io.element.android.libraries.designsystem.components.avatar.Avatar
-import io.element.android.libraries.designsystem.components.avatar.AvatarSize
-import io.element.android.libraries.designsystem.components.avatar.AvatarType
 import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
@@ -98,8 +73,6 @@ import io.element.android.libraries.designsystem.theme.components.ListItemStyle
 import io.element.android.libraries.designsystem.theme.components.ModalBottomSheet
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.hide
-import io.element.android.libraries.matrix.ui.messages.sender.SenderName
-import io.element.android.libraries.matrix.ui.messages.sender.SenderNameMode
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.collections.immutable.ImmutableList
 
@@ -115,6 +88,8 @@ fun ActionListView(
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
+        // Show all the actions at once
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
     val coroutineScope = rememberCoroutineScope()
     val targetItem = (state.target as? ActionListState.Target.Success)?.event
@@ -163,6 +138,7 @@ fun ActionListView(
             onDismissRequest = ::onDismiss,
             modifier = modifier,
             scrollable = false,
+            dragHandle = null,
         ) {
             ActionListViewContent(
                 state = state,
@@ -199,27 +175,6 @@ private fun ActionListViewContent(
             LazyColumn(
                 modifier = modifier.fillMaxWidth()
             ) {
-                item {
-                    Column {
-                        MessageSummary(
-                            event = target.event,
-                            sentTimeFull = target.sentTimeFull,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .clearAndSetSemantics {},
-                        )
-                        if (target.event.messageShield != null) {
-                            MessageShieldView(
-                                shield = target.event.messageShield,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.height(14.dp))
-                        }
-                        HorizontalDivider()
-                    }
-                }
                 if (target.verifiedUserSendFailure != None) {
                     item {
                         VerifiedUserSendFailureView(
@@ -264,102 +219,6 @@ private fun ActionListViewContent(
     }
 }
 
-@Suppress("MultipleEmitters") // False positive
-@Composable
-private fun MessageSummary(
-    event: TimelineItem.Event,
-    sentTimeFull: String,
-    modifier: Modifier = Modifier,
-) {
-    val content: @Composable () -> Unit
-    val icon: @Composable () -> Unit = {
-        Avatar(
-            avatarData = event.senderAvatar.copy(size = AvatarSize.MessageActionSender),
-            avatarType = AvatarType.User,
-        )
-    }
-    val contentStyle = ElementTheme.typography.fontBodyMdRegular.copy(color = ElementTheme.colors.textSecondary)
-
-    @Composable
-    fun ContentForBody(body: String) {
-        Text(body, style = contentStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-
-    val context = LocalContext.current
-    val formatter = remember(context) { DefaultMessageSummaryFormatter(context) }
-    val textContent = remember(event.content) { formatter.format(event) }
-
-    when (event.content) {
-        is TimelineItemTextBasedContent,
-        is TimelineItemStateContent,
-        is TimelineItemEncryptedContent,
-        is TimelineItemRedactedContent,
-        is TimelineItemUnknownContent -> content = { ContentForBody(textContent) }
-        is TimelineItemLocationContent -> {
-            val body = when (event.content.mode) {
-                is TimelineItemLocationContent.Mode.Live -> stringResource(CommonStrings.common_shared_live_location)
-                is TimelineItemLocationContent.Mode.Static -> stringResource(CommonStrings.common_shared_location)
-            }
-            content = { ContentForBody(body) }
-        }
-        is TimelineItemImageContent -> {
-            content = { ContentForBody(event.content.bestDescription) }
-        }
-        is TimelineItemGalleryContent -> {
-            content = { ContentForBody(event.content.body) }
-        }
-        is TimelineItemAttachmentsContent -> {
-            content = { ContentForBody(event.content.body) }
-        }
-        is TimelineItemStickerContent -> {
-            content = { ContentForBody(event.content.bestDescription) }
-        }
-        is TimelineItemVideoContent -> {
-            content = { ContentForBody(event.content.bestDescription) }
-        }
-        is TimelineItemFileContent -> {
-            content = { ContentForBody(event.content.bestDescription) }
-        }
-        is TimelineItemAudioContent -> {
-            content = { ContentForBody(event.content.bestDescription) }
-        }
-        is TimelineItemVoiceContent -> {
-            content = { ContentForBody(textContent) }
-        }
-        is TimelineItemPollContent -> {
-            content = { ContentForBody(textContent) }
-        }
-        is TimelineItemLegacyCallInviteContent -> {
-            content = { ContentForBody(textContent) }
-        }
-        is TimelineItemRtcNotificationContent -> {
-            content = { ContentForBody(stringResource(CommonStrings.common_call_started)) }
-        }
-    }
-    Row(modifier = modifier) {
-        icon()
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row {
-                SenderName(
-                    modifier = Modifier.weight(1f),
-                    senderId = event.senderId,
-                    senderProfile = event.senderProfile,
-                    senderNameMode = SenderNameMode.ActionList,
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = sentTimeFull,
-                    style = ElementTheme.typography.fontBodyXsRegular,
-                    color = ElementTheme.colors.textSecondary,
-                    textAlign = TextAlign.End,
-                )
-            }
-            content()
-        }
-    }
-}
-
 private val emojiRippleRadius = 20.dp
 
 @Composable
@@ -373,11 +232,11 @@ private fun EmojiReactionsRow(
     Row(
         modifier = modifier.padding(end = 12.dp, top = 12.dp, bottom = 12.dp),
     ) {
-        val backgroundColor = ElementTheme.colors.bgCanvasDefault
-
         LazyRow(
             modifier = Modifier
                 .weight(1f, fill = true)
+                // Fade the emojis out, whatever the color of the sheet is
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     val gradientWidth = 24.dp.toPx()
                     val width = size.width
@@ -385,13 +244,14 @@ private fun EmojiReactionsRow(
 
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            0.0f to Color.Transparent,
-                            1.0f to backgroundColor,
+                            0.0f to Color.Black,
+                            1.0f to Color.Transparent,
                             startX = width - gradientWidth,
                             endX = width,
                         ),
                         topLeft = Offset(width - gradientWidth, 0f),
-                        size = Size(gradientWidth, size.height)
+                        size = Size(gradientWidth, size.height),
+                        blendMode = BlendMode.DstIn,
                     )
                 },
             contentPadding = PaddingValues(horizontal = 12.dp),

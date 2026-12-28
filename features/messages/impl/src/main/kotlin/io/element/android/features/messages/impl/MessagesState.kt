@@ -13,12 +13,11 @@ import io.element.android.features.messages.impl.actionlist.ActionListState
 import io.element.android.features.messages.impl.crypto.identity.IdentityChangeState
 import io.element.android.features.messages.impl.link.LinkState
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerState
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerState
+import io.element.android.features.messages.impl.pinned.navigation.PinNavigationState
 import io.element.android.features.messages.impl.timeline.TimelineState
 import io.element.android.features.messages.impl.timeline.components.customreaction.CustomReactionState
 import io.element.android.features.messages.impl.timeline.components.reactionsummary.ReactionSummaryState
 import io.element.android.features.messages.impl.timeline.components.receipt.bottomsheet.ReadReceiptBottomSheetState
-import io.element.android.features.messages.impl.timeline.isSelectionModeActive
 import io.element.android.features.messages.impl.timeline.protection.TimelineProtectionState
 import io.element.android.features.roomcall.api.RoomCallState
 import io.element.android.features.roommembermoderation.api.RoomMemberModerationState
@@ -55,7 +54,7 @@ data class MessagesState(
     val enableTextFormatting: Boolean,
     val roomCallState: RoomCallState,
     val appName: String,
-    val pinnedMessagesBannerState: PinnedMessagesBannerState,
+    val pinNavigationState: PinNavigationState,
     val dmUserVerificationState: IdentityState?,
     val dmUserStatus: DisplayedStatus?,
     val roomMemberModerationState: RoomMemberModerationState,
@@ -81,10 +80,6 @@ data class MessagesState(
         val eventId: EventId,
     ) : AsyncAction.Confirming
 }
-
-/** Whether the pinned messages banner should be shown. Selection mode takes over the screen, so no banner competes with it. */
-val MessagesState.showPinnedMessagesBanner: Boolean
-    get() = pinnedMessagesBannerState is PinnedMessagesBannerState.Visible && !timelineState.isSelectionModeActive
 
 /** Type of "shared history" icon to show in the top bar. */
 enum class SharedHistoryIcon {

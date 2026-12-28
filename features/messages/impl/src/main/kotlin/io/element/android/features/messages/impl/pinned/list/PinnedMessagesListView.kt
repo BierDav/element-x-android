@@ -175,7 +175,7 @@ private fun PinnedMessagesListEmpty(
         ),
         contentAlignment = Alignment.Center,
     ) {
-        val pinActionText = stringResource(id = CommonStrings.action_pin)
+        val pinActionText = stringResource(id = CommonStrings.action_pin_message)
         IconTitleSubtitleMolecule(
             title = stringResource(id = R.string.screen_pinned_timeline_empty_state_headline),
             subTitle = stringResource(id = R.string.screen_pinned_timeline_empty_state_description, pinActionText),

@@ -36,7 +36,7 @@ import io.element.android.features.messages.impl.crypto.identity.IdentityChangeS
 import io.element.android.features.messages.impl.link.LinkState
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerEvent
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerState
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerState
+import io.element.android.features.messages.impl.pinned.navigation.PinNavigationState
 import io.element.android.features.messages.impl.timeline.MarkAsFullyRead
 import io.element.android.features.messages.impl.timeline.SelectionAction
 import io.element.android.features.messages.impl.timeline.SelectionState
@@ -95,6 +95,7 @@ import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.room.RoomInfo
 import io.element.android.libraries.matrix.api.room.RoomMembersState
 import io.element.android.libraries.matrix.api.room.history.RoomHistoryVisibility
+import io.element.android.libraries.matrix.api.room.powerlevels.use
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.SendTarget
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
@@ -113,6 +114,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -133,7 +135,7 @@ class MessagesPresenter(
     private val customReactionPresenter: Presenter<CustomReactionState>,
     private val reactionSummaryPresenter: Presenter<ReactionSummaryState>,
     private val readReceiptBottomSheetPresenter: Presenter<ReadReceiptBottomSheetState>,
-    private val pinnedMessagesBannerPresenter: Presenter<PinnedMessagesBannerState>,
+    private val pinNavigationPresenter: Presenter<PinNavigationState>,
     private val roomCallStatePresenter: Presenter<RoomCallState>,
     private val roomMemberModerationPresenter: Presenter<RoomMemberModerationState>,
     private val snackbarDispatcher: SnackbarDispatcher,
@@ -187,7 +189,7 @@ class MessagesPresenter(
         val customReactionState = customReactionPresenter.present()
         val reactionSummaryState = reactionSummaryPresenter.present()
         val readReceiptBottomSheetState = readReceiptBottomSheetPresenter.present()
-        val pinnedMessagesBannerState = pinnedMessagesBannerPresenter.present()
+        val pinNavigationState = pinNavigationPresenter.present()
         val roomCallState = roomCallStatePresenter.present()
         val roomMemberModerationState = roomMemberModerationPresenter.present()
         val threadsList by produceState(persistentListOf()) {
@@ -373,7 +375,7 @@ class MessagesPresenter(
             enableTextFormatting = MessageComposerConfig.ENABLE_RICH_TEXT_EDITING,
             roomCallState = roomCallState,
             appName = buildMeta.applicationName,
-            pinnedMessagesBannerState = pinnedMessagesBannerState,
+            pinNavigationState = pinNavigationState,
             dmUserVerificationState = dmUserVerificationState,
             dmUserStatus = roomInfo.dmUserStatus(),
             roomMemberModerationState = roomMemberModerationState,
@@ -493,6 +495,11 @@ class MessagesPresenter(
                 kind = PinUnpinAction.Kind.Pin,
             )
         )
+        val canPinForEveryone = room.roomPermissions().use(false) { it.canOwnUserPinUnpin() }
+        if (!canPinForEveryone) {
+            appPreferencesStore.setMessageLocallyPinned(room.roomId.value, targetEvent.eventId.value, targetEvent.sentTimeMillis, pinned = true)
+            return
+        }
         timelineController.invokeOnCurrentTimeline {
             pinEvent(targetEvent.eventId)
                 .onFailure {
@@ -510,6 +517,12 @@ class MessagesPresenter(
                 kind = PinUnpinAction.Kind.Unpin,
             )
         )
+        val isLocallyPinned = appPreferencesStore.getLocallyPinnedMessagesFlow(room.roomId.value).first()
+            .any { it.eventId == targetEvent.eventId.value }
+        if (isLocallyPinned) {
+            appPreferencesStore.setMessageLocallyPinned(room.roomId.value, targetEvent.eventId.value, targetEvent.sentTimeMillis, pinned = false)
+            return
+        }
         timelineController.invokeOnCurrentTimeline {
             unpinEvent(targetEvent.eventId)
                 .onFailure {
