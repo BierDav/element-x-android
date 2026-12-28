@@ -23,6 +23,7 @@ fun AppDeveloperSettingsPage(
     state: AppDeveloperSettingsState,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    apkUpdates: @Composable () -> Unit = {},
     extraOptions: @Composable () -> Unit = {},
 ) {
     BackHandler(
@@ -35,6 +36,7 @@ fun AppDeveloperSettingsPage(
         },
         title = "Application developer options",
     ) {
+        apkUpdates()
         AppDeveloperSettingsView(
             state = state,
             modifier = Modifier.padding(top = 8.dp)

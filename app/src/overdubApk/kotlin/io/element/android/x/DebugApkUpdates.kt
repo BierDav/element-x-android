@@ -8,7 +8,12 @@
 package io.element.android.x
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,9 +24,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -32,7 +37,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import at.quickme.overdub.Overdub
 import at.quickme.overdub.OverdubHost
 import at.quickme.overdub.android.ApkUpdateState
-import at.quickme.overdub.android.ApkUpdates
 import at.quickme.overdub.android.OverdubUpdateDialog
 import at.quickme.overdub.android.rememberApkUpdates
 import at.quickme.overdub.app.OverdubApp
@@ -41,6 +45,7 @@ import at.quickme.overdub.dev.OverdubDev
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
+import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.preferences.api.ApkUpdatesRenderer
 import io.element.android.libraries.designsystem.components.list.ListItemContent
@@ -48,6 +53,7 @@ import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.IconSource
 import io.element.android.libraries.designsystem.theme.components.ListItem
+import io.element.android.libraries.designsystem.theme.components.Surface
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.services.appnavstate.api.AppForegroundStateService
@@ -67,7 +73,7 @@ class DebugApkUpdates(
         context.getSharedPreferences("overdub-sources", Context.MODE_PRIVATE),
         host.devServer.takeIf { BuildConfig.OVERDUB_LOCAL_DEV },
     )
-    private var installRequested by mutableStateOf(false)
+    private var showSettings by mutableStateOf(false)
 
     @Composable
     override fun Observe(content: @Composable () -> Unit) {
@@ -75,6 +81,7 @@ class DebugApkUpdates(
         val inCall by foreground.isInCall.collectAsState()
         val ringing by foreground.hasRingingCall.collectAsState()
         val selected = sources.selected
+        var installRequested by remember(selected) { mutableStateOf(false) }
         val idle = location.navigationState is NavigationState.Session && !inCall && !ringing
         val safe = sources.canInstall(idle, installRequested)
         val groups = sources.groups
@@ -103,38 +110,75 @@ class DebugApkUpdates(
         LaunchedEffect(state) {
             if (state == ApkUpdateState.Idle || state is ApkUpdateState.Failed) installRequested = false
         }
-        PreviewContent(host, selected, onStatus = updates::onStatus, content = content)
-        if (safe && (state == ApkUpdateState.AwaitingApproval || state == ApkUpdateState.AwaitingShizuku || state is ApkUpdateState.Available)) {
+        var manualCheck by remember(selected, state == ApkUpdateState.Checking || state == ApkUpdateState.Idle) { mutableStateOf(false) }
+        val offMain = selected != mainTrack
+        val topInset = if (offMain) Modifier.background(ElementTheme.colors.bgAccentSubtle).statusBarsPadding() else Modifier
+        Column(Modifier.fillMaxSize().then(topInset)) {
+            if (offMain) {
+                OverdubBar(sources) { showSettings = !showSettings }
+            }
+            Box(Modifier.fillMaxSize()) {
+                Box(if (showSettings) Modifier.clearAndSetSemantics {} else Modifier) {
+                    PreviewContent(host, selected, onStatus = {
+                        sources.status = it
+                        updates.onStatus(it)
+                    }, content = content)
+                }
+                if (showSettings) {
+                    val close = { showSettings = false }
+                    BackHandler(onBack = close)
+                    Surface {
+                        OverdubPage(
+                            sources = sources,
+                            state = state,
+                            manualCheck = manualCheck,
+                            onBack = close,
+                            onSelect = { source ->
+                                if (source != selected) {
+                                    sources.select(source)
+                                    if (state == ApkUpdateState.Ready && groups != sources.groups) updates.dismiss()
+                                }
+                            },
+                            onInstall = {
+                                installRequested = true
+                                if (state == ApkUpdateState.Idle) {
+                                    manualCheck = true
+                                    updates.checkForUpdates(manual = true)
+                                }
+                            },
+                            onCheck = {
+                                if (state == ApkUpdateState.Ready) {
+                                    installRequested = true
+                                } else {
+                                    manualCheck = true
+                                    updates.checkForUpdates(manual = true)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        val showDialog = when {
+            state == ApkUpdateState.AwaitingApproval || state == ApkUpdateState.AwaitingShizuku -> safe
+            state is ApkUpdateState.Available -> safe || showSettings
+            else -> showSettings
+        }
+        if (showDialog) {
             OverdubUpdateDialog(updates)
         }
     }
 
     @Composable
     override fun Render(modifier: Modifier) {
-        val updates = ApkUpdates.get(LocalContext.current)
-        val state by updates.state.collectAsState()
-        var manualCheck by remember(state == ApkUpdateState.Checking || state == ApkUpdateState.Idle) { mutableStateOf(false) }
-
-        fun check() {
-            if (state == ApkUpdateState.Ready) {
-                installRequested = true
-            } else {
-                manualCheck = true
-                updates.checkForUpdates(manual = true)
-            }
-        }
-
-        Column(modifier) {
-            DebugApkUpdateRow(state, manualCheck, ::check)
-            InstallNowButton(state) {
-                installRequested = true
-                if (state == ApkUpdateState.Idle) check()
-            }
-            ShizukuPreference()
-        }
-        if (state is ApkUpdateState.Failed || state is ApkUpdateState.Downloading || state == ApkUpdateState.Verifying) {
-            OverdubUpdateDialog(updates)
-        }
+        ListItem(
+            modifier = modifier,
+            content = { Text(stringResource(R.string.screen_settings_overdub_title)) },
+            leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Code())),
+            trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.ChevronRight())),
+            supportingContent = { Text(sources.summary()) },
+            onClick = { showSettings = true },
+        )
     }
 }
 
