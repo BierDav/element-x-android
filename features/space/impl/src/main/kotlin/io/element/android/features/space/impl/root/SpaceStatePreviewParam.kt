@@ -13,15 +13,20 @@ import androidx.compose.ui.tooling.preview.datasource.LoremIpsum
 import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteState
 import io.element.android.features.invite.api.acceptdecline.anAcceptDeclineInviteState
 import io.element.android.libraries.architecture.AsyncAction
+import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.room.CallIntentConsensus
 import io.element.android.libraries.matrix.api.room.CurrentUserMembership
 import io.element.android.libraries.matrix.api.room.RoomInfo
+import io.element.android.libraries.matrix.api.room.RoomType
 import io.element.android.libraries.matrix.api.room.history.RoomHistoryVisibility
 import io.element.android.libraries.matrix.api.room.join.JoinRule
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
+import io.element.android.libraries.matrix.ui.components.SpaceChat
+import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.previewutils.room.aSpaceRoom
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -62,6 +67,11 @@ open class SpaceStatePreviewParam : PreviewParameterProvider<SpaceState> {
                 selectedRoomIds = setOf(RoomId("!spaceId0:example.com")),
                 removeRoomsAction = AsyncAction.ConfirmingNoParams,
             ),
+            aSpaceRoom(displayName = "General", roomType = RoomType.Room, state = CurrentUserMembership.JOINED).let { room ->
+                aSpaceState(children = listOf(room)).copy(
+                    chats = persistentMapOf(room.roomId to SpaceChat(room.roomId, room.getAvatarData(AvatarSize.SpaceChat), "Alice: Hello", "12:45", 2))
+                )
+            },
         )
 }
 

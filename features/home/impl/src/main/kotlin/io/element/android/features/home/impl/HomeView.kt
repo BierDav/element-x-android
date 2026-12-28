@@ -317,7 +317,7 @@ private fun HomeScaffold(
                                 .padding(outerPadding)
                                 .consumeWindowInsets(outerPadding),
                             contentPadding = lazyColumnContentPadding + contentPadding,
-                            state = state.homeSpacesState,
+                            state = requireNotNull(state.homeSpacesState),
                             lazyListState = spacesLazyListState,
                             onSpaceClick = { spaceId ->
                                 onRoomClick(spaceId)

@@ -64,6 +64,7 @@ import io.element.android.libraries.matrix.api.room.RoomNotificationMode
 import io.element.android.libraries.matrix.api.user.DisplayedStatus
 import io.element.android.libraries.matrix.ui.components.DisplayNameWithStatus
 import io.element.android.libraries.matrix.ui.components.InviteSenderView
+import io.element.android.libraries.matrix.ui.components.unreadIndicatorCount
 import io.element.android.libraries.matrix.ui.model.InviteSender
 import io.element.android.libraries.ui.strings.CommonStrings
 import timber.log.Timber
@@ -389,19 +390,14 @@ private fun MessagePreviewAndIndicatorRow(
 internal fun RoomListRoomSummary.unreadIndicatorCount(
     showUnreadCount: Boolean,
     showAllActivity: Boolean,
-): Long? {
-    val isMuted = userDefinedNotificationMode == RoomNotificationMode.MUTE
-    return when {
-        // Show only unread notifications when the room is not muted and there are unread notifications
-        !isMuted && numberOfUnreadNotifications > 0 -> if (showUnreadCount) numberOfUnreadNotifications else 0
-        // If the room is manually marked as unread, show a dot regardless of the number of unread messages
-        isMarkedUnread -> 0
-        // Otherwise, show a dot for unread messages when showAllActivity is true and there are unread messages
-        showAllActivity -> if (numberOfUnreadMessages > 0) 0 else null
-        // Or don't display anything
-        else -> null
-    }
-}
+): Long? = unreadIndicatorCount(
+    muted = userDefinedNotificationMode == RoomNotificationMode.MUTE,
+    notifications = numberOfUnreadNotifications,
+    messages = numberOfUnreadMessages,
+    markedUnread = isMarkedUnread,
+    showUnreadCount = showUnreadCount,
+    showAllActivity = showAllActivity,
+)
 
 @Composable
 private fun InviteNameAndIndicatorRow(

@@ -9,9 +9,14 @@
 package io.element.android.features.home.impl.spaces
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
+import io.element.android.libraries.matrix.ui.components.SpaceChat
+import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.previewutils.room.aSpaceRoom
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 
@@ -34,6 +39,16 @@ open class HomeSpacesStatePreviewParam : PreviewParameterProvider<HomeSpacesStat
                 space = CurrentSpace.Root,
                 spaceRooms = emptyList(),
             ),
+            aHomeSpacesState().let { state ->
+                val chat = aSpaceRoom(roomId = RoomId("!general:example.com"), displayName = "General")
+                state.copy(
+                    chats = persistentMapOf(
+                        state.spaceRooms.first().roomId to persistentListOf(
+                            SpaceChat(chat.roomId, chat.getAvatarData(AvatarSize.SpaceChat), "Alice: See you there", "12:45", 3)
+                        )
+                    )
+                )
+            },
         )
 }
 

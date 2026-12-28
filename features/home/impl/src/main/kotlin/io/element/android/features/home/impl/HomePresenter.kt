@@ -96,7 +96,6 @@ class HomePresenter(
                 }
         }
         val roomListState = roomListPresenter.present()
-        val homeSpacesState = homeSpacesPresenter.present()
         var currentHomeNavigationBarItemOrdinal by rememberSaveable { mutableIntStateOf(HomeNavigationBarItem.Chats.ordinal) }
         val currentHomeNavigationBarItem by remember {
             derivedStateOf {
@@ -132,7 +131,7 @@ class HomePresenter(
             hasNetworkConnection = isOnline,
             currentHomeNavigationBarItem = currentHomeNavigationBarItem,
             roomListState = roomListState,
-            homeSpacesState = homeSpacesState,
+            homeSpacesState = if (currentHomeNavigationBarItem == HomeNavigationBarItem.Spaces) homeSpacesPresenter.present() else null,
             snackbarMessage = snackbarMessage,
             canReportBug = canReportBug,
             showMultiAccountAnnouncement = showMultiAccountAnnouncement,
