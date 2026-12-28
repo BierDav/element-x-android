@@ -24,8 +24,7 @@ import io.element.android.features.messages.impl.link.aLinkState
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerEvent
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerState
 import io.element.android.features.messages.impl.messagecomposer.aMessageComposerState
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerState
-import io.element.android.features.messages.impl.pinned.banner.aLoadedPinnedMessagesBannerState
+import io.element.android.features.messages.impl.pinned.navigation.aPinNavigationState
 import io.element.android.features.messages.impl.threads.list.aThreadListItem
 import io.element.android.features.messages.impl.timeline.FakeMarkAsFullyRead
 import io.element.android.features.messages.impl.timeline.MarkAsFullyRead
@@ -131,6 +130,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -177,7 +177,7 @@ class MessagesPresenterTest {
     }
 
     @Test
-    fun `present - selection mode hides the live location and pinned messages banners`() = runTest {
+    fun `present - selection mode hides the live location banner`() = runTest {
         val liveLocationShareManager = FakeActiveLiveLocationShareManager(
             startShareLambda = { _, _ -> Result.success(Unit) },
         )
@@ -192,9 +192,6 @@ class MessagesPresenterTest {
         presenter.testWithLifecycleOwner {
             val state = consumeItemsUntilTimeout().last()
             assertThat(state.showLiveLocationShareBanner).isFalse()
-            // The banner presenter still reports pinned messages: only the derived visibility accounts for selection mode.
-            assertThat(state.pinnedMessagesBannerState).isInstanceOf(PinnedMessagesBannerState.Visible::class.java)
-            assertThat(state.showPinnedMessagesBanner).isFalse()
         }
     }
 
@@ -1111,6 +1108,27 @@ class MessagesPresenterTest {
     }
 
     @Test
+    fun `present - messages are pinned on the device only without the permission`() = runTest {
+        val store = InMemoryAppPreferencesStore()
+        val room = FakeJoinedRoom(
+            baseRoom = FakeBaseRoom(roomPermissions = roomPermissions(canPinUnpin = false)),
+            typingNoticeResult = { Result.success(Unit) },
+        )
+        val presenter = createMessagesPresenter(joinedRoom = room, appPreferencesStore = store)
+        presenter.testWithLifecycleOwner {
+            val messageEvent = aMessageEvent(content = aTimelineItemTextContent())
+            val initialState = awaitItem()
+            initialState.eventSink(MessagesEvent.HandleAction(TimelineItemAction.Pin, messageEvent))
+            testScheduler.runCurrent()
+            assertThat(store.getLocallyPinnedMessagesFlow(room.roomId.value).first().map { it.eventId }).containsExactly(messageEvent.eventId!!.value)
+            initialState.eventSink(MessagesEvent.HandleAction(TimelineItemAction.Unpin, messageEvent))
+            testScheduler.runCurrent()
+            assertThat(store.getLocallyPinnedMessagesFlow(room.roomId.value).first()).isEmpty()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `present - handle action unpin`() = runTest {
         val successUnpinEventLambda = lambdaRecorder { _: EventId -> Result.success(true) }
         val failureUnpinEventLambda = lambdaRecorder { _: EventId -> Result.failure<Boolean>(AN_EXCEPTION) }
@@ -1710,7 +1728,7 @@ class MessagesPresenterTest {
             customReactionPresenter = { aCustomReactionState() },
             reactionSummaryPresenter = { aReactionSummaryState() },
             readReceiptBottomSheetPresenter = { aReadReceiptBottomSheetState() },
-            pinnedMessagesBannerPresenter = { aLoadedPinnedMessagesBannerState() },
+            pinNavigationPresenter = { aPinNavigationState() },
             roomCallStatePresenter = { aStandByCallState() },
             roomMemberModerationPresenter = roomMemberModerationPresenter,
             snackbarDispatcher = SnackbarDispatcher(),

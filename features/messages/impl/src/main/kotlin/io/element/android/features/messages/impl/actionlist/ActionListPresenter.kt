@@ -112,6 +112,10 @@ class DefaultActionListPresenter(
             room.roomInfoFlow.map { it.pinnedEventIds }
         }.collectAsState(initial = persistentListOf())
 
+        val locallyPinnedMessages by remember {
+            appPreferencesStore.getLocallyPinnedMessagesFlow(room.roomId.value)
+        }.collectAsState(initial = emptyList())
+
         val isThreadsEnabled = featureFlagService.isFeatureEnabledFlow(FeatureFlags.Threads).collectAsState(false)
 
         fun handleEvent(event: ActionListEvent) {
@@ -122,6 +126,7 @@ class DefaultActionListPresenter(
                     usersEventPermissions = event.userEventPermissions,
                     isDeveloperModeEnabled = isDeveloperModeEnabled,
                     pinnedEventIds = pinnedEventIds,
+                    isLocallyPinned = locallyPinnedMessages.any { it.eventId == event.event.eventId?.value },
                     target = target,
                     isThreadsEnabled = isThreadsEnabled.value,
                 )
@@ -139,6 +144,7 @@ class DefaultActionListPresenter(
         usersEventPermissions: UserEventPermissions,
         isDeveloperModeEnabled: Boolean,
         pinnedEventIds: ImmutableList<EventId>,
+        isLocallyPinned: Boolean,
         target: MutableState<ActionListState.Target>,
         isThreadsEnabled: Boolean,
     ) = launch {
@@ -149,6 +155,7 @@ class DefaultActionListPresenter(
             usersEventPermissions = usersEventPermissions,
             isDeveloperModeEnabled = isDeveloperModeEnabled,
             isEventPinned = pinnedEventIds.contains(timelineItem.eventId),
+            isLocallyPinned = isLocallyPinned,
             isThreadsEnabled = isThreadsEnabled,
         )
 
@@ -182,6 +189,7 @@ class DefaultActionListPresenter(
         usersEventPermissions: UserEventPermissions,
         isDeveloperModeEnabled: Boolean,
         isEventPinned: Boolean,
+        isLocallyPinned: Boolean,
         isThreadsEnabled: Boolean,
     ): List<TimelineItemAction> {
         val canRedact = timelineItem.isMine && usersEventPermissions.canRedactOwn || !timelineItem.isMine && usersEventPermissions.canRedactOther
@@ -225,12 +233,12 @@ class DefaultActionListPresenter(
             if (canRedact && timelineItem.content is TimelineItemPollContent && !timelineItem.content.isEnded) {
                 add(TimelineItemAction.EndPoll)
             }
-            val canPinUnpin = usersEventPermissions.canPinUnpin && timelineItem.isRemote
-            if (canPinUnpin) {
-                if (isEventPinned) {
-                    add(TimelineItemAction.Unpin)
-                } else {
-                    add(TimelineItemAction.Pin)
+            if (timelineItem.isRemote) {
+                when {
+                    isLocallyPinned -> add(TimelineItemAction.Unpin)
+                    // Without the permission, the message is pinned on this device only
+                    !isEventPinned -> add(TimelineItemAction.Pin)
+                    usersEventPermissions.canPinUnpin -> add(TimelineItemAction.Unpin)
                 }
             }
             if (timelineItem.content.canBeCopied()) {

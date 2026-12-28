@@ -17,8 +17,8 @@ import io.element.android.features.messages.impl.crypto.sendfailure.resolve.Reso
 import io.element.android.features.messages.impl.crypto.sendfailure.resolve.ResolveVerifiedUserSendFailureState
 import io.element.android.features.messages.impl.link.LinkPresenter
 import io.element.android.features.messages.impl.link.LinkState
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerPresenter
-import io.element.android.features.messages.impl.pinned.banner.PinnedMessagesBannerState
+import io.element.android.features.messages.impl.pinned.navigation.PinNavigationPresenter
+import io.element.android.features.messages.impl.pinned.navigation.PinNavigationState
 import io.element.android.features.messages.impl.timeline.components.customreaction.CustomReactionPresenter
 import io.element.android.features.messages.impl.timeline.components.customreaction.CustomReactionState
 import io.element.android.features.messages.impl.timeline.components.reactionsummary.ReactionSummaryPresenter
@@ -36,7 +36,7 @@ import io.element.android.libraries.di.RoomScope
 @BindingContainer
 interface MessagesBindingContainer {
     @Binds
-    fun bindPinnedMessagesBannerPresenter(presenter: PinnedMessagesBannerPresenter): Presenter<PinnedMessagesBannerState>
+    fun bindPinNavigationPresenter(presenter: PinNavigationPresenter): Presenter<PinNavigationState>
 
     @Binds
     fun bindResolveVerifiedUserSendFailurePresenter(presenter: ResolveVerifiedUserSendFailurePresenter): Presenter<ResolveVerifiedUserSendFailureState>

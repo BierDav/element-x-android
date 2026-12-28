@@ -256,6 +256,20 @@ tests = [
 ]
 
 [[patch]]
+id = "quickme-pins"
+summary = "Pin messages on the device when the room does not allow it, go through them from the top bar, and show every message action at once"
+paths = [
+    "libraries/preferences/**/LocallyPinnedMessage.kt",
+    "features/messages/impl/**/pinned/navigation/**",
+    "features/messages/impl/**/actionlist/**",
+    "features/messages/impl/**/di/MessagesBindingContainer.kt",
+    "features/messages/impl/**/MessagesState*.kt",
+    "features/messages/impl/**/MessagesPresenter*.kt",
+    "features/messages/impl/**/timeline/TimelinePresenter.kt",
+]
+tests = ["PinNavigationPresenterTest", "ActionListPresenterTest", "MessagesPresenterTest", "MessagesViewTest"]
+
+[[patch]]
 id = "quickme-chat-appearance"
 summary = "Choose the glow and colors of messages, hide chat filters, play bridged GIFs inline and take photos next to the recent gallery"
 paths = [
