@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -197,4 +198,23 @@ fun ElementTheme(
             content = content
         )
     }
+}
+
+/**
+ * Replaces the color of the primary and secondary texts for [content].
+ */
+@Composable
+fun ElementThemeTextColor(
+    textColor: Color,
+    content: @Composable () -> Unit,
+) {
+    val current = LocalCompoundColors.current
+    val colors = remember(current, textColor) {
+        current.copy(textPrimary = textColor, textSecondary = textColor.copy(alpha = 0.7f))
+    }
+    CompositionLocalProvider(
+        LocalCompoundColors provides colors,
+        LocalContentColor provides textColor,
+        content = content,
+    )
 }

@@ -24,6 +24,7 @@ data class MessageComposerState(
     val mode: MessageComposerMode,
     val isInThreadTimeline: Boolean,
     val showAttachmentSourcePicker: Boolean,
+    val showCamera: Boolean,
     val emojiPickerState: ComposerEmojiPickerState,
     val showTextFormatting: Boolean,
     val canShareLocation: Boolean,

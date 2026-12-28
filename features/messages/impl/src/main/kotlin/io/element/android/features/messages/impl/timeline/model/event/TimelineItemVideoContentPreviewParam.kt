@@ -22,6 +22,7 @@ open class TimelineItemVideoContentPreviewParam : PreviewParameterProvider<Timel
             aTimelineItemVideoContent(aspectRatio = 1.5f),
             aTimelineItemVideoContent(thumbnailMediaSource = MediaSource("https://example.com/thumbnail.jpg")),
             aTimelineItemVideoContent(blurhash = null),
+            aTimelineItemVideoContent(isGif = true),
         )
 }
 
@@ -31,6 +32,7 @@ fun aTimelineItemVideoContent(
     caption: String? = null,
     mediaSource: MediaSource = MediaSource(""),
     thumbnailMediaSource: MediaSource? = null,
+    isGif: Boolean = false,
 ) = TimelineItemVideoContent(
     filename = "Video.mp4",
     fileSize = 14 * 1024 * 1024L,
@@ -48,5 +50,6 @@ fun aTimelineItemVideoContent(
     thumbnailHeight = 300,
     mimeType = MimeTypes.Mp4,
     formattedFileSize = "14MB",
-    fileExtension = "mp4"
+    fileExtension = "mp4",
+    isGif = isGif,
 )

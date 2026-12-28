@@ -10,6 +10,7 @@ package io.element.android.features.home.impl.filters
 
 import io.element.android.features.home.impl.R
 import io.element.android.libraries.matrix.api.roomlist.RoomListFilter as MatrixRoomListFilter
+import io.element.android.libraries.preferences.api.store.ChatListFilter
 
 /**
  * Enum class representing the different filters that can be applied to the room list.
@@ -42,5 +43,16 @@ fun RoomListFilter.into(): MatrixRoomListFilter {
         RoomListFilter.Mentions -> MatrixRoomListFilter.Mentions
         RoomListFilter.Favourites -> MatrixRoomListFilter.Favorite
         RoomListFilter.Invites -> MatrixRoomListFilter.Invite
+    }
+}
+
+fun RoomListFilter.toChatListFilter(): ChatListFilter {
+    return when (this) {
+        RoomListFilter.Rooms -> ChatListFilter.Rooms
+        RoomListFilter.People -> ChatListFilter.People
+        RoomListFilter.Unread -> ChatListFilter.Unread
+        RoomListFilter.Mentions -> ChatListFilter.Mentions
+        RoomListFilter.Favourites -> ChatListFilter.Favourites
+        RoomListFilter.Invites -> ChatListFilter.Invites
     }
 }

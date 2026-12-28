@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import coil3.compose.AsyncImage
 import io.element.android.compound.tokens.generated.CompoundIcons
+import io.element.android.features.messages.impl.timeline.gif.GifVideoPlayer
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVideoContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVideoContentPreviewParam
 import io.element.android.features.messages.impl.timeline.model.event.aTimelineItemVideoContent
@@ -58,15 +59,31 @@ fun TimelineItemVideoView(
     onShowContentClick: () -> Unit,
     contentValidationState: ContentValidationState,
     modifier: Modifier = Modifier,
+    gifFilePath: String? = null,
 ) {
     val isTalkbackActive = isTalkbackActive()
     val a11yLabel = stringResource(CommonStrings.common_video)
     val description = content.caption?.let { "$a11yLabel: $it" } ?: a11yLabel
+    val clickModifier = if (!isTalkbackActive && onContentClick != null) {
+        Modifier
+            .combinedClickable(
+                interactionSource = null,
+                indication = ripple(),
+                onClick = onContentClick,
+                onLongClick = onLongClick,
+            )
+            .onKeyboardContextMenuAction(onLongClick)
+    } else {
+        Modifier
+    }
     Column(modifier = modifier.wrapContentWidth(Alignment.CenterHorizontally)) {
         val eventContentValidation by contentValidationState.collectOverallState()
         val isContentBeingValidated = !eventContentValidation.isValidated()
         TimelineItemAspectRatioBox(
-            modifier = Modifier.blurHashBackground(content.blurHash, alpha = 0.9f),
+            maxHeight = if (content.isGif) MAX_GIF_HEIGHT_IN_DP else MAX_HEIGHT_IN_DP,
+            modifier = Modifier
+                .gifWidth(content.isGif)
+                .blurHashBackground(content.blurHash, alpha = 0.9f),
             aspectRatio = coerceRatioWhenHidingContent(content.aspectRatio, hideMediaContent),
             contentAlignment = Alignment.Center,
         ) {
@@ -77,20 +94,7 @@ fun TimelineItemVideoView(
                 AsyncImage(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (!isTalkbackActive && onContentClick != null) {
-                                Modifier
-                                    .combinedClickable(
-                                        interactionSource = null,
-                                        indication = ripple(),
-                                        onClick = onContentClick,
-                                        onLongClick = onLongClick,
-                                    )
-                                    .onKeyboardContextMenuAction(onLongClick)
-                            } else {
-                                Modifier
-                            }
-                        ),
+                        .then(clickModifier),
                     model = MediaRequestData(
                         source = content.thumbnailSource,
                         kind = MediaRequestData.Kind.Thumbnail(
@@ -113,7 +117,13 @@ fun TimelineItemVideoView(
                     },
                 )
 
-                if (!isContentBeingValidated) {
+                if (isContentBeingValidated) {
+                    CircularProgressIndicator()
+                } else if (content.isGif) {
+                    if (gifFilePath != null) {
+                        GifVideoPlayer(filePath = gifFilePath, modifier = Modifier.matchParentSize().then(clickModifier))
+                    }
+                } else {
                     Box(
                         modifier = Modifier.roundedBackground(),
                         contentAlignment = Alignment.Center,
@@ -125,8 +135,6 @@ fun TimelineItemVideoView(
                             modifier = Modifier.semantics { hideFromAccessibility() }
                         )
                     }
-                } else {
-                    CircularProgressIndicator()
                 }
             }
         }

@@ -228,6 +228,7 @@ private fun HomeScaffold(
                 spaceFiltersState = roomListState.spaceFiltersState,
                 canReportBug = state.canReportBug,
                 isViewingArchived = roomListState.isViewingArchived,
+                onOpenArchivedView = { roomListState.eventSink(RoomListEvent.ToggleArchivedView(showArchived = true)) },
                 onExitArchivedView = { roomListState.eventSink(RoomListEvent.ToggleArchivedView(showArchived = false)) },
             )
         },
@@ -303,7 +304,6 @@ private fun HomeScaffold(
                             onCreateRoomClick = onStartChatClick,
                             contentPadding = lazyColumnContentPadding + contentPadding,
                             isViewingArchived = roomListState.isViewingArchived,
-                            archivedRoomsCount = roomListState.archivedRoomsCount,
                             modifier = Modifier
                                 .padding(outerPadding)
                                 .consumeWindowInsets(outerPadding)
