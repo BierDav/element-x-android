@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.matrix.api.notification
 
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
@@ -43,8 +44,8 @@ data class NotificationData(
 ) {
     fun getDisambiguatedDisplayName(userId: UserId): String = when {
         senderDisplayName.isNullOrBlank() -> userId.value
-        senderIsNameAmbiguous -> "$senderDisplayName ($userId)"
-        else -> senderDisplayName
+        senderIsNameAmbiguous -> "${BridgeNameSuffix.strip(senderDisplayName)} ($userId)"
+        else -> BridgeNameSuffix.strip(senderDisplayName)
     }
 }
 

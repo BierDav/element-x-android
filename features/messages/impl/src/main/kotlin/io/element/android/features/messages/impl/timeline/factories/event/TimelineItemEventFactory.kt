@@ -32,8 +32,8 @@ import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.permalink.PermalinkParser
 import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
 import io.element.android.libraries.matrix.api.timeline.item.EventThreadInfo
+import io.element.android.libraries.matrix.api.timeline.item.event.ProfileDetails
 import io.element.android.libraries.matrix.api.timeline.item.event.getAvatarUrl
-import io.element.android.libraries.matrix.api.timeline.item.event.getDisambiguatedDisplayName
 import io.element.android.libraries.matrix.ui.messages.reply.map
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -73,7 +73,8 @@ class TimelineItemEventFactory(
             useRelative = true,
         )
         val parsedSender = BridgeDisplayNameParser.parse(
-            rawName = senderProfile.getDisambiguatedDisplayName(currentSender),
+            // The marker of the bridge is only in the original name
+            rawName = (senderProfile as? ProfileDetails.Ready)?.displayName ?: currentSender.value,
             hintIds = listOf(currentSender.value),
         )
         val senderAvatarData = AvatarData(

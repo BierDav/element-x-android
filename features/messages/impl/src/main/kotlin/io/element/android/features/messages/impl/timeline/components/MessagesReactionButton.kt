@@ -9,9 +9,7 @@
 package io.element.android.features.messages.impl.timeline.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +27,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +46,8 @@ import io.element.android.libraries.designsystem.modifiers.onKeyboardContextMenu
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.text.toDp
+import io.element.android.libraries.designsystem.theme.LocalChatAppearance
+import io.element.android.libraries.designsystem.theme.chatGlow
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.Surface
 import io.element.android.libraries.designsystem.theme.components.Text
@@ -70,12 +69,6 @@ fun MessagesReactionButton(
         ElementTheme.colors.bgSubtleSecondary
     }
 
-    val borderColor = if (content.isHighlighted) {
-        ElementTheme.colors.borderInteractivePrimary
-    } else {
-        buttonColor
-    }
-
     val a11yText = when (content) {
         is MessagesReactionsButtonContent.Icon -> stringResource(id = R.string.screen_room_timeline_add_reaction)
         is MessagesReactionsButtonContent.Text -> content.text
@@ -88,22 +81,17 @@ fun MessagesReactionButton(
         }
     }
 
-    val innerShape = RoundedCornerShape(corner = CornerSize(12.dp))
+    val shape = RoundedCornerShape(corner = CornerSize(12.dp))
     Surface(
         modifier = modifier
-            .background(Color.Transparent)
-            // Outer border, same colour as background
-            .border(
-                BorderStroke(2.dp, ElementTheme.colors.bgCanvasDefault),
-                shape = RoundedCornerShape(corner = CornerSize(14.dp))
-            )
-            .padding(vertical = 2.dp, horizontal = 2.dp)
-            // Clip click indicator inside the outer border
-            .clip(innerShape)
+            .padding(2.dp)
+            .chatGlow(shape, LocalChatAppearance.current)
+            // Clip click indicator
+            .clip(shape)
             .combinedClickable(
                 interactionSource = null,
                 // Use the same shape for the focus ring, so that it is not cut by the clip
-                indication = ripple(focusRingShape = innerShape),
+                indication = ripple(focusRingShape = shape),
                 onClick = onClick,
                 onClickLabel = (content as? MessagesReactionsButtonContent.Reaction)?.let {
                     a11yReactionAction(
@@ -115,9 +103,7 @@ fun MessagesReactionButton(
                 onLongClick = onLongClick
             )
             .onKeyboardContextMenuAction(onLongClick)
-            // Inner border, to highlight when selected
-            .border(BorderStroke(1.dp, borderColor), innerShape)
-            .background(buttonColor, innerShape)
+            .background(buttonColor, shape)
             .padding(vertical = 4.dp, horizontal = 10.dp)
             .clearAndSetSemantics {
                 contentDescription = a11yText

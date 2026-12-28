@@ -8,6 +8,7 @@
 
 package io.element.android.features.messages.impl.timeline.model.event
 
+import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeAnimatedImage
 import io.element.android.libraries.htmlrenderer.api.DocumentNode
 import io.element.android.libraries.matrix.api.media.MediaSource
@@ -38,6 +39,8 @@ data class TimelineItemImageContent(
     override val type: String = "TimelineItemImageContent"
 
     val showCaption = caption != null
+
+    val isGif = mimeType == MimeTypes.Gif
 
     val thumbnailMediaRequestData: MediaRequestData by lazy {
         if (mimeType.isMimeTypeAnimatedImage()) {

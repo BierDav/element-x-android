@@ -30,6 +30,7 @@ import io.element.android.features.messages.impl.timeline.LocalTimelineEventRend
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.di.LocalTimelineItemPresenterFactories
 import io.element.android.features.messages.impl.timeline.di.rememberPresenter
+import io.element.android.features.messages.impl.timeline.gif.GifVideoState
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemAttachmentsContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemAudioContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemEncryptedContent
@@ -183,7 +184,15 @@ fun TimelineItemEventContentView(
                     )
                 }
                 is TimelineItemVideoContent -> {
+                    // Do not download anything while the media is hidden or not validated yet
+                    val gifFilePath = if (content.isGif && !hideMediaContent && overallValidationState.isValidated()) {
+                        val presenter: Presenter<GifVideoState> = presenterFactories.rememberPresenter(content)
+                        presenter.present().filePath
+                    } else {
+                        null
+                    }
                     TimelineItemVideoView(
+                        gifFilePath = gifFilePath,
                         content = content,
                         hideMediaContent = hideMediaContent,
                         onContentClick = onContentClick,
