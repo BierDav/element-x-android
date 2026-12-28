@@ -10,11 +10,16 @@ package io.element.android.libraries.matrix.ui.model
 
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
+import io.element.android.libraries.designsystem.components.avatar.BridgeDisplayNameParser
 import io.element.android.libraries.matrix.api.room.RoomMember
 
-fun RoomMember.getAvatarData(size: AvatarSize) = AvatarData(
-    id = userId.value,
-    name = displayName,
-    url = avatarUrl,
-    size = size,
-)
+fun RoomMember.getAvatarData(size: AvatarSize): AvatarData {
+    val parsed = BridgeDisplayNameParser.parse(displayName, listOf(userId.value))
+    return AvatarData(
+        id = userId.value,
+        name = displayName?.let { parsed.cleanName },
+        url = avatarUrl,
+        size = size,
+        bridgeType = parsed.bridgeType,
+    )
+}

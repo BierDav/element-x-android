@@ -65,6 +65,8 @@ internal fun aRoomListState(
     acceptDeclineInviteState: AcceptDeclineInviteState = anAcceptDeclineInviteState(),
     hideInvitesAvatars: Boolean = false,
     canReportRoom: Boolean = true,
+    isViewingArchived: Boolean = false,
+    archivedRoomsCount: Int = 0,
     eventSink: (RoomListEvent) -> Unit = {}
 ) = RoomListState(
     contextMenu = contextMenu,
@@ -78,6 +80,8 @@ internal fun aRoomListState(
     acceptDeclineInviteState = acceptDeclineInviteState,
     hideInvitesAvatars = hideInvitesAvatars,
     canReportRoom = canReportRoom,
+    isViewingArchived = isViewingArchived,
+    archivedRoomsCount = archivedRoomsCount,
     eventSink = eventSink,
 )
 

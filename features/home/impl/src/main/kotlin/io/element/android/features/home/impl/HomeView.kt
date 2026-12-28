@@ -188,11 +188,13 @@ private fun HomeScaffold(
         roomListState.searchState.isSearchActive
     }
     val showStartChat = state.currentHomeNavigationBarItem == HomeNavigationBarItem.Chats &&
-        !searching && roomListState.spaceFiltersState !is SpaceFiltersState.Selecting
+        !searching && !roomListState.isViewingArchived && roomListState.spaceFiltersState !is SpaceFiltersState.Selecting
 
     BackHandler(enabled = state.isBackHandlerEnabled) {
         if (state.currentHomeNavigationBarItem != HomeNavigationBarItem.Chats) {
             state.eventSink(HomeEvent.SelectHomeNavigationBarItem(HomeNavigationBarItem.Chats))
+        } else if (state.roomListState.isViewingArchived) {
+            state.roomListState.eventSink(RoomListEvent.ToggleArchivedView(showArchived = false))
         } else {
             val spaceFiltersState = state.roomListState.spaceFiltersState
             if (spaceFiltersState is SpaceFiltersState.Selected) {
@@ -231,6 +233,8 @@ private fun HomeScaffold(
                 filtersState = roomListState.filtersState,
                 spaceFiltersState = roomListState.spaceFiltersState,
                 canReportBug = state.canReportBug,
+                isViewingArchived = roomListState.isViewingArchived,
+                onExitArchivedView = { roomListState.eventSink(RoomListEvent.ToggleArchivedView(showArchived = false)) },
             )
         },
         floatingActionButton = {
@@ -304,6 +308,8 @@ private fun HomeScaffold(
                             onRoomClick = ::onRoomClick,
                             onCreateRoomClick = onStartChatClick,
                             contentPadding = lazyColumnContentPadding + contentPadding,
+                            isViewingArchived = roomListState.isViewingArchived,
+                            archivedRoomsCount = roomListState.archivedRoomsCount,
                             modifier = Modifier
                                 .padding(outerPadding)
                                 .consumeWindowInsets(outerPadding)

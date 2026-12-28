@@ -51,11 +51,14 @@ import io.element.android.libraries.matrix.api.room.powerlevels.permissionsAsSta
 import io.element.android.libraries.matrix.api.room.roomNotificationSettings
 import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
 import io.element.android.libraries.matrix.api.timeline.ReceiptType
+import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.event.ImageMessageType
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageContent
 import io.element.android.libraries.matrix.api.timeline.item.event.VideoMessageType
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailInfo
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailType
+import io.element.android.libraries.matrix.ui.model.bridgeType
+import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.matrix.ui.room.getDirectRoomMember
 import io.element.android.libraries.matrix.ui.room.roomMemberIdentityStateChange
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
@@ -66,6 +69,7 @@ import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analyticsproviders.api.trackers.captureInteraction
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -73,6 +77,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 @AssistedInject
 class RoomDetailsPresenter(
@@ -105,9 +110,11 @@ class RoomDetailsPresenter(
         val roomInfo by room.roomInfoFlow.collectAsState()
         val roomAvatar by remember { derivedStateOf { roomInfo.avatarUrl } }
 
-        val roomName by remember { derivedStateOf { roomInfo.name?.trim().orEmpty() } }
+        val roomName by remember { derivedStateOf { roomInfo.cleanDisplayName()?.trim().orEmpty() } }
         val roomTopic by remember { derivedStateOf { roomInfo.topic } }
         val isFavorite by remember { derivedStateOf { roomInfo.isFavorite } }
+        val isArchived by remember { derivedStateOf { roomInfo.isLowPriority } }
+        val bridgeType by remember { derivedStateOf { roomInfo.bridgeType() } }
         val joinRule by remember { derivedStateOf { roomInfo.joinRule } }
         val hasNewContent by remember {
             derivedStateOf {
@@ -157,6 +164,15 @@ class RoomDetailsPresenter(
         val isDeveloperModeEnabled by remember {
             appPreferencesStore.isDeveloperModeEnabledFlow()
         }.collectAsState(initial = false)
+        val roomChatWallpaper by remember(room.roomId) {
+            appPreferencesStore.getRoomChatWallpaperFlow(room.roomId.value)
+        }.collectAsState(initial = null)
+        val defaultChatWallpaper by remember {
+            appPreferencesStore.getDefaultChatWallpaperFlow()
+        }.collectAsState(initial = null)
+        val chatWallpaperDimming by remember {
+            appPreferencesStore.getChatWallpaperDimmingFlow()
+        }.collectAsState(initial = 0.25f)
 
         val roomNotificationSettingsState by room.roomNotificationSettingsStateFlow.collectAsState()
 
@@ -179,6 +195,11 @@ class RoomDetailsPresenter(
                     }
                 }
                 is RoomDetailsEvent.SetFavorite -> scope.setFavorite(event.isFavorite)
+                is RoomDetailsEvent.SetArchived -> scope.setArchived(event.isArchived)
+                is RoomDetailsEvent.SetRoomChatWallpaper -> scope.launch {
+                    appPreferencesStore.setRoomChatWallpaper(room.roomId.value, event.wallpaper)
+                    appPreferencesStore.setChatWallpaperDimming(event.dimming)
+                }
                 is RoomDetailsEvent.CopyToClipboard -> {
                     clipboardHelper.copyPlainText(event.text) {
                         snackbarDispatcher.post(SnackbarMessage(CommonStrings.common_copied_to_clipboard))
@@ -230,6 +251,11 @@ class RoomDetailsPresenter(
             leaveRoomState = leaveRoomState,
             roomNotificationSettings = roomNotificationSettingsState.roomNotificationSettings(),
             isFavorite = isFavorite,
+            isArchived = isArchived,
+            bridgeType = bridgeType,
+            effectiveChatWallpaper = roomChatWallpaper ?: defaultChatWallpaper,
+            hasRoomChatWallpaperOverride = roomChatWallpaper != null,
+            chatWallpaperDimming = chatWallpaperDimming,
             displayRolesAndPermissionsSettings = !isDm && permissions.canEditRolesAndPermissions,
             isPublic = joinRule == JoinRule.Public,
             heroes = roomInfo.heroes,
@@ -299,6 +325,10 @@ class RoomDetailsPresenter(
             }
     }
 
+    private fun CoroutineScope.setArchived(isArchived: Boolean) = launch {
+        room.setIsLowPriority(isArchived)
+    }
+
     private fun CoroutineScope.markAsRead() = launch {
         notificationCleaner.clearMessagesForRoom(client.sessionId, room.roomId)
         room.setUnreadFlag(isUnread = false)
@@ -307,10 +337,37 @@ class RoomDetailsPresenter(
         } else {
             ReceiptType.READ_PRIVATE
         }
-        room.markAsRead(receiptType)
-            .onSuccess {
-                analyticsService.captureInteraction(name = Interaction.Name.MobileRoomListRoomContextMenuUnreadToggle)
+        val markResult = room.markAsRead(receiptType)
+        val latestEventId = resolveLatestEventId()
+        if (latestEventId != null) {
+            room.sendSingleReceipt(receiptType, latestEventId)
+            runCatching {
+                client.markRoomAsFullyRead(room.roomId, latestEventId)
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Timber.w(error, "Failed to update fully_read marker for ${room.roomId}")
             }
+        }
+        markResult.onSuccess {
+            analyticsService.captureInteraction(name = Interaction.Name.MobileRoomListRoomContextMenuUnreadToggle)
+        }
+    }
+
+    private suspend fun resolveLatestEventId() = runCatching {
+        room.liveTimeline.getLatestEventId().getOrNull()
+    }.onFailure { error ->
+        if (error is CancellationException) throw error
+    }.getOrNull() ?: run {
+        runCatching {
+            room.liveTimeline.paginate(Timeline.PaginationDirection.BACKWARDS)
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+        }
+        runCatching {
+            room.liveTimeline.getLatestEventId().getOrNull()
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+        }.getOrNull()
     }
 
     private fun CoroutineScope.markAsUnread() = launch {

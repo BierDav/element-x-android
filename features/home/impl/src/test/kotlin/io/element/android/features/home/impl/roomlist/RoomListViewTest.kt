@@ -102,6 +102,15 @@ class RoomListViewTest : RobolectricTest() {
     }
 
     @Test
+    fun `the archive retains its own header and hides the main chat shortcuts`() = runAndroidComposeUiTest<ComponentActivity> {
+        setRoomListView(aRoomListState().copy(isViewingArchived = true))
+        val context = checkNotNull(activity)
+        onNodeWithText(context.getString(CommonStrings.common_archived)).assertIsDisplayed()
+        onNodeWithText(context.getString(CommonStrings.action_search)).assertDoesNotExist()
+        onNodeWithContentDescription(context.getString(CommonStrings.action_start_chat)).assertDoesNotExist()
+    }
+
+    @Test
     fun `the chat shortcuts stay off the spaces tab`() = runAndroidComposeUiTest<ComponentActivity> {
         setRoomListView(aRoomListState(), tab = HomeNavigationBarItem.Spaces)
         val context = checkNotNull(activity)

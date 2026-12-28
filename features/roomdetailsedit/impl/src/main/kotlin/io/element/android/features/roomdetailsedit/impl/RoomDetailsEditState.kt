@@ -31,5 +31,6 @@ data class RoomDetailsEditState(
     val saveAction: AsyncAction<Unit>,
     val cameraPermissionState: PermissionsState,
     val isSpace: Boolean,
+    val pendingCropAvatarUri: String? = null,
     val eventSink: (RoomDetailsEditEvent) -> Unit
 )

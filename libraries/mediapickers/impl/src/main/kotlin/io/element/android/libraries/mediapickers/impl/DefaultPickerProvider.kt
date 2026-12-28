@@ -8,14 +8,21 @@
 
 package io.element.android.libraries.mediapickers.impl
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.libraries.di.annotations.ApplicationContext
@@ -24,6 +31,7 @@ import io.element.android.libraries.mediapickers.api.NoOpPickerLauncher
 import io.element.android.libraries.mediapickers.api.PickerLauncher
 import io.element.android.libraries.mediapickers.api.PickerProvider
 import io.element.android.libraries.mediapickers.api.PickerType
+import timber.log.Timber
 import java.io.File
 
 @ContributesBinding(AppScope::class)
@@ -145,10 +153,37 @@ class DefaultPickerProvider(
         return if (LocalInspectionMode.current) {
             NoOpPickerLauncher { onResult(null) }
         } else {
-            val tmpFile = remember { getTemporaryFile("photo.jpg") }
-            val tmpFileUri = remember(tmpFile) { getTemporaryUri(tmpFile) }
-            rememberPickerLauncher(type = PickerType.Camera.Photo(tmpFileUri)) { success ->
-                onResult(if (success) tmpFileUri else null)
+            var pendingUriString by rememberSaveable { mutableStateOf<String?>(null) }
+            val contract = remember { ActivityResultContracts.TakePicture() }
+            val managedLauncher = rememberLauncherForActivityResult(contract = contract) { success ->
+                val capturedUri = pendingUriString?.toUri()
+                pendingUriString = null
+                onResult(if (success) capturedUri else null)
+            }
+            remember(managedLauncher) {
+                object : PickerLauncher<Uri, Boolean> {
+                    override fun launch() {
+                        val tmpFile = getTemporaryFile("photo_${System.currentTimeMillis()}.jpg")
+                        val uri = getTemporaryUri(tmpFile)
+                        pendingUriString = uri.toString()
+                        try {
+                            managedLauncher.launch(uri)
+                        } catch (activityNotFoundException: ActivityNotFoundException) {
+                            pendingUriString = null
+                            Timber.w(activityNotFoundException, "No activity found")
+                        }
+                    }
+
+                    override fun launch(customInput: Uri) {
+                        pendingUriString = customInput.toString()
+                        try {
+                            managedLauncher.launch(customInput)
+                        } catch (activityNotFoundException: ActivityNotFoundException) {
+                            pendingUriString = null
+                            Timber.w(activityNotFoundException, "No activity found")
+                        }
+                    }
+                }
             }
         }
     }
@@ -162,11 +197,37 @@ class DefaultPickerProvider(
         return if (LocalInspectionMode.current) {
             NoOpPickerLauncher { onResult(null) }
         } else {
-            val tmpFile = remember { getTemporaryFile("video.mp4") }
-            val tmpFileUri = remember(tmpFile) { getTemporaryUri(tmpFile) }
-            rememberPickerLauncher(type = PickerType.Camera.Video(tmpFileUri)) { success ->
-                // Execute callback
-                onResult(if (success) tmpFileUri else null)
+            var pendingUriString by rememberSaveable { mutableStateOf<String?>(null) }
+            val contract = remember { ActivityResultContracts.CaptureVideo() }
+            val managedLauncher = rememberLauncherForActivityResult(contract = contract) { success ->
+                val capturedUri = pendingUriString?.toUri()
+                pendingUriString = null
+                onResult(if (success) capturedUri else null)
+            }
+            remember(managedLauncher) {
+                object : PickerLauncher<Uri, Boolean> {
+                    override fun launch() {
+                        val tmpFile = getTemporaryFile("video_${System.currentTimeMillis()}.mp4")
+                        val uri = getTemporaryUri(tmpFile)
+                        pendingUriString = uri.toString()
+                        try {
+                            managedLauncher.launch(uri)
+                        } catch (activityNotFoundException: ActivityNotFoundException) {
+                            pendingUriString = null
+                            Timber.w(activityNotFoundException, "No activity found")
+                        }
+                    }
+
+                    override fun launch(customInput: Uri) {
+                        pendingUriString = customInput.toString()
+                        try {
+                            managedLauncher.launch(customInput)
+                        } catch (activityNotFoundException: ActivityNotFoundException) {
+                            pendingUriString = null
+                            Timber.w(activityNotFoundException, "No activity found")
+                        }
+                    }
+                }
             }
         }
     }

@@ -17,6 +17,7 @@ import io.element.android.libraries.preferences.api.store.NotificationSound
 import io.element.android.libraries.preferences.api.store.NotificationSoundChannelConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 
@@ -38,6 +39,8 @@ class InMemoryAppPreferencesStore(
     callRingtone: NotificationSound = NotificationSound.SystemDefault,
     callRingtoneChannelVersion: Int = 0,
     callRingtoneDisplayName: String? = null,
+    defaultChatWallpaper: String? = null,
+    chatWallpaperDimming: Float = 0.25f,
 ) : AppPreferencesStore {
     private val isDeveloperModeEnabled = MutableStateFlow(isDeveloperModeEnabled)
     private val isOtherAccountsExpanded = MutableStateFlow(isOtherAccountsExpanded)
@@ -56,6 +59,9 @@ class InMemoryAppPreferencesStore(
     private val callRingtone = MutableStateFlow(callRingtone)
     private val callRingtoneChannelVersion = MutableStateFlow(callRingtoneChannelVersion)
     private val callRingtoneDisplayName = MutableStateFlow(callRingtoneDisplayName)
+    private val defaultChatWallpaper = MutableStateFlow(defaultChatWallpaper)
+    private val roomChatWallpapers = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val chatWallpaperDimming = MutableStateFlow(chatWallpaperDimming)
 
     override suspend fun setDeveloperModeEnabled(enabled: Boolean) {
         isDeveloperModeEnabled.value = enabled
@@ -190,6 +196,36 @@ class InMemoryAppPreferencesStore(
             callRingtoneVersion = callRingtoneChannelVersion.value,
             callRingtoneDisplayName = callRingtoneDisplayName.value,
         )
+    }
+
+    override fun getDefaultChatWallpaperFlow(): Flow<String?> {
+        return defaultChatWallpaper
+    }
+
+    override suspend fun setDefaultChatWallpaper(value: String?) {
+        defaultChatWallpaper.value = value?.takeIf { it.isNotBlank() }
+    }
+
+    override fun getRoomChatWallpaperFlow(roomId: String): Flow<String?> {
+        return roomChatWallpapers.map { it[roomId] }
+    }
+
+    override suspend fun setRoomChatWallpaper(roomId: String, value: String?) {
+        roomChatWallpapers.update { current ->
+            if (value.isNullOrBlank()) {
+                current - roomId
+            } else {
+                current + (roomId to value)
+            }
+        }
+    }
+
+    override fun getChatWallpaperDimmingFlow(): Flow<Float> {
+        return chatWallpaperDimming
+    }
+
+    override suspend fun setChatWallpaperDimming(dimming: Float) {
+        chatWallpaperDimming.value = dimming.coerceIn(0f, 0.75f)
     }
 
     override suspend fun reset() {

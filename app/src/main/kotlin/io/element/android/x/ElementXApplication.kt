@@ -26,7 +26,6 @@ import io.element.android.x.di.AppGraph
 import io.element.android.x.di.ApplicationBindings
 import io.element.android.x.initializer.CacheCleanerInitializer
 import io.element.android.x.initializer.CrashInitializer
-import io.element.android.x.initializer.EmojiInitializer
 import io.element.android.x.initializer.PlatformInitializer
 
 // The private constructor is there so the native call screen's host can be a delegate: Android instantiates
@@ -58,7 +57,6 @@ class ElementXApplication private constructor(
             initializeComponent(CrashInitializer::class.java)
             initializeComponent(PlatformInitializer::class.java)
             initializeComponent(CacheCleanerInitializer::class.java)
-            initializeComponent(EmojiInitializer::class.java)
         }
 
         bindings<ApplicationBindings>().inject(this)
