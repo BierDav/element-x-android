@@ -181,7 +181,7 @@ during a build. It never writes to the Main feed.
 
 ## Try a separate development feed
 
-Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.7/docs/android-apk.md)
+Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.8/docs/android-apk.md)
 requires Android 8 or later. Local debug builds use the public debug keystore
 in this repository and cannot replace the Fleet build. Use a separate device
 or emulator for local testing.

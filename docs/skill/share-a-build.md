@@ -15,34 +15,29 @@ link works as soon as you have it.
 ## A build for any change
 
 ```sh
-tools/fork/share.sh "Camera in the composer"
+tools/fork/overdub.sh share
 ```
 
-The last line is the link, such as `https://overdub.quickme.at/element-x-android/track/…`. It takes about 90 seconds,
-and up to three minutes in a new checkout. Run it again after more changes: the link stays the same.
+This is [`overdub share`](https://github.com/BierDav/overdub/blob/main/docs/tracks.md#share-a-checkout) in the version
+that the app is built with. The last line is the link, such as `https://overdub.quickme.at/element-x-android/track/…`.
+It takes about a minute, and up to three in a new checkout. Run it again after more changes: the link stays the same.
 
-The build leaves out R8 and lint, so it is larger and a little slower than Main. **Check nightly** in the pull
-request still builds with both.
+People see the title of the pull request, or else of your last commit. Without both, pass `--title "Camera in the
+composer"`. The build leaves out R8 and lint, so it is larger and a little slower than Main. **Check nightly** in the
+pull request still builds with both.
 
-If there is no token, this computer is not paired yet. On a computer that has the setup token, run this once and put
-the output into `~/.config/overdub/tokens/overdub.quickme.at/element-x-android` on the new one, readable only for you
-(`chmod 600`). Never show the token in a chat or a log.
-
-```sh
-OVERDUB_TOKEN=$(cat <file with the setup token>) \
-  tools/fork/overdub.sh track token <new computer> --server https://overdub.quickme.at/element-x-android
-```
+If this computer has no token yet, the command says how to get one. Never show a token in a chat or a log.
 
 ## Live code, only for `fork/`
 
 A change to Kotlin under `fork/src/` appears in the running app within a second or so, without a build of the app:
 
 ```sh
-tools/fork/share.sh --live
+tools/fork/overdub.sh share --live
 ```
 
-It compares your code with the nightly on the phone, or with the last build of this checkout. If the checkout has a
-build and the phone has a nightly, it names the release: run it again with `--live --release <number>`.
+It works with the last ten nightlies and with the last build of this checkout, and finds out which one the phone has.
+If a change needs a build, it says so.
 
 Post the `https://` link that it prints. It works while the command runs. The app asks once whether to trust the
 computer, so also post the short code from the next line.
