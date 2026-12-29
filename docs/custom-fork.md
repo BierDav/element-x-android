@@ -2,13 +2,10 @@
 
 ## Install on either Android phone
 
-1. Install [Obtainium](https://obtainium.imranr.dev/) and add
-   `https://github.com/BierDav/element-x-android` as a GitHub source.
-   Keep the default stable release selection. The published nightlies are marked latest.
-   If a filter is needed, use `^Element-X\.apk$`.
-2. Allow Obtainium to install apps when Android asks. Install **Element X QuickMe nightly**.
-   The same [universal APK](https://github.com/BierDav/element-x-android/releases/latest/download/Element-X.apk)
-   also works for a manual installation. No GitHub account or developer key is needed.
+1. Open <https://overdub.quickme.at/element-x-android/main.apk> on the phone, or take the same
+   [universal APK](https://github.com/BierDav/element-x-android/releases/latest/download/Element-X.apk) from GitHub.
+   No GitHub account or developer key is needed.
+2. Allow the browser to install apps when Android asks. Install **Element X QuickMe nightly**.
 3. Sign in and verify the new Matrix device. The separate package
    `at.quickme.element.nightly` has its own data. Keep the official client until you
    have verified the new session and can read encrypted history.
@@ -18,8 +15,9 @@
    notification troubleshooter and check delivery and calls with the screen locked.
    If Android delays notifications, check the app's battery restrictions.
 
-Keep Obtainium checking daily and accept Android's installation prompts. Updates use the
-same signing certificate and retain local data. The APK certificate SHA-256 is
+The app updates itself: it asks when there is a newer build of Main, and Android confirms the first installation.
+Updates keep all data. If the app is still in Obtainium, remove it there: all nightlies have the same version code, so
+Obtainium could replace the build of a branch. The APK certificate SHA-256 is
 `936ff0c8410f64bfb8116f6f30f76b1f97817ca3f6ef7c41a6738221a4606369`.
 
 ## Notifications and crash reports
@@ -40,7 +38,7 @@ and does not record session replays, interaction breadcrumbs or performance trac
 The nightly checks automatically on startup and after five seconds in the
 foreground. Open **Settings → Overdub updates** to check again or retry a
 failed check. This checks for patches compatible with the installed build.
-Keep Obtainium enabled for full APK upgrades.
+**Settings → Overdub** also checks for a new APK.
 
 A downloaded patch takes effect the next time the app process starts. To apply
 it immediately, tap **App info**, choose **Force stop**, then reopen the app.
@@ -54,6 +52,22 @@ reports. A background start does not count as a failed launch. A foreground star
 is marked healthy after five seconds resumed. The runtime can roll back a bad
 patch. Repository writers can take a rollout back in the
 [console](https://overdub.quickme.at/). That returns the phone to the shipped APK.
+
+## Try a branch or live code
+
+**Settings → Overdub** lists Main, the builds of all open branches and the last live previews. A link from a pull
+request or a chat opens the same question directly. Your account and your data stay. A bar at the top shows what runs
+instead of Main. Tap it to go back. [Tracks](https://github.com/BierDav/overdub/blob/main/docs/tracks.md) explains
+what the app checks, and [share-a-build](skill/share-a-build.md) how to make such a build.
+
+* **All nightlies have the version code 2000000000.** Android then takes each of them over the others. It never takes a
+  lower one, so this number stays for ever.
+* **The server signs branches** with the APK key and a key of its own. Main is only signed in GitHub Actions. The app
+  accepts no branch as Main.
+* **A build says what data it can read:** the hashes of all `*.sqm` files, the highest `AppMigration`, and the date of
+  the Matrix SDK. The app does not open one that knows less than the phone has seen.
+* **If a branch crashes at the start,** open its link in a browser and choose **Install Main**.
+* **Live code** covers only `fork/`. **Keep this version** holds the current state in memory until the app is closed.
 
 ## Self-updating development build
 
@@ -167,7 +181,7 @@ during a build. It never writes to the Main feed.
 
 ## Try a separate development feed
 
-Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.5/docs/android-apk.md)
+Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.7/docs/android-apk.md)
 requires Android 8 or later. Local debug builds use the public debug keystore
 in this repository and cannot replace the Fleet build. Use a separate device
 or emulator for local testing.
@@ -191,7 +205,7 @@ or emulator for local testing.
    for installation approval. Enabling Shizuku is optional.
 
 Omitting all feed properties keeps the usual debug build and its Android 7 minimum.
-Nightly and release builds never include the development installer.
+Release builds never include the installer, and the nightly only the one for Main and branches.
 
 ## Ship a change
 
@@ -201,7 +215,7 @@ Nightly and release builds never include the development installer.
   The main content frame and version formatter are examples. Adding new entry
   points to the surrounding app requires an APK.
 * Keep the Overdub version in the Gradle catalogue and the CLI version and
-  SHA-256 in `fork-kit.yml` in sync. Ship a new APK and its manifests after
+  SHA-256 in `fork-kit.yml` and `fork-nightly.yml` in sync. Ship a new APK and its manifests after
   upgrading Overdub, before publishing patches built with the new compiler.
 * Every push to `main` queues a cumulative update. The job compares each release
   with the full pushed tree. It restores the seven latest nightlies up to the
@@ -213,7 +227,8 @@ Nightly and release builds never include the development installer.
   requests a [native build](https://github.com/BierDav/element-x-android/actions/workflows/fork-nightly.yml)
   immediately. Check that release on both phones. Devices older than the supported
   set must update their APK. A scheduled build runs every day at 02:17 UTC.
-  The serialized builds use Unix seconds as the Android version code.
+  Unix seconds name the release and the version, while the Android version code stays the same.
+  The job **Offer it in the app as Main** then publishes the APK for the app itself.
 * The OTA caller lives in `fork-kit.yml` so an expected OTA refusal cannot hold
   the next sync indefinitely. The guard runs only for pull requests. The native
   workflow runs separately and its failures still block automatic merges.

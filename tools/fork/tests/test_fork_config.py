@@ -32,8 +32,19 @@ class ForkConfigTest(unittest.TestCase):
     def test_overdub_cli_matches_runtime_and_compiler(self):
         catalog = tomllib.loads((ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8"))
         version = catalog["versions"]["overdub"]
-        workflow = (ROOT / ".github/workflows/fork-kit.yml").read_text(encoding="utf-8")
-        self.assertIn(f"overdub_version={version}", workflow.split())
+        pins = set()
+        for name in ("fork-kit.yml", "fork-nightly.yml"):
+            workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertIn(f"overdub_version={version}", workflow.split())
+            pins.update(re.findall(r"echo '([0-9a-f]{64})  cli\.zip'", workflow))
+        self.assertEqual(len(pins), 1, "Both workflows and tools/fork/overdub.sh need the same archive")
+
+    def test_every_nightly_keeps_the_version_code_that_phones_have(self):
+        # Android refuses a lower one, and a higher one ends the way back from every branch.
+        gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn("val nightlyVersionCode = 2_000_000_000\n", gradle)
+        workflow = (ROOT / ".github/workflows/fork-nightly.yml").read_text(encoding="utf-8")
+        self.assertIn("versionCode='2000000000'", workflow)
 
     def test_fork_version_is_http_header_ascii(self):
         source = FORK_KT.read_text(encoding="utf-8")

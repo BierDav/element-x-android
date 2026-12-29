@@ -14,8 +14,9 @@
   visible change shows pictures or a recording; otherwise write `No visible change:` and why. The
   **Visual evidence** check fails without either.
 - **A link to try it.** After a code change, end your reply with a link that opens that version in the app on the
-  owner's phone, and put it in the pull request under **Try it**. The installed app can't open such a link yet.
-  Until it can, say in one line that there is none.
+  owner's phone, and put it in the pull request under **Try it**. `tools/fork/share.sh "What changes"` builds,
+  uploads and prints it. Read [share a build](share-a-build.md) first: some changes are one-way for the data on the
+  phone.
 
 ## Pull Request Guidelines
 

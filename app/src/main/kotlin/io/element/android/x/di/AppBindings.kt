@@ -28,6 +28,7 @@ import io.element.android.libraries.matrix.api.tracing.TracingService
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.x.NightlyUpdates
+import io.element.android.x.OverdubOrigin
 
 @ContributesTo(AppScope::class)
 interface AppBindings {
@@ -35,6 +36,9 @@ interface AppBindings {
 
     @Multibinds(allowEmpty = true)
     fun apkUpdatesRenderers(): Set<ApkUpdatesRenderer>
+
+    @Multibinds(allowEmpty = true)
+    fun overdubOrigins(): Set<OverdubOrigin>
 
     fun snackbarDispatcher(): SnackbarDispatcher
 
