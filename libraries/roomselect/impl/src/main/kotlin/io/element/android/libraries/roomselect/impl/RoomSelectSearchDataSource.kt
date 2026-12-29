@@ -19,6 +19,7 @@ import io.element.android.libraries.matrix.api.room.recent.getRecentlyVisitedRoo
 import io.element.android.libraries.matrix.api.roomlist.RoomList
 import io.element.android.libraries.matrix.api.roomlist.RoomListFilter
 import io.element.android.libraries.matrix.api.roomlist.updateVisibleRange
+import io.element.android.libraries.matrix.ui.components.roomSpaceAvatars
 import io.element.android.libraries.matrix.ui.model.SelectRoomInfo
 import io.element.android.libraries.matrix.ui.model.toSelectRoomInfo
 import io.element.android.libraries.roomselect.api.RoomSelectMode
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -64,6 +66,13 @@ class RoomSelectSearchDataSource(
             client: MatrixClient,
             mode: RoomSelectMode,
         ): RoomSelectSearchDataSource
+    }
+
+    // Incoming shares are outside the logged-in stack and can switch accounts independently.
+    val shareAvatars = if (mode == RoomSelectMode.Share) {
+        client.spaceService.spaceFiltersFlow.map { it.roomSpaceAvatars() }.flowOn(coroutineDispatchers.computation)
+    } else {
+        null
     }
 
     private val roomList = client.roomListService.createRoomList(

@@ -23,6 +23,7 @@ import io.element.android.libraries.dateformatter.api.DateFormatterMode
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.room.threads.ThreadListPaginationStatus
+import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.matrix.ui.model.getAvatarData
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -120,7 +121,7 @@ class ThreadsListPresenter(
         return ThreadsListState(
             threads = threads,
             roomId = room.roomId,
-            roomName = roomInfo.name ?: room.roomId.value,
+            roomName = roomInfo.cleanDisplayName() ?: room.roomId.value,
             roomAvatarUrl = roomInfo.avatarUrl,
             isRoomTombstoned = roomInfo.successorRoom != null,
             heroes = heroes,

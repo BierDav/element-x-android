@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import dev.zacsweers.metro.Inject
 import io.element.android.libraries.architecture.Presenter
+import io.element.android.libraries.core.bridge.NameSuffixFilter
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.ChatAppearance
@@ -35,6 +36,9 @@ class ChatAppearancePresenter(
         val hiddenFilters by remember {
             appPreferencesStore.getHiddenChatListFiltersFlow()
         }.collectAsState(initial = emptySet())
+        val nameSuffixRegex by remember {
+            appPreferencesStore.getNameSuffixRegexFlow()
+        }.collectAsState(initial = null)
         val isSpacesTabVisible by remember {
             appPreferencesStore.isSpacesTabVisibleFlow()
         }.collectAsState(initial = true)
@@ -54,6 +58,12 @@ class ChatAppearancePresenter(
                 is ChatAppearanceEvent.SetFilterVisible -> sessionCoroutineScope.launch {
                     appPreferencesStore.setChatListFilterHidden(event.filter, hidden = !event.visible)
                 }
+                is ChatAppearanceEvent.SetNameSuffixRegex -> {
+                    val filter = NameSuffixFilter.compile(event.expression) ?: return
+                    sessionCoroutineScope.launch {
+                        appPreferencesStore.setNameSuffixRegex(filter.expression.takeUnless { it == NameSuffixFilter.DEFAULT })
+                    }
+                }
                 is ChatAppearanceEvent.SetSpacesTabVisible -> sessionCoroutineScope.launch {
                     appPreferencesStore.setSpacesTabVisible(event.visible)
                 }
@@ -64,6 +74,7 @@ class ChatAppearancePresenter(
         return ChatAppearanceState(
             appearance = editedAppearance.value ?: storedAppearance,
             hiddenFilters = hiddenFilters.toImmutableSet(),
+            nameSuffixRegex = nameSuffixRegex,
             isSpacesTabVisible = isSpacesTabVisible,
             eventSink = ::handleEvent,
         )

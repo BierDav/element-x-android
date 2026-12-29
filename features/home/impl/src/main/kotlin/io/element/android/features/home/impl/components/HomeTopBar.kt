@@ -111,6 +111,7 @@ fun HomeTopBar(
     isViewingArchived: Boolean = false,
     onExitArchivedView: () -> Unit = {},
     onOpenArchivedView: () -> Unit = {},
+    onEditNameSuffix: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
@@ -173,7 +174,8 @@ fun HomeTopBar(
                         }
                     }
                     RoomListMenuItems(
-                        showSpaceFilter = selectedNavigationItem == HomeNavigationBarItem.Chats,
+                        showChatActions = selectedNavigationItem == HomeNavigationBarItem.Chats,
+                        onEditNameSuffix = onEditNameSuffix,
                         onMenuActionClick = onMenuActionClick,
                         canReportBug = canReportBug,
                         spaceFiltersState = spaceFiltersState,
@@ -224,12 +226,13 @@ fun HomeTopBar(
 
 @Composable
 private fun RowScope.RoomListMenuItems(
-    showSpaceFilter: Boolean,
+    showChatActions: Boolean,
+    onEditNameSuffix: () -> Unit,
     onMenuActionClick: (RoomListMenuAction) -> Unit,
     canReportBug: Boolean,
     spaceFiltersState: SpaceFiltersState,
 ) {
-    if (showSpaceFilter) {
+    if (showChatActions) {
         SpaceFilterButton(spaceFiltersState = spaceFiltersState)
     }
     var showMenu by remember { mutableStateOf(false) }
@@ -273,6 +276,16 @@ private fun RowScope.RoomListMenuItems(
                 )
             }
         )
+        if (showChatActions) {
+            DropdownMenuItem(
+                onClick = {
+                    showMenu = false
+                    onEditNameSuffix()
+                },
+                text = { Text(stringResource(CommonStrings.screen_chat_appearance_suffix)) },
+                leadingIcon = { Icon(imageVector = CompoundIcons.Filter(), contentDescription = null, tint = ElementTheme.colors.iconSecondary) },
+            )
+        }
         if (RoomListConfig.HAS_DROP_DOWN_MENU && RoomListConfig.SHOW_INVITE_MENU_ITEM) {
             DropdownMenuItem(
                 onClick = {

@@ -35,6 +35,16 @@ class DefaultAppPreferencesStoreTest {
     )
 
     @Test
+    fun `name suffix filter distinguishes default, disabled and custom values`() = runTest {
+        val store = createStore()
+        assertThat(store.getNameSuffixRegexFlow().first()).isNull()
+        for (value in listOf("Signal", "", null)) {
+            store.setNameSuffixRegex(value)
+            assertThat(store.getNameSuffixRegexFlow().first()).isEqualTo(value)
+        }
+    }
+
+    @Test
     fun `live location minimum distance defaults to 10`() = runTest {
         val store = DefaultAppPreferencesStore(
             buildMeta = buildMeta,

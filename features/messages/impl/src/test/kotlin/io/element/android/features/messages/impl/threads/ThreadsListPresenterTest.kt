@@ -18,6 +18,7 @@ import io.element.android.libraries.matrix.test.AN_AVATAR_URL
 import io.element.android.libraries.matrix.test.A_ROOM_ID
 import io.element.android.libraries.matrix.test.A_ROOM_NAME
 import io.element.android.libraries.matrix.test.room.FakeJoinedRoom
+import io.element.android.libraries.matrix.test.room.aRoomInfo
 import io.element.android.libraries.matrix.test.room.threads.FakeThreadsListService
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.test
@@ -34,6 +35,14 @@ class ThreadsListPresenterTest {
                 assertThat(roomName).isEqualTo(A_ROOM_NAME)
                 assertThat(roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
             }
+        }
+    }
+
+    @Test
+    fun `the thread list uses the same filtered room name as the chat`() = runTest {
+        val room = FakeJoinedRoom().apply { givenRoomInfo(aRoomInfo(name = "Studio (WA)")) }
+        createThreadsListPresenter(room).test {
+            assertThat(awaitItem().roomName).isEqualTo("Studio")
         }
     }
 

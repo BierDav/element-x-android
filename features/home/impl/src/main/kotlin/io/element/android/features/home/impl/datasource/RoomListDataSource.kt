@@ -14,6 +14,7 @@ import io.element.android.features.home.impl.model.RoomListRoomSummary
 import io.element.android.libraries.androidutils.diff.DiffCacheUpdater
 import io.element.android.libraries.androidutils.diff.MutableListDiffCache
 import io.element.android.libraries.androidutils.system.DateTimeObserver
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
@@ -34,6 +35,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -63,6 +65,8 @@ class RoomListDataSource(
     private val dateTimeObserver: DateTimeObserver,
     private val analyticsService: AnalyticsService,
 ) {
+    private var cachedFilter = BridgeNameSuffix.filter.value
+
     init {
         observeNotificationSettings()
         observeDateTimeChanges()
@@ -92,8 +96,14 @@ class RoomListDataSource(
     fun launchIn(coroutineScope: CoroutineScope): Job {
         return roomList
             .summaries
-            .onEach { roomSummaries ->
-                replaceWith(roomSummaries)
+            .combine(BridgeNameSuffix.filter) { rooms, filter ->
+                withContext(coroutineDispatchers.computation) {
+                    lock.withLock {
+                        diffCacheUpdater.updateWith(rooms)
+                        buildAndEmitAllRooms(rooms, useCache = cachedFilter === filter)
+                        cachedFilter = filter
+                    }
+                }
             }
             .launchIn(coroutineScope)
     }
@@ -149,13 +159,6 @@ class RoomListDataSource(
                 }
             }
             .launchIn(sessionCoroutineScope)
-    }
-
-    private suspend fun replaceWith(roomSummaries: List<RoomSummary>) = withContext(coroutineDispatchers.computation) {
-        lock.withLock {
-            diffCacheUpdater.updateWith(roomSummaries)
-            buildAndEmitAllRooms(roomSummaries)
-        }
     }
 
     private suspend fun buildAndEmitAllRooms(roomSummaries: List<RoomSummary>, useCache: Boolean = true) {

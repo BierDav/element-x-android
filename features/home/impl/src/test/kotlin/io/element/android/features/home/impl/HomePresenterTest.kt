@@ -46,6 +46,7 @@ import io.element.android.tests.testutils.lambda.value
 import io.element.android.tests.testutils.test
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -309,6 +310,18 @@ class HomePresenterTest {
             runCurrent()
             onAnnouncementDismissedResult.assertions().isCalledOnce()
                 .with(value(Announcement.SwipeAvatarToSwitchAccount))
+        }
+    }
+
+    @Test
+    fun `present - the Chats menu saves the shared name filter`() = runTest {
+        val store = InMemoryAppPreferencesStore()
+        createHomePresenter(appPreferencesStore = store).test {
+            val state = expectMostRecentItem()
+            state.eventSink(HomeEvent.SetNameSuffixRegex("Signal"))
+            testScheduler.runCurrent()
+            assertThat(store.getNameSuffixRegexFlow().first()).isEqualTo("Signal")
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

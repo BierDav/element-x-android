@@ -28,6 +28,7 @@ android {
 }
 
 dependencies {
+    implementation("at.quickme:element-fork:1")
     api(projects.libraries.compound)
 
     implementation(libs.androidx.compose.material3.windowsizeclass)

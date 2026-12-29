@@ -48,7 +48,6 @@ import org.robolectric.annotation.GraphicsMode
 
 class BackstackViewTest : RobolectricTest() {
     private class Flow(
-        val activityBack: Boolean = false,
         val autoPop: Boolean = true,
         val onTap: (String) -> Unit = {},
         val exitRoom: (() -> Unit)? = null,
@@ -76,12 +75,34 @@ class BackstackViewTest : RobolectricTest() {
 
         @Composable
         override fun View(modifier: Modifier) {
-            if (activityBack) {
-                BackstackView(modifier) { from, to -> from == "Room" && to == "Chats" }
-            } else {
-                BackstackWithOverlayBox(modifier)
+            BackstackWithOverlayBox(modifier)
+        }
+    }
+
+    @Test
+    fun `opening a page uses the short activity offset and the two pages move together`() = runAndroidComposeUiTest<ComponentActivity> {
+        val flow = runOnUiThread {
+            Flow().apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
             }
         }
+        setContent { flow.Compose() }
+        onNodeWithText("Chats").assertIsDisplayed()
+        mainClock.autoAdvance = false
+        runOnUiThread { flow.backstack.push("Search") }
+        mainClock.advanceTimeBy(80)
+        val start = onNodeWithText("Chats").fetchSemanticsNode().positionInRoot.x
+        val end = onNodeWithText("Search").fetchSemanticsNode().positionInRoot.x
+        assertThat(start).isLessThan(0f)
+        assertThat(end).isGreaterThan(0f)
+        assertThat(end - start).isWithin(2f).of(96f * density.density)
+        mainClock.advanceTimeBy(240)
+        onNodeWithText("Chats").assertExists()
+        mainClock.autoAdvance = true
+        onNodeWithText("Chats").assertDoesNotExist()
+        onNodeWithText("Search").assertIsDisplayed()
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
     }
 
     @Test
@@ -134,7 +155,7 @@ class BackstackViewTest : RobolectricTest() {
             assertThat(exits).isEqualTo(0)
         }
         startGesture(BackEventCompat.EDGE_RIGHT)
-        assertThat(onNodeWithText("Room").fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
+        assertThat(onNodeWithText("Room").fetchSemanticsNode().positionInRoot.x).isGreaterThan(0f)
         runOnIdle { dispatcher.onBackPressed() }
         onNodeWithText("Chats").assertIsDisplayed()
         onNodeWithText("Room").assertDoesNotExist()
@@ -149,7 +170,7 @@ class BackstackViewTest : RobolectricTest() {
     fun `activity back tracks both physical edges in RTL and waits for a single exit before settling`() = runAndroidComposeUiTest<ComponentActivity> {
         var exits = 0
         val flow = runOnUiThread {
-            Flow(activityBack = true, autoPop = false) { exits++ }.apply {
+            Flow(autoPop = false) { exits++ }.apply {
                 onBuilt()
                 updateLifecycleState(Lifecycle.State.RESUMED)
             }
@@ -205,7 +226,7 @@ class BackstackViewTest : RobolectricTest() {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `transparent chat padding stays opaque over the scrim`() = runAndroidComposeUiTest<ComponentActivity> {
         val flow = runOnUiThread {
-            Flow(activityBack = true) {}.apply {
+            Flow {}.apply {
                 onBuilt()
                 updateLifecycleState(Lifecycle.State.RESUMED)
             }
@@ -225,25 +246,35 @@ class BackstackViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `the faded conversation cannot intercept taps while Chats is still settling`() = runAndroidComposeUiTest<ComponentActivity> {
+    fun `the faded conversation cannot intercept taps after a back gesture`() = checkTapsAfterBack(gesture = true)
+
+    @Test
+    fun `the faded conversation cannot intercept taps after the back button`() = checkTapsAfterBack(gesture = false)
+
+    private fun checkTapsAfterBack(gesture: Boolean) = runAndroidComposeUiTest<ComponentActivity> {
         val taps = mutableListOf<String>()
         val flow = runOnUiThread {
-            Flow(activityBack = true, onTap = { taps.add(it) }) {}.apply {
+            Flow(onTap = { taps.add(it) }) {}.apply {
                 onBuilt()
                 updateLifecycleState(Lifecycle.State.RESUMED)
             }
         }
         setContent { flow.Compose() }
         runOnIdle { flow.backstack.push("Room") }
+        onNodeWithText("Room").assertIsDisplayed()
+        onNodeWithText("Chats").assertDoesNotExist()
         val dispatcher = activity!!.onBackPressedDispatcher
-        runOnIdle {
-            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, BackEventCompat.EDGE_LEFT))
+        if (gesture) {
+            runOnIdle {
+                dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+                dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, BackEventCompat.EDGE_LEFT))
+            }
         }
         mainClock.autoAdvance = false
         runOnUiThread { dispatcher.onBackPressed() }
         mainClock.advanceTimeBy(208)
-        onNodeWithText("Room").assertExists()
+        if (gesture) onNodeWithText("Room").assertExists()
+        assertThat(onNodeWithText("Chats").fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
         onRoot().performTouchInput { click() }
         mainClock.autoAdvance = true
         waitForIdle()
@@ -252,42 +283,42 @@ class BackstackViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `nested details and rooms opened from other pages keep the custom slide`() = runAndroidComposeUiTest<ComponentActivity> {
+    fun `nested details and rooms opened from other pages use the same back gesture`() = runAndroidComposeUiTest<ComponentActivity> {
         var exits = 0
         val flow = runOnUiThread {
-            Flow(activityBack = true) { exits++ }.apply {
+            Flow { exits++ }.apply {
                 onBuilt()
                 updateLifecycleState(Lifecycle.State.RESUMED)
             }
         }
         setContent { flow.Compose() }
         val dispatcher = activity!!.onBackPressedDispatcher
-        fun checkSlide(page: String, previous: String) {
+        fun checkGesture(page: String, previous: String) {
             runOnIdle {
                 dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_RIGHT))
                 dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 50f, 0.6f, BackEventCompat.EDGE_RIGHT))
             }
-            assertThat(onNodeWithText(page).fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
-            assertThat(onNodeWithText(previous).fetchSemanticsNode().positionInRoot.x).isGreaterThan(0f)
+            assertThat(onNodeWithText(page).fetchSemanticsNode().positionInRoot.x).isGreaterThan(0f)
+            assertThat(onNodeWithText(previous).fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
             runOnIdle { dispatcher.onBackPressed() }
             onNodeWithText(page).assertDoesNotExist()
         }
         runOnIdle { flow.backstack.push("Room") }
         runOnIdle { flow.room.backstack.push("Details") }
-        checkSlide("Details", "Room")
+        checkGesture("Details", "Room")
         assertThat(exits).isEqualTo(0)
         runOnIdle { flow.backstack.pop() }
         runOnIdle { flow.backstack.push("Search") }
         runOnIdle { flow.backstack.push("Room") }
-        checkSlide("Room", "Search")
+        checkGesture("Room", "Search")
         assertThat(exits).isEqualTo(1)
         runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
     }
 
     @Test
-    fun `room routes without a conversation exit handler keep the custom slide`() = runAndroidComposeUiTest<ComponentActivity> {
+    fun `routes without a conversation exit handler use the same back gesture`() = runAndroidComposeUiTest<ComponentActivity> {
         val flow = runOnUiThread {
-            Flow(activityBack = true).apply {
+            Flow().apply {
                 onBuilt()
                 updateLifecycleState(Lifecycle.State.RESUMED)
             }
@@ -299,7 +330,7 @@ class BackstackViewTest : RobolectricTest() {
             dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_RIGHT))
             dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, BackEventCompat.EDGE_RIGHT))
         }
-        assertThat(onNodeWithText("Room").fetchSemanticsNode().positionInRoot.x).isLessThan(0f)
+        assertThat(onNodeWithText("Room").fetchSemanticsNode().positionInRoot.x).isGreaterThan(0f)
         runOnIdle { dispatcher.onBackPressed() }
         onNodeWithText("Room").assertDoesNotExist()
         onNodeWithText("Chats").assertIsDisplayed()

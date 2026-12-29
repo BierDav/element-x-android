@@ -12,6 +12,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.home.impl.FakeDateTimeObserver
 import io.element.android.libraries.androidutils.system.DateTimeObserver
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.dateformatter.test.FakeDateFormatter
 import io.element.android.libraries.matrix.api.roomlist.RoomListService
 import io.element.android.libraries.matrix.test.A_ROOM_ID
@@ -30,6 +31,25 @@ import org.junit.Test
 import java.time.Instant
 
 class RoomListDataSourceTest {
+    @Test
+    fun `applying or clearing a suffix filter refreshes cached names without a sync`() = runTest {
+        val rooms = FakeDynamicRoomList().apply { summaries.emit(listOf(aRoomSummary(name = "Alex (Work)"))) }
+        val source = createRoomListDataSource(roomListService = FakeRoomListService(createRoomListLambda = { rooms }))
+        val previous = BridgeNameSuffix.filter.value.expression
+        try {
+            source.roomSummariesFlow.test {
+                source.launchIn(backgroundScope)
+                assertThat(awaitItem().single().name).isEqualTo("Alex (Work)")
+                BridgeNameSuffix.configure("""\(Work\)""")
+                assertThat(awaitItem().single().name).isEqualTo("Alex")
+                BridgeNameSuffix.configure("")
+                assertThat(awaitItem().single().name).isEqualTo("Alex (Work)")
+            }
+        } finally {
+            BridgeNameSuffix.configure(previous)
+        }
+    }
+
     @Test
     fun `when DateTimeObserver gets a date change, the room summaries are refreshed`() = runTest {
         val roomList = FakeDynamicRoomList().apply {

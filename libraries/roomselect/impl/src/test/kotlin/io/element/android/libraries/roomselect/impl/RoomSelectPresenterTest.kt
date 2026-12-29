@@ -17,8 +17,10 @@ import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.MatrixClientProvider
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
+import io.element.android.libraries.matrix.api.room.CurrentUserMembership
 import io.element.android.libraries.matrix.api.roomlist.RoomListFilter
 import io.element.android.libraries.matrix.api.roomlist.RoomListService
+import io.element.android.libraries.matrix.api.spaces.SpaceServiceFilter
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.matrix.api.verification.SessionVerifiedStatus
 import io.element.android.libraries.matrix.test.AN_EXCEPTION
@@ -34,8 +36,10 @@ import io.element.android.libraries.matrix.test.room.aRoomInfo
 import io.element.android.libraries.matrix.test.room.aRoomSummary
 import io.element.android.libraries.matrix.test.roomlist.FakeDynamicRoomList
 import io.element.android.libraries.matrix.test.roomlist.FakeRoomListService
+import io.element.android.libraries.matrix.test.spaces.FakeSpaceService
 import io.element.android.libraries.matrix.test.verification.FakeSessionVerificationService
 import io.element.android.libraries.matrix.ui.model.toSelectRoomInfo
+import io.element.android.libraries.previewutils.room.aSpaceRoom
 import io.element.android.libraries.roomselect.api.RoomSelectEntryPoint
 import io.element.android.libraries.roomselect.api.RoomSelectMode
 import io.element.android.libraries.sessionstorage.api.SessionStore
@@ -259,6 +263,33 @@ class RoomSelectPresenterTest {
             assertThat(finalState.otherAccounts.map { it.user.userId }).containsExactly(A_SESSION_ID_2)
             assertThat(finalState.hasRoomListError).isFalse()
             assertThat(finalState.showAccountSwitch).isTrue()
+        }
+    }
+
+    @Test
+    fun `sharing the same room from another account clears the first account's space badge`() = runTest {
+        val first = FakeSpaceService()
+        val second = FakeSpaceService()
+        val presenter = createRoomSelectPresenter(
+            mode = RoomSelectMode.Share,
+            sessionStore = aSessionStoreWithTwoAccounts(),
+            matrixClientProvider = FakeMatrixClientProvider { id ->
+                Result.success(FakeMatrixClient(sessionId = id, spaceService = if (id == A_SESSION_ID) first else second))
+            },
+        )
+        val space = aSpaceRoom(roomId = A_ROOM_ID_2, displayName = "Work", state = CurrentUserMembership.JOINED)
+        presenter.test {
+            awaitLastSequentialItem()
+            // The fake has no replay. Let the account's collector subscribe before emitting.
+            testScheduler.runCurrent()
+            first.emitSpaceFilters(listOf(SpaceServiceFilter(space, 0, listOf(A_ROOM_ID))))
+            val work = consumeItemsUntilPredicate { it.shareAvatars[A_ROOM_ID.value]?.name == "Work" }.last()
+            work.eventSink(RoomSelectEvent.SelectAccount(A_SESSION_ID_2))
+            val switched = consumeItemsUntilPredicate { it.selectedAccount.userId == A_SESSION_ID_2 }.last()
+            assertThat(switched.shareAvatars).isEmpty()
+            testScheduler.runCurrent()
+            second.emitSpaceFilters(listOf(SpaceServiceFilter(space.copy(displayName = "Home"), 0, listOf(A_ROOM_ID))))
+            consumeItemsUntilPredicate { it.shareAvatars[A_ROOM_ID.value]?.name == "Home" }
         }
     }
 
