@@ -39,13 +39,6 @@ def download(tag):
         (host(tag) / name).write_bytes(content)
 
 
-def keep():
-    # Live code is compared with the nightly on the phone. Changes elsewhere in the checkout do not matter for that.
-    for tag in nightlies()[:7]:
-        if not host(tag).is_dir():
-            download(tag)
-
-
 def restore():
     tags = nightlies()
     if not tags:
@@ -80,4 +73,4 @@ def verify():
 
 
 if __name__ == "__main__":
-    {"--build": build, "--keep": keep}.get("".join(sys.argv[1:]), restore)()
+    build() if sys.argv[1:] == ["--build"] else restore()
