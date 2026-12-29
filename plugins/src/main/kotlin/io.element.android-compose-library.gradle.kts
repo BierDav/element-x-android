@@ -16,6 +16,7 @@ import extension.composeLibraryConfig
 import extension.composeDependencies
 import extension.setupKover
 import org.gradle.accessors.dm.LibrariesForLibs
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 val libs = the<LibrariesForLibs>()
 plugins {
@@ -51,4 +52,17 @@ dependencies {
     commonDependencies(libs)
     composeDependencies(libs)
     coreLibraryDesugaring(libs.android.desugar)
+}
+
+// In a preview the live compiler owns these sources. The regular Android build keeps its original module graph.
+if (providers.gradleProperty("overdubLocalDev").orNull == "true" || providers.gradleProperty("quickmeDebug").orNull == "true" ||
+    providers.gradleProperty("overdubApkServer").isPresent
+) {
+    val prefix = path.removePrefix(":").replace(':', '/') + "/src/main/kotlin/"
+    val liveFiles = providers.fileContents(layout.settingsDirectory.file("fork/live-sources.txt")).asText.get()
+        .lineSequence().filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toList()
+    if (liveFiles.isNotEmpty()) {
+        dependencies.add("api", "at.quickme:element-fork:1")
+        tasks.withType<KotlinCompile>().configureEach { exclude(liveFiles) }
+    }
 }

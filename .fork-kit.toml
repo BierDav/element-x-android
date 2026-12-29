@@ -309,9 +309,15 @@ tests = ["BridgeNameSuffixTest", "HslColorTest", "ChatAppearancePresenterTest", 
 
 [[patch]]
 id = "quickme-live-preview"
-summary = "Load published Schmäh translations in Compose"
+summary = "Load published Schmäh translations in Compose and compile shared UI and navigation in the Overdub preview"
 paths = [
     "app/src/main/assets/schmaeh/**",
     "gradle/schmaeh.settings.gradle.kts",
+    "plugins/src/main/kotlin/io.element.android-compose-library.gradle.kts",
+    "libraries/compound/**/theme/MaterialThemeColors.kt",
+    "libraries/compound/**/previews/Typography.kt",
+    "libraries/compound/**/theme/MaterialColorSchemeLight.kt",
+    "libraries/designsystem/**/theme/ColorAliasesPreview.kt",
+    "libraries/designsystem/**/theme/components/Text*.kt",
 ]
-tests = ["LiveTranslationsTest"]
+tests = ["LiveTranslationsTest", "BackstackViewTest"]
