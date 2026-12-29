@@ -382,6 +382,7 @@ licensee {
     allowUrl("https://opensource.org/license/bsd-2-clause")
     allowUrl("https://opensource.org/licenses/MIT")
     allowUrl("https://opensource.org/license/mit") // SLF4J
+    allowUrl("https://golang.org/LICENSE") // RE2/J, BSD-3-Clause
     allowUrl("https://github.com/RikkaApps/Shizuku-API/blob/master/LICENSE") // MIT
     allowUrl("https://developer.android.com/studio/terms.html")
     allowUrl("https://www.zetetic.net/sqlcipher/license/")

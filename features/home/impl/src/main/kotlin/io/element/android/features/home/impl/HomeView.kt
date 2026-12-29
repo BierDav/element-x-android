@@ -26,8 +26,13 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -55,7 +60,9 @@ import io.element.android.features.home.impl.spacefilters.SpaceFiltersState
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersView
 import io.element.android.features.home.impl.spaces.HomeSpacesView
 import io.element.android.libraries.androidutils.throttler.FirstThrottler
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.designsystem.atomic.atoms.CounterAtom
+import io.element.android.libraries.designsystem.components.dialogs.NameSuffixDialog
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.FloatingActionButton
@@ -198,6 +205,19 @@ private fun HomeScaffold(
         }
     }
 
+    var editingSuffix by rememberSaveable { mutableStateOf(false) }
+    if (editingSuffix) {
+        val filter by BridgeNameSuffix.filter.collectAsState()
+        NameSuffixDialog(
+            initial = filter.expression,
+            onDismiss = { editingSuffix = false },
+            onSave = {
+                state.eventSink(HomeEvent.SetNameSuffixRegex(it))
+                editingSuffix = false
+            },
+        )
+    }
+
     val roomsLazyListState = rememberLazyListState()
     val spacesLazyListState = rememberLazyListState()
 
@@ -217,6 +237,7 @@ private fun HomeScaffold(
                     }
                 },
                 onMenuActionClick = onMenuActionClick,
+                onEditNameSuffix = { editingSuffix = true },
                 onOpenSettings = onOpenSettings,
                 onAccountSwitch = { sessionId ->
                     // The user has switched account by swiping their avatar, so they know the gesture.

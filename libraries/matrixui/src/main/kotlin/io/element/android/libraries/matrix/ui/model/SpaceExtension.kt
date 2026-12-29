@@ -13,15 +13,18 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import io.element.android.compound.tokens.generated.CompoundIcons
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
 import io.element.android.libraries.matrix.api.spaces.SpaceRoomVisibility
 import io.element.android.libraries.ui.strings.CommonStrings
 
+fun SpaceRoom.cleanDisplayName(): String = if (isSpace) displayName else BridgeNameSuffix.strip(displayName)
+
 fun SpaceRoom.getAvatarData(size: AvatarSize) = AvatarData(
     id = roomId.value,
-    name = displayName,
+    name = cleanDisplayName(),
     url = avatarUrl,
     size = size,
 )

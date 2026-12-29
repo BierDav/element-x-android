@@ -27,17 +27,21 @@ class ChatAppearanceStatePreviewParam : PreviewParameterProvider<ChatAppearanceS
                 ),
                 hiddenFilters = setOf(ChatListFilter.Mentions, ChatListFilter.Invites),
             ),
+            aChatAppearanceState(nameSuffixRegex = ""),
+            aChatAppearanceState(nameSuffixRegex = """\(Work\)"""),
         )
 }
 
 fun aChatAppearanceState(
     appearance: ChatAppearance = ChatAppearance(),
     hiddenFilters: Set<ChatListFilter> = emptySet(),
+    nameSuffixRegex: String? = null,
     isSpacesTabVisible: Boolean = true,
     eventSink: (ChatAppearanceEvent) -> Unit = {},
 ) = ChatAppearanceState(
     appearance = appearance,
     hiddenFilters = hiddenFilters.toImmutableSet(),
+    nameSuffixRegex = nameSuffixRegex,
     isSpacesTabVisible = isSpacesTabVisible,
     eventSink = eventSink,
 )

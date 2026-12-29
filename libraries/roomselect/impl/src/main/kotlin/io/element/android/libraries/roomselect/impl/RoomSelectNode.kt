@@ -9,6 +9,7 @@
 package io.element.android.libraries.roomselect.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import io.element.android.libraries.architecture.NodeInputs
 import io.element.android.libraries.architecture.appyx.launchMolecule
 import io.element.android.libraries.architecture.callback
 import io.element.android.libraries.architecture.inputs
+import io.element.android.libraries.designsystem.components.avatar.LocalRoomSpaceAvatars
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.roomselect.api.RoomSelectEntryPoint
 import io.element.android.libraries.roomselect.api.RoomSelectMode
@@ -57,11 +59,14 @@ class RoomSelectNode(
     @Composable
     override fun View(modifier: Modifier) {
         val state by stateFlow.collectAsState()
-        RoomSelectView(
-            state = state,
-            onDismiss = callback::onCancel,
-            onSubmit = { roomIds -> callback.onRoomSelected(state.selectedAccount.userId, roomIds) },
-            modifier = modifier
-        )
+        val avatars = if (state.mode == RoomSelectMode.Share) state.shareAvatars else LocalRoomSpaceAvatars.current
+        CompositionLocalProvider(LocalRoomSpaceAvatars provides avatars) {
+            RoomSelectView(
+                state = state,
+                onDismiss = callback::onCancel,
+                onSubmit = { roomIds -> callback.onRoomSelected(state.selectedAccount.userId, roomIds) },
+                modifier = modifier
+            )
+        }
     }
 }

@@ -9,23 +9,31 @@
 package io.element.android.libraries.designsystem.components.avatar
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import at.quickme.element.AvatarWithSpaceBadge
+import io.element.android.compound.theme.ElementTheme
 import io.element.android.libraries.designsystem.components.avatar.internal.RoomAvatar
 import io.element.android.libraries.designsystem.components.avatar.internal.SpaceAvatar
 import io.element.android.libraries.designsystem.components.avatar.internal.UserAvatar
+import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.ElementThemedPreview
 import io.element.android.libraries.designsystem.preview.PreviewGroup
+import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.utils.CommonDrawables
 import kotlinx.collections.immutable.persistentListOf
+
+/** Room ID to the closest joined space. Scoped to the active Matrix session. */
+val LocalRoomSpaceAvatars = compositionLocalOf<Map<String, AvatarData>> { emptyMap() }
 
 @Composable
 fun Avatar(
@@ -38,32 +46,28 @@ fun Avatar(
     // If true, will show initials even if avatarData.url is not null
     hideImage: Boolean = false,
 ) {
-    val bridgeType = avatarData.bridgeType
-    if (bridgeType == null) {
-        AvatarContent(
-            avatarData = avatarData,
-            avatarType = avatarType,
-            modifier = modifier,
-            contentDescription = contentDescription,
-            forcedAvatarSize = forcedAvatarSize,
-            hideImage = hideImage,
-        )
+    val space = if (avatarType is AvatarType.Room && !hideImage && !avatarType.isTombstoned) {
+        LocalRoomSpaceAvatars.current[avatarData.id]
     } else {
-        Box(modifier = modifier) {
-            AvatarContent(
-                avatarData = avatarData,
-                avatarType = avatarType,
-                modifier = Modifier,
-                contentDescription = contentDescription,
-                forcedAvatarSize = forcedAvatarSize,
-                hideImage = hideImage,
-            )
-            BridgeAvatarBadge(
-                bridgeType = bridgeType,
-                avatarSize = forcedAvatarSize ?: avatarData.size.dp,
-                modifier = Modifier.align(Alignment.BottomStart),
-            )
-        }
+        null
+    }
+    if (space == null) {
+        AvatarContent(avatarData, avatarType, modifier, contentDescription, forcedAvatarSize, hideImage)
+    } else {
+        AvatarWithSpaceBadge(
+            modifier = modifier,
+            size = forcedAvatarSize ?: avatarData.size.dp,
+            background = ElementTheme.colors.bgCanvasDefault,
+            avatar = { AvatarContent(avatarData, avatarType, Modifier, contentDescription, forcedAvatarSize) },
+            badge = { size ->
+                SpaceAvatar(
+                    avatarData = space,
+                    avatarType = AvatarType.Space(),
+                    forcedAvatarSize = size,
+                    contentDescription = space.name,
+                )
+            },
+        )
     }
 }
 
@@ -153,6 +157,21 @@ internal fun AvatarPreview() = ElementThemedPreview(
                     avatarType = AvatarType.Space(isTombstoned = true),
                 )
             }
+        }
+    }
+}
+
+@PreviewsDayNight
+@Composable
+internal fun RoomSpaceBadgePreview() = ElementPreview {
+    val room = anAvatarData(size = AvatarSize.RoomListItem)
+    val space = anAvatarData(id = "!space:example.org", name = "Design", size = AvatarSize.SpaceMember)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Avatar(room, AvatarType.Room())
+        CompositionLocalProvider(LocalRoomSpaceAvatars provides mapOf(room.id to space)) {
+            Avatar(room, AvatarType.Room())
+            Avatar(room, AvatarType.Room(), forcedAvatarSize = 32.dp)
+            Avatar(room, AvatarType.Room(), hideImage = true)
         }
     }
 }

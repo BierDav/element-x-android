@@ -7,25 +7,53 @@
 
 package io.element.android.libraries.core.bridge
 
-/**
- * The network markers that bridges append to display names, such as `(WA)` or `[Telegram]`.
- */
-object BridgeNameSuffix {
-    val whatsApp = Regex("""(?i)(?:\s*(?:\((?:WA|WhatsApp|WA\s*Bridge)\)|\[(?:WA|WhatsApp)\]|[-|·]\s*(?:WA|WhatsApp)))\s*$""")
-    val telegram = Regex("""(?i)(?:\s*(?:\((?:TG|Telegram|TG\s*Bridge)\)|\[(?:TG|Telegram)\]|[-|·]\s*(?:TG|Telegram)))\s*$""")
-    val sms = Regex("""(?i)(?:\s*(?:\((?:SMS|RCS|Google\s*Messages)\)|\[(?:SMS|RCS)\]|[-|·]\s*(?:SMS|RCS)))\s*$""")
+import com.google.re2j.Pattern
+import com.google.re2j.PatternSyntaxException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-    private val all = listOf(whatsApp, telegram, sms)
-
-    /**
-     * Removes every trailing marker from [name]. A name made only of markers is returned unchanged.
-     */
+/** Match only the end of a display name. RE2 keeps matching untrusted names linear even with a custom expression. */
+class NameSuffixFilter private constructor(val expression: String, private val suffix: Pattern?) {
     fun strip(name: String): String {
+        if (suffix == null) return name
         var current = name
         while (true) {
-            val suffix = all.firstOrNull { it.containsMatchIn(current) } ?: break
-            current = suffix.replace(current, "").trimEnd()
+            val match = suffix.matcher(current)
+            if (!match.find() || match.end() != current.length || match.start() == current.length) return current
+            current = current.substring(0, match.start()).trimEnd()
+            if (current.isBlank()) return name
         }
-        return current.ifBlank { name }
     }
+
+    companion object {
+        private const val NETWORK = "WA|WhatsApp|TG|Telegram|SMS|RCS"
+        const val DEFAULT = """(?i)\(($NETWORK|(?:WA|TG)\s*Bridge|Google\s*Messages)\)|\[($NETWORK)\]|[-|·]\s*($NETWORK)"""
+
+        fun compile(expression: String): NameSuffixFilter? {
+            if (expression.isBlank()) return NameSuffixFilter("", null)
+            if (expression.length > 512) return null
+            return try {
+                // Validate before grouping, so an unmatched parenthesis cannot escape the end anchor.
+                Pattern.compile(expression)
+                val pattern = Pattern.compile("""(?:$expression)\s*\z""")
+                NameSuffixFilter(expression, pattern)
+            } catch (_: PatternSyntaxException) {
+                null
+            }
+        }
+    }
+}
+
+/** App-wide display preference, also used by background notifications and non-Compose formatters. */
+object BridgeNameSuffix {
+    private val current = MutableStateFlow(requireNotNull(NameSuffixFilter.compile(NameSuffixFilter.DEFAULT)))
+    val filter = current.asStateFlow()
+
+    fun configure(expression: String) {
+        if (expression != current.value.expression) {
+            NameSuffixFilter.compile(expression)?.let { current.value = it }
+        }
+    }
+
+    fun strip(name: String): String = current.value.strip(name)
 }

@@ -18,7 +18,10 @@ import dev.zacsweers.metro.createGraphFactory
 import io.element.android.call.ui.ElementCallActivity
 import io.element.android.features.rageshake.api.logs.ApplicationInfoLogger
 import io.element.android.libraries.architecture.bindings
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
+import io.element.android.libraries.core.bridge.NameSuffixFilter
 import io.element.android.libraries.di.DependencyInjectionGraphOwner
+import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.workmanager.api.di.MetroWorkerFactory
 import io.element.android.x.call.ElementCallActivityHostDelegate
 import io.element.android.x.di.AppBindings
@@ -27,6 +30,9 @@ import io.element.android.x.di.ApplicationBindings
 import io.element.android.x.initializer.CacheCleanerInitializer
 import io.element.android.x.initializer.CrashInitializer
 import io.element.android.x.initializer.PlatformInitializer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 // The private constructor is there so the native call screen's host can be a delegate: Android instantiates
 // the Application through the public no-arg one.
@@ -44,6 +50,7 @@ class ElementXApplication private constructor(
         .setWorkerFactory(MetroWorkerFactory(graph.workerProviders))
         .build()
 
+    @Inject @AppCoroutineScope lateinit var appScope: CoroutineScope
     @Inject lateinit var applicationInfoLogger: ApplicationInfoLogger
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +67,9 @@ class ElementXApplication private constructor(
         }
 
         bindings<ApplicationBindings>().inject(this)
+        bindings<AppBindings>().preferencesStore().getNameSuffixRegexFlow()
+            .onEach { BridgeNameSuffix.configure(it ?: NameSuffixFilter.DEFAULT) }
+            .launchIn(appScope)
         elementCallActivityHost.bind { bindings<AppBindings>().nativeCallScreenHost() }
         applicationInfoLogger.log()
 

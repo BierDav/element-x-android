@@ -176,7 +176,7 @@ tests = ["ChatMenuTest", "RoomSearchViewTest", "RoomDetailsViewTest", "RoomMembe
 
 [[patch]]
 id = "quickme-whatsapp-features"
-summary = "Add WhatsApp-synced chat archiving, read-state & profile fixes, quick gallery strip, keyless OSM/OpenFreeMap location sharing, avatar cropper, 40 bundled chat wallpapers, and subtle bridge badges"
+summary = "Add WhatsApp-synced chat archiving, read-state & profile fixes, quick gallery strip, keyless OSM/OpenFreeMap location sharing, avatar cropper, 40 bundled chat wallpapers, and room badges from joined spaces"
 paths = [
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeState.kt",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/datasource/RoomListDataSource.kt",
@@ -228,9 +228,14 @@ paths = [
     "libraries/designsystem/src/main/assets/wallpapers/**",
     "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/avatar/Avatar.kt",
     "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/avatar/AvatarData.kt",
-    "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/avatar/BridgeType.kt",
+    "libraries/designsystem/build.gradle.kts",
+    "libraries/matrixui/**/RoomSpaceAvatars*.kt",
+    "libraries/roomselect/impl/build.gradle.kts",
+    "libraries/roomselect/impl/**/RoomSelectNode.kt",
+    "libraries/roomselect/impl/**/RoomSelectPresenter*.kt",
+    "libraries/roomselect/impl/**/RoomSelectSearchDataSource.kt",
+    "libraries/roomselect/impl/**/RoomSelectState.kt",
     "libraries/designsystem/src/main/kotlin/io/element/android/libraries/designsystem/components/wallpaper/**",
-    "libraries/designsystem/src/test/kotlin/io/element/android/libraries/designsystem/components/avatar/BridgeDisplayNameParserTest.kt",
     "libraries/designsystem/src/test/kotlin/io/element/android/libraries/designsystem/components/wallpaper/**",
     "libraries/featureflag/api/src/main/kotlin/io/element/android/libraries/featureflag/api/FeatureFlags.kt",
     "libraries/matrix/api/src/main/kotlin/io/element/android/libraries/matrix/api/room/BaseRoom.kt",
@@ -252,7 +257,8 @@ paths = [
     "libraries/ui-strings/src/main/res/values-de/temporary.xml",
 ]
 tests = [
-    "BridgeDisplayNameParserTest",
+    "RoomSpaceAvatarsTest",
+    "RoomSelectPresenterTest",
     "ChatWallpaperCatalogTest",
     "DefaultLocationServiceTest",
     "EditUserProfilePresenterTest",
@@ -280,6 +286,21 @@ id = "quickme-chat-appearance"
 summary = "Choose the glow and colors of messages, hide chat filters, play bridged GIFs inline and take photos next to the recent gallery"
 paths = [
     "libraries/core/**/bridge/BridgeNameSuffix*.kt",
+    "libraries/core/build.gradle.kts",
+    "libraries/designsystem/**/dialogs/NameSuffixDialog.kt",
+    "features/home/impl/**/HomeEvent.kt",
+    "features/home/impl/**/HomePresenterTest.kt",
+    "libraries/preferences/**/DefaultAppPreferencesStoreTest.kt",
+    "features/home/impl/**/RoomListDataSourceTest.kt",
+    "features/messages/impl/**/ThreadsListPresenter*.kt",
+    "features/messages/impl/**/PinnedMessagesListPresenter.kt",
+    "features/messages/impl/**/SuggestionsPickerView.kt",
+    "features/messages/impl/**/ActiveCallTimelineItemView.kt",
+    "features/space/impl/**/LeaveSpaceView.kt",
+    "libraries/matrixui/**/SelectRoomInfo.kt",
+    "libraries/matrixui/**/model/InviteSender*.kt",
+    "libraries/matrixui/**/SpaceExtension.kt",
+    "libraries/matrixui/**/SpaceRoomItemView.kt",
     "libraries/designsystem/**/colors/HslColor*.kt",
     "libraries/designsystem/**/theme/ChatAppearanceTheme.kt",
     "libraries/designsystem/**/theme/ElementThemeApp.kt",
@@ -305,7 +326,7 @@ paths = [
     "features/messages/impl/**/messagecomposer/GalleryPhotos.kt",
     "features/messages/impl/**/messagecomposer/MessageComposerPresenterTest.kt",
 ]
-tests = ["BridgeNameSuffixTest", "HslColorTest", "ChatAppearancePresenterTest", "RoomListFiltersPresenterTest", "MessageComposerPresenterTest"]
+tests = ["BridgeNameSuffixTest", "RoomListDataSourceTest", "DefaultAppPreferencesStoreTest", "HslColorTest", "ChatAppearancePresenterTest", "RoomListFiltersPresenterTest", "MessageComposerPresenterTest"]
 
 [[patch]]
 id = "quickme-live-preview"

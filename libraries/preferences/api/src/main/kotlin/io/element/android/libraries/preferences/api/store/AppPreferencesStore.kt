@@ -184,6 +184,10 @@ interface AppPreferencesStore {
     /** Persists how message bubbles are drawn. */
     suspend fun setChatAppearance(appearance: ChatAppearance)
 
+    /** Null restores the default expression. An empty string disables filtering. */
+    fun getNameSuffixRegexFlow(): Flow<String?>
+    suspend fun setNameSuffixRegex(expression: String?)
+
     /** The filters hidden from the top of the chat list; empty by default. */
     fun getHiddenChatListFiltersFlow(): Flow<Set<ChatListFilter>>
 

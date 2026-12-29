@@ -11,26 +11,24 @@ package io.element.android.libraries.matrix.ui.model
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
-import io.element.android.libraries.designsystem.components.avatar.BridgeDisplayNameParser
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.ui.strings.CommonStrings
 
 fun MatrixUser.getAvatarData(size: AvatarSize): AvatarData {
-    val parsed = BridgeDisplayNameParser.parse(displayName, listOf(userId.value))
     return AvatarData(
         id = userId.value,
-        name = displayName?.let { parsed.cleanName },
+        name = displayName?.let(BridgeNameSuffix::strip),
         url = avatarUrl,
         size = size,
         thumbnail = avatarThumbnail,
-        bridgeType = parsed.bridgeType,
     )
 }
 
 fun MatrixUser.getBestName(): String {
-    return BridgeDisplayNameParser.stripSuffix(displayName)?.takeIf { it.isNotEmpty() } ?: userId.value
+    return displayName?.let(BridgeNameSuffix::strip)?.takeIf { it.isNotEmpty() } ?: userId.value
 }
 
 @Composable
@@ -40,7 +38,7 @@ fun MatrixUser.getFullName(): String {
         if (name.isNullOrBlank()) {
             userId.value
         } else {
-            stringResource(CommonStrings.common_name_and_id, name, userId.value)
+            stringResource(CommonStrings.common_name_and_id, BridgeNameSuffix.strip(name), userId.value)
         }
     }
 }

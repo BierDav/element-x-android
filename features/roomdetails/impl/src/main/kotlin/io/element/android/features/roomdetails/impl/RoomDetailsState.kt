@@ -12,7 +12,6 @@ import androidx.compose.runtime.Immutable
 import io.element.android.features.leaveroom.api.LeaveRoomState
 import io.element.android.features.roomcall.api.RoomCallState
 import io.element.android.features.userprofile.api.UserProfileState
-import io.element.android.libraries.designsystem.components.avatar.BridgeType
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarMessage
 import io.element.android.libraries.matrix.api.core.RoomAlias
 import io.element.android.libraries.matrix.api.core.RoomId
@@ -42,7 +41,6 @@ data class RoomDetailsState(
     val roomNotificationSettings: RoomNotificationSettings?,
     val isFavorite: Boolean,
     val isArchived: Boolean = false,
-    val bridgeType: BridgeType? = null,
     val effectiveChatWallpaper: String? = null,
     val hasRoomChatWallpaperOverride: Boolean = false,
     val chatWallpaperDimming: Float = 0.25f,

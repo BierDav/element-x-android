@@ -9,6 +9,7 @@
 package io.element.android.features.home.impl
 
 sealed interface HomeEvent {
+    data class SetNameSuffixRegex(val expression: String) : HomeEvent
     data class SelectHomeNavigationBarItem(val item: HomeNavigationBarItem) : HomeEvent
     data object DismissMultiAccountAnnouncement : HomeEvent
     data object DismissSwipeAvatarAnnouncement : HomeEvent

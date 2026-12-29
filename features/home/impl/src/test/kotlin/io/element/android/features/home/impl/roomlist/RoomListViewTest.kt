@@ -64,7 +64,7 @@ import org.robolectric.annotation.Config
 
 class RoomListViewTest : RobolectricTest() {
     @Test
-    fun `only the Chats list is a conversation back target for activity motion`() {
+    fun `only the Chats list shows the start chat button`() {
         val home = aHomeState()
         assertThat(home.isChatListVisible).isTrue()
         assertThat(home.copy(currentHomeNavigationBarItem = HomeNavigationBarItem.Spaces).isChatListVisible).isFalse()

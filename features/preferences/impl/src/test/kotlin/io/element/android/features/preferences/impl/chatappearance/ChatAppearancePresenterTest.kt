@@ -26,6 +26,21 @@ class ChatAppearancePresenterTest {
     private val store = InMemoryAppPreferencesStore()
 
     @Test
+    fun `a custom name filter survives invalid edits and resetting bubble colours`() = runTest {
+        ChatAppearancePresenter(store, backgroundScope).test {
+            awaitItem().eventSink(ChatAppearanceEvent.SetNameSuffixRegex("Signal"))
+            val custom = consumeItemsUntilPredicate { it.nameSuffixRegex == "Signal" }.last()
+            custom.eventSink(ChatAppearanceEvent.SetNameSuffixRegex("["))
+            custom.eventSink(ChatAppearanceEvent.Reset)
+            testScheduler.runCurrent()
+            assertThat(store.getNameSuffixRegexFlow().first()).isEqualTo("Signal")
+            custom.eventSink(ChatAppearanceEvent.SetNameSuffixRegex(""))
+            consumeItemsUntilPredicate { it.nameSuffixRegex == "" }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `present - the glow is stored only once the slider is let go`() = runTest {
         ChatAppearancePresenter(store, backgroundScope).test {
             val edited = ChatAppearance(glowRadiusDp = 12)

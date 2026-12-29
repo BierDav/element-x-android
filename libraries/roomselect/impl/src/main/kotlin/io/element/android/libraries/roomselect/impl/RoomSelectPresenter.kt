@@ -158,6 +158,9 @@ class RoomSelectPresenter(
         val rooms by key(dataSource) {
             (dataSource?.rooms ?: flowOf(RoomSelectRooms.Empty)).collectAsState(initial = RoomSelectRooms.Empty)
         }
+        val shareAvatars = key(dataSource) {
+            dataSource?.shareAvatars?.collectAsState(initial = emptyMap())?.value.orEmpty()
+        }
 
         val suggestions by remember(dataSource) {
             derivedStateOf {
@@ -209,6 +212,7 @@ class RoomSelectPresenter(
             displayedSearchQuery = searchQuery,
             selectedRooms = selectedRooms,
             selectedAccount = selectedAccount,
+            shareAvatars = shareAvatars,
             hasRoomListError = hasRoomListError,
             otherAccounts = otherAccounts,
             isAccountListExpanded = isAccountListExpanded,
