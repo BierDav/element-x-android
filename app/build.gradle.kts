@@ -324,6 +324,8 @@ setupDependencyInjection(generateNodeFactories = false)
 dependencies {
     implementation("at.quickme:element-fork:1")
     implementation(libs.overdub.runtime)
+    implementation("io.github.bierdav.schmaeh:runtime:0.1.1-nightly.20261223")
+    implementation("io.ktor:ktor-client-okhttp:3.6.2")
     allLibrariesImpl()
     allServicesImpl(project)
     if (isEnterpriseBuild) {
@@ -366,6 +368,7 @@ dependencies {
 
     testCommonDependencies(libs)
     testImplementation(projects.libraries.matrix.test)
+    testImplementation(projects.libraries.uiStrings)
     testImplementation(projects.services.toolbox.test)
 }
 
@@ -378,6 +381,7 @@ licensee {
     allowUrl("https://opensource.org/license/bsd-3-clause")
     allowUrl("https://opensource.org/license/bsd-2-clause")
     allowUrl("https://opensource.org/licenses/MIT")
+    allowUrl("https://opensource.org/license/mit") // SLF4J
     allowUrl("https://github.com/RikkaApps/Shizuku-API/blob/master/LICENSE") // MIT
     allowUrl("https://developer.android.com/studio/terms.html")
     allowUrl("https://www.zetetic.net/sqlcipher/license/")

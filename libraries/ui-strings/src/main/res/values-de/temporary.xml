@@ -48,6 +48,13 @@
     <string name="screen_chat_appearance_color_outgoing_text">Eigene Nachrichten: Text</string>
     <string name="screen_chat_appearance_color_incoming_bubble">Fremde Nachrichten: Chatbox</string>
     <string name="screen_chat_appearance_color_incoming_text">Fremde Nachrichten: Text</string>
+    <string name="screen_chat_appearance_list">Chatliste</string>
+    <string name="screen_chat_appearance_suffix">Namenszusätze ausblenden</string>
+    <string name="screen_chat_appearance_suffix_default">Standardzusätze von Bridges</string>
+    <string name="screen_chat_appearance_suffix_off">Vollständige Namen anzeigen</string>
+    <string name="screen_chat_appearance_regex">Regulärer Ausdruck</string>
+    <string name="screen_chat_appearance_suffix_hint">Nur Treffer am Ende von Chat- und Absendernamen werden ausgeblendet. Für vollständige Namen das Feld leer lassen.</string>
+    <string name="error_name_suffix_regex">Gib einen gültigen RE2-Ausdruck mit höchstens 512 Zeichen ein.</string>
     <string name="screen_chat_appearance_filters">Filter über der Chatliste</string>
     <string name="screen_chat_appearance_filter_unread">Ungelesen</string>
     <string name="screen_chat_appearance_filter_mentions">Erwähnungen</string>
