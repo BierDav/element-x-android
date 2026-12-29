@@ -8,29 +8,16 @@
 
 package io.element.android.libraries.matrix.ui.model
 
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
-import io.element.android.libraries.designsystem.components.avatar.BridgeDisplayNameParser
-import io.element.android.libraries.designsystem.components.avatar.BridgeType
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.room.RoomInfo
 import io.element.android.libraries.matrix.api.room.RoomMember
 import io.element.android.libraries.matrix.api.user.DisplayedStatus
 
-fun RoomInfo.bridgeType(): BridgeType? {
-    val hintIds = buildList {
-        heroes.forEach { add(it.userId.value) }
-        inviter?.let { add(it.userId.value) }
-    }
-    return BridgeDisplayNameParser.detectBridge(rawName = name, hintIds = hintIds)
-        ?: BridgeDisplayNameParser.detectBridge(rawName = rawName, hintIds = hintIds)
-        ?: heroes.firstNotNullOfOrNull { hero ->
-            BridgeDisplayNameParser.detectBridge(rawName = hero.displayName, hintIds = listOf(hero.userId.value))
-        }
-}
-
 fun RoomInfo.cleanDisplayName(): String? {
-    return BridgeDisplayNameParser.stripSuffix(name)
+    return name?.let(BridgeNameSuffix::strip)
 }
 
 fun RoomInfo.getAvatarData(size: AvatarSize) = AvatarData(
@@ -38,7 +25,6 @@ fun RoomInfo.getAvatarData(size: AvatarSize) = AvatarData(
     name = cleanDisplayName(),
     url = avatarUrl,
     size = size,
-    bridgeType = bridgeType(),
 )
 
 /**

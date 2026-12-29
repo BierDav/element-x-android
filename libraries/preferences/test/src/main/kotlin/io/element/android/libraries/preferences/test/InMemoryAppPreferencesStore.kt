@@ -67,6 +67,7 @@ class InMemoryAppPreferencesStore(
     private val defaultChatWallpaper = MutableStateFlow(defaultChatWallpaper)
     private val roomChatWallpapers = MutableStateFlow<Map<String, String>>(emptyMap())
     private val chatWallpaperDimming = MutableStateFlow(chatWallpaperDimming)
+    private val nameSuffixRegex = MutableStateFlow<String?>(null)
     private val isSpacesTabVisible = MutableStateFlow(true)
     private val locallyPinnedMessages = MutableStateFlow<Map<String, List<LocallyPinnedMessage>>>(emptyMap())
     private val chatAppearance = MutableStateFlow(chatAppearance)
@@ -205,6 +206,12 @@ class InMemoryAppPreferencesStore(
             callRingtoneVersion = callRingtoneChannelVersion.value,
             callRingtoneDisplayName = callRingtoneDisplayName.value,
         )
+    }
+
+    override fun getNameSuffixRegexFlow(): Flow<String?> = nameSuffixRegex
+
+    override suspend fun setNameSuffixRegex(expression: String?) {
+        nameSuffixRegex.value = expression
     }
 
     override fun isSpacesTabVisibleFlow(): Flow<Boolean> = isSpacesTabVisible

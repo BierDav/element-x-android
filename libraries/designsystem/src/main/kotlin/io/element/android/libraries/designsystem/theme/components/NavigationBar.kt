@@ -8,10 +8,12 @@
 
 package io.element.android.libraries.designsystem.theme.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.contentColorFor
@@ -19,13 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import at.quickme.element.navigationBarTopPadding
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
-import io.element.android.libraries.designsystem.preview.ElementThemedPreview
-import io.element.android.libraries.designsystem.preview.PreviewGroup
+import io.element.android.libraries.designsystem.preview.ElementPreview
+import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 
 @Composable
 fun NavigationBar(
@@ -38,7 +40,10 @@ fun NavigationBar(
 ) {
     androidx.compose.material3.NavigationBar(
         // Smaller than the default height, plus the space of the system navigation bar
-        modifier = modifier.height(ElementNavigationBarDefaults.height + windowInsets.asPaddingValues().calculateBottomPadding()),
+        modifier = modifier
+            .background(containerColor)
+            .padding(top = navigationBarTopPadding())
+            .height(ElementNavigationBarDefaults.height + windowInsets.asPaddingValues().calculateBottomPadding()),
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,
@@ -60,9 +65,9 @@ object ElementNavigationBarDefaults {
         @Composable get() = NavigationBarDefaults.windowInsets
 }
 
-@Preview(group = PreviewGroup.AppBars)
+@PreviewsDayNight
 @Composable
-internal fun NavigationBarPreview() = ElementThemedPreview {
+internal fun NavigationBarPreview() = ElementPreview {
     NavigationBar {
         NavigationBarItem(
             icon = {

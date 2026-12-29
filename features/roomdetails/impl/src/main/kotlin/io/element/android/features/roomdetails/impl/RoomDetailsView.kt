@@ -62,7 +62,6 @@ import io.element.android.libraries.designsystem.components.avatar.Avatar
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.components.avatar.AvatarType
-import io.element.android.libraries.designsystem.components.avatar.BridgeType
 import io.element.android.libraries.designsystem.components.button.BackButton
 import io.element.android.libraries.designsystem.components.button.MainActionButton
 import io.element.android.libraries.designsystem.components.list.ListItemContent
@@ -168,7 +167,6 @@ fun RoomDetailsView(
                         roomAlias = state.roomAlias,
                         heroes = state.heroes,
                         isTombstoned = state.isTombstoned,
-                        bridgeType = state.bridgeType,
                         openAvatarPreview = { avatarUrl ->
                             openAvatarPreview(state.roomName, avatarUrl)
                         },
@@ -179,10 +177,10 @@ fun RoomDetailsView(
                 }
                 is RoomDetailsType.Dm -> {
                     DmHeaderSection(
+                        roomId = state.roomId,
                         otherMember = state.roomType.otherMember,
                         roomName = state.roomName,
                         isTombstoned = state.isTombstoned,
-                        bridgeType = state.bridgeType,
                         openAvatarPreview = { name, avatarUrl ->
                             openAvatarPreview(name, avatarUrl)
                         },
@@ -543,7 +541,6 @@ private fun RoomHeaderSection(
     roomAlias: RoomAlias?,
     heroes: ImmutableList<MatrixUser>,
     isTombstoned: Boolean,
-    bridgeType: BridgeType?,
     openAvatarPreview: (url: String) -> Unit,
     onSubtitleClick: (String) -> Unit,
 ) {
@@ -554,7 +551,7 @@ private fun RoomHeaderSection(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Avatar(
-            avatarData = AvatarData(roomId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader, bridgeType = bridgeType),
+            avatarData = AvatarData(roomId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader),
             avatarType = AvatarType.Room(
                 heroes = heroes.map { user ->
                     user.getAvatarData(size = AvatarSize.RoomDetailsHeader)
@@ -600,10 +597,10 @@ private fun RoomHeaderSection(
 
 @Composable
 private fun DmHeaderSection(
+    roomId: RoomId,
     otherMember: RoomMember,
     roomName: String,
     isTombstoned: Boolean,
-    bridgeType: BridgeType?,
     openAvatarPreview: (name: String, url: String) -> Unit,
     onSubtitleClick: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -616,7 +613,7 @@ private fun DmHeaderSection(
     ) {
         val avatarUrl = otherMember.avatarUrl
         Avatar(
-            avatarData = AvatarData(otherMember.userId.value, roomName, avatarUrl, AvatarSize.ContactHeader, bridgeType = bridgeType),
+            avatarData = AvatarData(roomId.value, roomName, avatarUrl, AvatarSize.ContactHeader),
             avatarType = AvatarType.Room(
                 heroes = persistentListOf(
                     otherMember.getAvatarData(size = AvatarSize.ContactHeader)

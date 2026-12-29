@@ -62,6 +62,7 @@ private val incomingBubbleColorKey = intPreferencesKey("incomingBubbleColor")
 private val outgoingBubbleColorKey = intPreferencesKey("outgoingBubbleColor")
 private val incomingTextColorKey = intPreferencesKey("incomingTextColor")
 private val outgoingTextColorKey = intPreferencesKey("outgoingTextColor")
+private val nameSuffixRegexKey = stringPreferencesKey("nameSuffixRegex")
 private val hiddenChatListFiltersKey = stringSetPreferencesKey("hiddenChatListFilters")
 
 private val spacesTabVisibleKey = booleanPreferencesKey("spacesTabVisible")
@@ -392,6 +393,14 @@ class DefaultAppPreferencesStore(
         store.edit { prefs ->
             val names = prefs[hiddenChatListFiltersKey].orEmpty()
             prefs[hiddenChatListFiltersKey] = if (hidden) names + filter.name else names - filter.name
+        }
+    }
+
+    override fun getNameSuffixRegexFlow(): Flow<String?> = store.data.map { it[nameSuffixRegexKey] }.distinctUntilChanged()
+
+    override suspend fun setNameSuffixRegex(expression: String?) {
+        store.edit { prefs ->
+            if (expression == null) prefs.remove(nameSuffixRegexKey) else prefs[nameSuffixRegexKey] = expression
         }
     }
 

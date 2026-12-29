@@ -28,10 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.core.bridge.NameSuffixFilter
 import io.element.android.libraries.designsystem.colors.HslColor
+import io.element.android.libraries.designsystem.components.dialogs.NameSuffixDialog
 import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.components.preferences.PreferenceCategory
 import io.element.android.libraries.designsystem.components.preferences.PreferencePage
@@ -73,6 +76,9 @@ fun ChatAppearanceView(
                 )
             }
         }
+        PreferenceCategory(title = stringResource(CommonStrings.screen_chat_appearance_list)) {
+            NameSuffixPreference(state.nameSuffixRegex) { state.eventSink(ChatAppearanceEvent.SetNameSuffixRegex(it)) }
+        }
         PreferenceCategory(title = stringResource(CommonStrings.screen_chat_appearance_filters)) {
             ChatListFilter.entries.forEach { filter ->
                 PreferenceSwitch(
@@ -105,6 +111,33 @@ fun ChatAppearanceView(
                 editedColor = null
             },
             onDismiss = { editedColor = null },
+        )
+    }
+}
+
+@Composable
+private fun NameSuffixPreference(expression: String?, onSave: (String) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    ListItem(
+        content = { Text(stringResource(CommonStrings.screen_chat_appearance_suffix)) },
+        supportingContent = {
+            val summary = when {
+                expression == null -> stringResource(CommonStrings.screen_chat_appearance_suffix_default)
+                expression.isEmpty() -> stringResource(CommonStrings.screen_chat_appearance_suffix_off)
+                else -> expression
+            }
+            Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        },
+        onClick = { editing = true },
+    )
+    if (editing) {
+        NameSuffixDialog(
+            initial = expression ?: NameSuffixFilter.DEFAULT,
+            onDismiss = { editing = false },
+            onSave = {
+                onSave(it)
+                editing = false
+            },
         )
     }
 }

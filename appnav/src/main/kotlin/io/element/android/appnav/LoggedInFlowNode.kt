@@ -93,6 +93,7 @@ import io.element.android.libraries.matrix.api.permalink.PermalinkData
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.sync.SyncService
 import io.element.android.libraries.matrix.api.verification.VerificationRequest
+import io.element.android.libraries.matrix.ui.components.ProvideRoomSpaceAvatars
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.push.api.notifications.conversations.NotificationConversationService
 import io.element.android.libraries.ui.common.nodes.EmptyState
@@ -317,14 +318,13 @@ class LoggedInFlowNode(
             }
             NavTarget.Home -> {
                 val callback = object : HomeEntryPoint.Callback {
-                    override fun navigateToRoom(roomId: RoomId, eventId: EventId?, joinedRoom: JoinedRoom?, fromChatList: Boolean) {
+                    override fun navigateToRoom(roomId: RoomId, eventId: EventId?, joinedRoom: JoinedRoom?) {
                         lifecycleScope.launch {
                             attachRoom(
                                 roomIdOrAlias = roomId.toRoomIdOrAlias(),
                                 initialElement = RoomNavigationTarget.Root(
                                     joinedRoom = joinedRoom,
                                     eventId = eventId,
-                                    fromChatList = fromChatList,
                                 ),
                                 clearBackstack = false,
                             )
@@ -693,9 +693,8 @@ class LoggedInFlowNode(
                     ) { contentModifier ->
                         Box(modifier = contentModifier) {
                             val ftueState by ftueService.state.collectAsState()
-                            BackstackView { from, to ->
-                                to == NavTarget.Home && from is NavTarget.Room &&
-                                    (from.initialElement as? RoomNavigationTarget.Root)?.fromChatList == true
+                            ProvideRoomSpaceAvatars(matrixClient.spaceService) {
+                                BackstackView()
                             }
                             if (ftueState is FtueState.Complete) {
                                 PermanentChild(permanentNavModel = permanentNavModel, navTarget = NavTarget.LoggedInPermanent)

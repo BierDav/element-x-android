@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.zacsweers.metro.Inject
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.dateformatter.api.DateFormatter
 import io.element.android.libraries.dateformatter.api.DateFormatterMode
@@ -85,13 +86,16 @@ class SpaceChatMapper(
     ): Flow<ImmutableMap<RoomId, ImmutableList<SpaceChat>>> = flow {
         var previous = emptyMap<RoomSummary, SpaceChat>()
         var preferences: Pair<Boolean, Boolean>? = null
+        var cachedFilter = BridgeNameSuffix.filter.value
         combine(
             rooms,
             groups,
             flags.isFeatureEnabledFlow(FeatureFlags.UnreadIndicatorCount),
             flags.isFeatureEnabledFlow(ShowAllActivityInRoomListFeature),
-        ) { summaries, members, counts, activity ->
-            if (preferences != (counts to activity)) {
+            BridgeNameSuffix.filter,
+        ) { summaries, members, counts, activity, filter ->
+            if (cachedFilter !== filter || preferences != (counts to activity)) {
+                cachedFilter = filter
                 previous = emptyMap()
                 preferences = counts to activity
             }

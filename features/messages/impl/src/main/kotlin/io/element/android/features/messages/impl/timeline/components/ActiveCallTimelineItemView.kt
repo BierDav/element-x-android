@@ -57,6 +57,7 @@ import io.element.android.libraries.designsystem.theme.components.Button
 import io.element.android.libraries.designsystem.theme.components.ButtonSize
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.notification.CallIntent
+import io.element.android.libraries.matrix.api.room.getBestName
 import io.element.android.libraries.matrix.ui.messages.ProvideRoomMemberProfiles
 import io.element.android.libraries.matrix.ui.messages.rememberRoomMember
 import io.element.android.libraries.previewutils.room.aRoomMemberList
@@ -161,7 +162,7 @@ private fun DirectMessageCallBody(state: RtcNotificationState.Active, modifier: 
             Avatar(
                 avatarData = AvatarData(
                     id = callerId.value,
-                    name = caller?.displayName,
+                    name = caller?.getBestName(),
                     url = caller?.avatarUrl,
                     size = AvatarSize.ActiveCallItem,
                 ),
@@ -169,7 +170,7 @@ private fun DirectMessageCallBody(state: RtcNotificationState.Active, modifier: 
             )
             Text(
                 modifier = Modifier.padding(start = 6.dp),
-                text = stringResource(CommonStrings.common_user_started_a_call, caller?.displayName ?: callerId.value),
+                text = stringResource(CommonStrings.common_user_started_a_call, caller?.getBestName() ?: callerId.value),
                 style = ElementTheme.typography.fontBodyMdMedium,
                 color = ElementTheme.colors.textPrimary,
             )
@@ -180,7 +181,7 @@ private fun DirectMessageCallBody(state: RtcNotificationState.Active, modifier: 
                         val member = rememberRoomMember(userId)
                         AvatarData(
                             id = userId.value,
-                            name = member?.displayName,
+                            name = member?.getBestName(),
                             url = member?.avatarUrl,
                             size = AvatarSize.ActiveCallItem
                         )
@@ -219,7 +220,7 @@ private fun GroupCallBody(event: TimelineItem.Event, state: RtcNotificationState
                 Avatar(
                     avatarData = AvatarData(
                         id = callerId.value,
-                        name = caller?.displayName,
+                        name = caller?.getBestName(),
                         url = caller?.avatarUrl,
                         size = AvatarSize.ActiveCallItem,
                     ),
@@ -230,7 +231,7 @@ private fun GroupCallBody(event: TimelineItem.Event, state: RtcNotificationState
                 if (callerId == event.senderId) {
                     Text(
                         modifier = Modifier.padding(start = 6.dp),
-                        text = stringResource(CommonStrings.common_user_started_a_call, caller?.displayName ?: callerId.value),
+                        text = stringResource(CommonStrings.common_user_started_a_call, caller?.getBestName() ?: callerId.value),
                         style = ElementTheme.typography.fontBodySmRegular,
                         color = ElementTheme.colors.textSecondary,
                     )
@@ -243,7 +244,7 @@ private fun GroupCallBody(event: TimelineItem.Event, state: RtcNotificationState
                             val member = rememberRoomMember(userId)
                             AvatarData(
                                 id = userId.value,
-                                name = member?.displayName,
+                                name = member?.getBestName(),
                                 url = member?.avatarUrl,
                                 size = AvatarSize.ActiveCallItem
                             )
