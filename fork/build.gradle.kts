@@ -11,12 +11,15 @@ group = "at.quickme"
 version = "1"
 
 val localDev = providers.gradleProperty("overdubLocalDev").orNull == "true"
+// The nightly keeps the shared UI in its own modules, so only this one is live there. See tools/fork/share.sh.
+val isForNightly = providers.gradleProperty("forkNightly").orNull == "true"
 val previewHost = localDev || providers.gradleProperty("quickmeDebug").orNull == "true" ||
-    providers.gradleProperty("overdubApkServer").isPresent || providers.gradleProperty("overdub.mode").orNull == "dev"
+    providers.gradleProperty("overdubApkServer").isPresent || providers.gradleProperty("overdub.mode").orNull == "dev" && !isForNightly
 
 overdub {
     release = providers.environmentVariable("NIGHTLY_CODE").orElse("local")
-    if (previewHost) embedInventory = true
+    // For live previews, which the nightly shows as well.
+    embedInventory = true
 }
 
 // Keep the same native libraries for local and distributed previews, but never trust a CI computer.
@@ -54,6 +57,7 @@ kotlin {
     sourceSets.androidMain.dependencies {
         implementation(project.dependencies.platform(libs.androidx.compose.bom))
         implementation("androidx.compose.foundation:foundation")
+        implementation("at.quickme.overdub:overdub-dev:${libs.versions.overdub.get()}")
         if (previewHost) {
             api(project(":tokens"))
             implementation(libs.androidx.activity.compose)
@@ -63,7 +67,6 @@ kotlin {
             implementation(libs.androidx.compose.ui.tooling.preview)
             implementation(libs.androidx.navigation3.ui)
             implementation(libs.kotlinx.collections.immutable)
-            implementation("at.quickme.overdub:overdub-dev:${libs.versions.overdub.get()}")
         }
     }
 }

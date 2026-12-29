@@ -25,18 +25,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlin.time.Duration.Companion.seconds
 
-private const val SERVER = "https://overdub.quickme.at/element-x-android"
-private const val PUBLIC_KEY = "BMTiyS1K4vmrkiw/ws6efv6uusgI+7lrCbc+RFf7igL2hJhASurUP+tBHHm3HORuomEBDBCWwTSohgd/ykdkcYE="
+/** Knows where the updates come from: those of Main, or of the branch that the user has chosen. Only nightlies have one. */
+interface OverdubOrigin {
+    class Source(val directory: String, val publicKey: String, val server: String)
+
+    fun updates(directory: String): Source
+}
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class NightlyUpdates(
     @AppCoroutineScope appScope: CoroutineScope,
     dispatchers: CoroutineDispatchers,
+    private val origins: Set<OverdubOrigin>,
 ) : AppUpdates {
+    private var server = ""
     private val checker = UpdateChecker(appScope + dispatchers.io) {
         when {
-            Updates.download(SERVER) -> Status.RestartRequired
+            Updates.download(server) -> Status.RestartRequired
             Updates.problem != null -> Status.Failed
             else -> Status.UpToDate
         }
@@ -50,7 +56,9 @@ class NightlyUpdates(
 
     fun start(directory: String) {
         // UnifiedPush and background workers can start a process without an activity.
-        Updates.start(directory, PUBLIC_KEY, OverdubApp, withUi = false)
+        val source = origins.single().updates(directory)
+        server = source.server
+        Updates.start(source.directory, source.publicKey, OverdubApp, withUi = false)
         checkForUpdates()
     }
 
