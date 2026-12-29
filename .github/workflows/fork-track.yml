@@ -1,0 +1,34 @@
+name: Track
+# Shows the build that a computer has uploaded under the number of its pull request, and ends it with the pull request.
+# Builds nothing, has no secret and never checks out the pull request.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, closed]
+
+permissions: {}
+
+jobs:
+  track:
+    name: Name or end the track
+    if: github.repository == 'BierDav/element-x-android' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - env:
+          SERVER: https://overdub.quickme.at
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          ACTION: ${{ github.event.action == 'closed' && 'end' || 'pull' }}
+        run: |
+          set -euo pipefail
+          token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SERVER" | jq -r .value)
+          status=$(curl -sS -o answer.txt -w '%{http_code}' -G -X POST -H "Authorization: Bearer $token" \
+            "$SERVER/element-x-android/tracks/$ACTION" \
+            --data-urlencode "branch=$BRANCH" --data-urlencode "number=$NUMBER" --data-urlencode "title=$TITLE")
+          cat answer.txt
+          # Not every pull request has a build. The next push tries it again.
+          [[ $status == 2?? || $status == 404 ]]

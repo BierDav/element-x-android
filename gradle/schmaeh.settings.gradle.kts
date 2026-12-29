@@ -19,8 +19,8 @@ if (!repository.isDirectory) {
     val staging = Files.createTempDirectory(repository.parentFile.toPath(), "staging").toFile()
     try {
         staging.resolve("repo.tgz").writeBytes(bytes)
-        val tar = ProcessBuilder("tar", "-xzf", "repo.tgz").directory(staging).inheritIO().start()
-        check(tar.waitFor() == 0) { "Unable to extract Schmäh" }
+        // Another way to start it would fail the first build on a computer, because of the configuration cache.
+        providers.exec { commandLine("tar", "-xzf", staging.resolve("repo.tgz").path, "-C", staging.path) }.result.get().assertNormalExitValue()
         staging.resolve("repo.tgz").delete()
         check(staging.renameTo(repository) || repository.isDirectory)
     } finally {

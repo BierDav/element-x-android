@@ -18,17 +18,19 @@ paths = ["AGENTS.md"]
 [[patch]]
 id = "quickme-nightly"
 summary = "Install the independently signed F-Droid nightly alongside Element X"
-paths = ["app/build.gradle.kts", "app/src/main/res/xml/locales_config.xml", "plugins/src/main/kotlin/config/BuildTimeConfig.kt"]
+paths = ["README.md", "app/build.gradle.kts", "app/src/main/res/xml/locales_config.xml", "plugins/src/main/kotlin/config/BuildTimeConfig.kt"]
 
 [[patch]]
 id = "overdub"
-summary = "Apply signed Android patches, report foreground health and check for updates in Settings"
+summary = "Update the nightly in the app, switch between Main and branches, and show live code"
 paths = [
     "fork/**",
     "gradle/overdub.settings.gradle.kts",
     "gradle/libs.versions.toml",
     "app/src/main/kotlin/io/element/android/x/**",
     "app/src/overdubApk/**",
+    "app/src/nightly/**",
+    "app/src/testNightly/**",
     "app/src/test/kotlin/io/element/android/x/UpdateCheckerTest.kt",
     "app/src/test/kotlin/io/element/android/x/intent/DefaultIntentProviderTest.kt",
     "features/login/impl/**/onboarding/OnBoarding*.kt",
@@ -42,7 +44,7 @@ paths = [
     "settings.gradle.kts",
     ".gitignore",
 ]
-tests = ["UpdateCheckerTest", "DebugApkUpdatesTest", "OverdubSourcesTest", "PreferencesRootPresenterTest", "PreferencesRootViewTest", "OnboardingViewTest", "AppDeveloperSettingsPageTest"]
+tests = ["UpdateCheckerTest", "TrackPageTest", "DebugApkUpdatesTest", "OverdubSourcesTest", "PreferencesRootPresenterTest", "PreferencesRootViewTest", "OnboardingViewTest", "AppDeveloperSettingsPageTest"]
 
 [[patch]]
 id = "quickme-reporting"

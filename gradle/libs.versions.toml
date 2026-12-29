@@ -9,7 +9,7 @@ kotlin = "2.5.0"
 kotlinpoet = "2.4.0"
 ksp = "2.3.16"
 firebaseAppDistribution = "5.3.1"
-overdub = "0.1.0-beta.5"
+overdub = "0.1.0-beta.7"
 
 # AndroidX
 core = "1.19.1"
