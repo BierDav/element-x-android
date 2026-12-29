@@ -302,5 +302,6 @@ paths = [
     "features/messages/impl/**/timeline/model/event/TimelineItemVideoContent*.kt",
     "features/messages/impl/**/messagecomposer/CameraCaptureDialog.kt",
     "features/messages/impl/**/messagecomposer/GalleryPhotos.kt",
+    "features/messages/impl/**/messagecomposer/MessageComposerPresenterTest.kt",
 ]
 tests = ["BridgeNameSuffixTest", "HslColorTest", "ChatAppearancePresenterTest", "RoomListFiltersPresenterTest", "MessageComposerPresenterTest"]
