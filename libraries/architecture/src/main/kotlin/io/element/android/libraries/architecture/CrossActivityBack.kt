@@ -73,7 +73,7 @@ private const val SPRING_SCALE = 100f
 private val BackGesture = PathInterpolator(0.1f, 0.1f, 0f, 1f)
 private val VerticalMove = DecelerateInterpolator()
 private val AnimatorFraction = AccelerateDecelerateInterpolator()
-private val Emphasized = PathInterpolator(
+val Emphasized = PathInterpolator(
     Path().apply {
         moveTo(0f, 0f)
         cubicTo(0.05f, 0f, 0.133333f, 0.06f, 0.166666f, 0.4f)
@@ -84,7 +84,7 @@ private val Fling = FloatSpringSpec(dampingRatio = 0.75f, stiffness = 200f)
 
 private fun closingAlpha(fraction: Float) = max(0f, 1f - 5f * fraction)
 
-internal class CrossActivityBack {
+class CrossActivityBack {
     var gesture by mutableStateOf<CrossActivityGesture?>(null)
     val decorator = NavEntryDecorator<String>(
         onPop = { if (gesture?.closing == it) gesture = null },
@@ -96,7 +96,7 @@ internal class CrossActivityBack {
 // NavigationEvent reports zero timestamps before API 36.
 private fun NavigationEvent.sampleTime() = if (Build.VERSION.SDK_INT >= 36) frameTimeMillis else SystemClock.uptimeMillis()
 
-internal class CrossActivityGesture(val closing: Any, val entering: Any, start: NavigationEvent) {
+class CrossActivityGesture(val closing: Any, val entering: Any, start: NavigationEvent) {
     private val edge = start.swipeEdge
     private val startY = start.touchY
     private val startTime = start.sampleTime()
@@ -151,7 +151,7 @@ internal class CrossActivityGesture(val closing: Any, val entering: Any, start: 
     }
 }
 
-internal data class BackFrame(val x: Float, val y: Float, val scale: Float, val alpha: Float)
+data class BackFrame(val x: Float, val y: Float, val scale: Float, val alpha: Float)
 
 /**
  * NavDisplay normally seeks the pop animation during a gesture and plays only the remainder on
@@ -160,7 +160,7 @@ internal data class BackFrame(val x: Float, val y: Float, val scale: Float, val 
  * The private input controls only the display, never the application's back dispatcher.
  */
 @Composable
-internal fun <T : Any> CrossActivityBack.previewEvents(
+fun <T : Any> CrossActivityBack.previewEvents(
     scenes: SceneState<T>,
     enabled: Boolean,
     onBack: () -> Unit,
@@ -234,6 +234,8 @@ private fun Modifier.crossActivityBack(motion: CrossActivityGesture?, key: Any):
             label = "Cross-activity back",
         ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
         SideEffect { motion.clock = elapsed }
+        // The first overlay entry is transparent. Keep the actual screen visible behind it.
+        if (key == "") return this
     }
     val view = LocalView.current
     val radius = remember(motion) {

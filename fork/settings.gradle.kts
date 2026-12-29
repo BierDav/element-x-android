@@ -15,4 +15,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "element-fork"
+include(":tokens")
 apply(from = "../gradle/overdub.settings.gradle.kts")

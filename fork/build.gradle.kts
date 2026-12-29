@@ -20,8 +20,14 @@ overdub {
 }
 
 // Keep the same native libraries for local and distributed previews, but never trust a CI computer.
-if (!localDev) {
-    tasks.withType<GenerateOverdubSources>().configureEach { devServer.unset() }
+val localFeed = providers.gradleProperty("overdubApkServer").orNull
+tasks.withType<GenerateOverdubSources>().configureEach {
+    if (!localDev) {
+        devServer.unset()
+    } else if (localFeed?.startsWith("overdub://dev/") == true) {
+        // A separate build host needs only the public link of the development server.
+        devServer.set(localFeed.removePrefix("overdub://dev/"))
+    }
 }
 
 // The CLI runs the aggregate task, which can miss the Android target in a standalone KMP build.
@@ -35,10 +41,28 @@ kotlin {
         compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 24
     }
+    if (previewHost) {
+        // Use the original files, so an edit in a feature is visible to the dev compiler.
+        val paths = providers.fileContents(layout.projectDirectory.file("live-sources.txt")).asText.get().lines().filter(String::isNotBlank)
+        val liveMain = sourceSets.create("liveMain") {
+            kotlin.srcDir("..")
+            kotlin.include(paths.filterNot { it.endsWith("/SemanticColors.kt") })
+            dependsOn(sourceSets.commonMain.get())
+        }
+        sourceSets.androidMain.get().dependsOn(liveMain)
+    }
     sourceSets.androidMain.dependencies {
         implementation(project.dependencies.platform(libs.androidx.compose.bom))
         implementation("androidx.compose.foundation:foundation")
         if (previewHost) {
+            api(project(":tokens"))
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.compose.material3)
+            implementation(libs.androidx.compose.material3.adaptive)
+            implementation(libs.androidx.compose.material3.windowsizeclass)
+            implementation(libs.androidx.compose.ui.tooling.preview)
+            implementation(libs.androidx.navigation3.ui)
+            implementation(libs.kotlinx.collections.immutable)
             implementation("at.quickme.overdub:overdub-dev:${libs.versions.overdub.get()}")
         }
     }
