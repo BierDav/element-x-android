@@ -110,6 +110,26 @@ to the installed app and the default rollout.
   A “New build required” message means a compatible native build must reach
   that feed. On older builds, select Main once to let the upgrade install.
 
+### What a dev server can change
+
+A connected Overdub server runs the functions compiled by [fork](../fork/build.gradle.kts).
+Calling a regular Android screen from a live composable leaves that screen in the APK.
+
+| Edit | What happens in a compatible preview |
+| --- | --- |
+| [Live Kotlin sources](../fork/live-sources.txt) and `fork/src/androidMain/kotlin/` | Overdub compiles the change in memory. Examples include the theme, text, navigation transitions and space badge. Reopen a screen to see values that were computed once. |
+| A published translation | Schmäh refreshes the Compose resources in the foreground. The Android strings stay available offline. |
+| Other Kotlin, Android resources, manifests, libraries or Gradle scripts | The APK watcher can build a signed update. Reopen the preview after Android replaces the package. |
+| The list of live files, dependencies of the live module or a new native entry point | Rebuild the preview and restart the server with the updated Android manifest from the build. |
+
+The preview compiles the listed files directly from the Android modules and excludes those same
+files from their Android compilation. One listed file, `SemanticColors.kt`, is compiled in
+`fork/tokens` without live instrumentation because its generated constructor would exceed
+the JVM method size limit. Editing it triggers an APK build. Keep the list sorted and include
+dependencies used in the same package. Generated resource IDs, dependency injection, Android services and the
+Rust SDK belong to the native build. Check the compiler report after a real edit. The regular
+nightly still uses the smaller live module and its original release checks.
+
 ### Live translations
 
 [Schmäh](https://schmaeh.quickme.at) serves the `element-x-android` project on `stable`.
@@ -125,6 +145,25 @@ and commit it with the XML. After the commit reaches Main, use `schmaeh projects
 to carry unchanged translations forward. For a first import, `python3 -B tools/fork/schmaeh.py --seed`
 publishes existing Android translations for missing keys. Already edited keys in that catalogue
 are left alone. There is no Schmäh write token in the app.
+
+### Watch Android edits during a local preview
+
+Use a separate development feed, signing key and package for a local preview. The installed Fleet
+build trusts the signing service on Main. Its server picker cannot replace that trust.
+On the first run, compile the host with `./gradlew -p fork -PoverdubLocalDev=true compileAndroidMain`.
+Start `overdub dev --project fork --target android`, copy the printed `overdub://dev/` link and
+stop it before adding the feed. Run `overdub keygen` outside the checkout for a new feed.
+Set the Gradle project environment variables `ORG_GRADLE_PROJECT_overdubApkServer` to this
+checkout's public Overdub link and `ORG_GRADLE_PROJECT_overdubApkPublicKey` to the public
+part of the local feed key. Set `PREVIEW_SIGNING_KEY` to the private key file outside the
+checkout, `PREVIEW_FEED` to the public directory and `PREVIEW_GRADLE_INIT` to a Gradle init
+script that supplies the distinct preview application ID.
+
+Build once with `python3 tools/fork/live.py --build`. Use the resulting APK for the first install.
+Start `overdub dev --project fork --target android --apk-feed "$PREVIEW_FEED/apk/<preview-id>/development"`.
+Run `nix shell nixpkgs#watchexec -c python3 tools/fork/live.py --watch` next to it.
+The watcher publishes successful Android builds to that local feed and queues edits made
+during a build. It never writes to the Main feed.
 
 ## Try a separate development feed
 

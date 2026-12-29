@@ -8,22 +8,12 @@
 
 package io.element.android.compound.theme
 
-import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import io.element.android.compound.previews.ColorsSchemePreview
-import io.element.android.compound.tokens.generated.SemanticColors
 import io.element.android.compound.tokens.generated.compoundColorsHcDark
 import io.element.android.compound.tokens.generated.compoundColorsHcLight
-
-fun SemanticColors.toMaterialColorScheme(): ColorScheme {
-    return if (isLight) {
-        toMaterialColorSchemeLight()
-    } else {
-        toMaterialColorSchemeDark()
-    }
-}
 
 @Preview(heightDp = 1200)
 @Composable
