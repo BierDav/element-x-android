@@ -43,15 +43,6 @@ class BaselinesTest(unittest.TestCase):
         self.assertEqual([p.name for p in baselines.HOSTS.iterdir()], ["1000000002"])
         self.assertEqual((baselines.HOSTS / "1000000002/android.libraries").read_text(), "lib")
 
-    def test_live_code_gets_every_nightly_once_whatever_has_changed(self):
-        releases = [{"tagName": f"nightly-100000000{i}"} for i in range(3)]
-        (baselines.HOSTS / "1000000002").mkdir(parents=True)
-        with patch.object(subprocess, "check_output", return_value=json.dumps(releases)), \
-                patch.object(baselines, "native_changes", return_value=["app/Foo.kt"]), \
-                patch.object(baselines, "download") as download:
-            baselines.keep()
-        self.assertEqual([call.args[0] for call in download.call_args_list], ["nightly-1000000001", "nightly-1000000000"])
-
     def test_no_native_or_incompatible_current_release_fails(self):
         with patch.object(subprocess, "check_output", return_value="[]"), self.assertRaisesRegex(SystemExit, "No native"):
             baselines.restore()

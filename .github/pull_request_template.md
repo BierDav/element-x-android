@@ -23,7 +23,7 @@ No visible change: …
 
 ## Try it
 
-<!-- The link from tools/fork/share.sh that opens this version in the app, or why there is none. -->
+<!-- The link from `tools/fork/overdub.sh share` that opens this version in the app, or why there is none. -->
 
 ## Testing
 

@@ -11,8 +11,8 @@ group = "at.quickme"
 version = "1"
 
 val localDev = providers.gradleProperty("overdubLocalDev").orNull == "true"
-// The nightly keeps the shared UI in its own modules, so only this one is live there. See tools/fork/share.sh.
-val isForNightly = providers.gradleProperty("forkNightly").orNull == "true"
+// The nightly keeps the shared UI in its own modules, so only this one is live there. `overdub share` sets this.
+val isForNightly = providers.gradleProperty("overdub.share").isPresent
 val previewHost = localDev || providers.gradleProperty("quickmeDebug").orNull == "true" ||
     providers.gradleProperty("overdubApkServer").isPresent || providers.gradleProperty("overdub.mode").orNull == "dev" && !isForNightly
 
