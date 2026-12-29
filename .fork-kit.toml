@@ -8,7 +8,12 @@ branch = "main"
 workflow_changes = "hold"
 
 [ledger]
-ignore = [".github/**", "docs/custom-fork.md", "tools/fork/**"]
+ignore = [".github/**", "docs/custom-fork.md", "docs/skills/**", "tools/fork/**"]
+
+[[patch]]
+id = "agent-guide"
+summary = "Tell agents what differs in this fork"
+paths = ["AGENTS.md"]
 
 [[patch]]
 id = "quickme-nightly"

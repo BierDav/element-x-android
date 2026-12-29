@@ -4,6 +4,65 @@
 
 ---
 
+## This fork
+
+This is `BierDav/element-x-android`, the owner's fork of Element X. This section is about the fork and wins
+wherever the rest of the file, which is upstream's, says something else. [docs/custom-fork.md](docs/custom-fork.md)
+explains releases, updates and the sync with upstream.
+
+The owner's priorities, in this order:
+
+1. **Quality.** What works on one screen works on every screen that offers it.
+2. **A fast loop.** The owner tries a change on their phone before it is merged.
+3. **Few moving parts.** A change is made in one place, and the difference to upstream stays small.
+
+### The ways to hurt yourself
+
+1. **Real chats.** This repository is public. Screenshots, recordings, logs and test data come from a test
+   account, never from the owner's.
+2. **Upstream.** Branch from `main` and open pull requests in `BierDav/element-x-android` (`gh --repo`), never in
+   `element-hq/element-x-android`.
+3. **Signing keys and application IDs.** Changing one means the installed app can't be updated any more.
+4. **Upstream's files.** Changes from upstream are merged into `main` all the time. Prefer a new file to a change in theirs, and
+   claim every upstream file you change under a `[[patch]]` in `.fork-kit.toml`.
+
+### Hit every surface
+
+Before calling UI work done, walk this list:
+
+- **Themes and sizes.** Light and dark, a large font, a long name or text.
+- **Back.** The button, the gesture from both edges, and a cancelled gesture.
+- **Rooms.** Direct chats, groups, spaces, bridged and archived chats, encrypted or not.
+- **States.** Loading, empty, offline, failed.
+- **TalkBack.** Every control has a label, and focus goes where a person expects it.
+- **Text.** English and German, in the module's `values/temporary.xml` and `values-de/temporary.xml`.
+
+### Verifying
+
+- A pull request's CI builds the nightly and runs no unit tests. Run the tests of the modules you changed
+  (`./gradlew :features:foo:impl:testDebugUnitTest`) and `./gradlew ktlintCheck`, and
+  `python3 -B -m unittest discover -s tools/fork/tests` after a change to `tools/fork` or the fork's workflows.
+- Upstream's screenshot recording is turned off here, so the `Record-Screenshots` label does nothing. Don't
+  commit recorded screenshots.
+
+### Finishing a change
+
+- **Pull requests** follow the [template](.github/pull_request_template.md). Write the description yourself. A
+  visible change shows pictures or a recording; otherwise write `No visible change:` and why. The
+  **Visual evidence** check fails without either.
+- **A link to try it.** After a code change, end your reply with a link that opens that version in the app on the
+  owner's phone, and put it in the pull request under **Try it**. The installed app can't open such a link yet.
+  Until it can, say in one line that there is none.
+
+### Skills
+
+Step-by-step guides for one kind of task live in `docs/skills/`. Read the one that fits before you start:
+
+- [test-element-x-app](docs/skills/test-element-x-app.md): try a visible change in the running app, and add the
+  pictures to the pull request.
+
+---
+
 ## Strong Conventions
 
 PRs must meet these rules.
