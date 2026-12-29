@@ -15,6 +15,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.matrix.api.core.UserId
@@ -50,7 +51,7 @@ data class InviteSender(
 
 fun RoomMember.toInviteSender() = InviteSender(
     userId = userId,
-    displayName = displayName.orEmpty(),
+    displayName = BridgeNameSuffix.strip(displayName.orEmpty()),
     avatarData = getAvatarData(size = AvatarSize.InviteSender),
     membershipChangeReason = membershipChangeReason
 )

@@ -21,6 +21,7 @@ android {
 setupDependencyInjection(generateNodeFactories = false)
 
 dependencies {
+    implementation("at.quickme:element-fork:1")
     api(projects.libraries.di)
     api(projects.libraries.core)
     api(libs.metro.runtime)

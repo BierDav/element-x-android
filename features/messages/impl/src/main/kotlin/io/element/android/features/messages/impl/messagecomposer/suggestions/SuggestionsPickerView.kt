@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.messages.impl.R
+import io.element.android.libraries.core.bridge.BridgeNameSuffix
 import io.element.android.libraries.designsystem.components.avatar.Avatar
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
@@ -117,7 +118,7 @@ private fun SuggestionItemView(
         val title: String? = when (suggestion) {
             is ResolvedSuggestion.AtRoom -> stringResource(R.string.screen_room_mentions_at_room_title)
             is ResolvedSuggestion.Member -> suggestion.roomMember.getBestName()
-            is ResolvedSuggestion.Alias -> suggestion.roomName
+            is ResolvedSuggestion.Alias -> suggestion.roomName?.let(BridgeNameSuffix::strip)
             is ResolvedSuggestion.Command -> suggestion.command.command
         }
         val status = when (suggestion) {
@@ -140,7 +141,7 @@ private fun SuggestionItemView(
         }
         if (avatarData != null && avatarType != null) {
             Avatar(
-                avatarData = avatarData,
+                avatarData = if (suggestion is ResolvedSuggestion.Alias) avatarData.copy(name = title) else avatarData,
                 avatarType = avatarType,
                 modifier = Modifier.padding(top = 12.dp, bottom = 12.dp, end = 16.dp),
             )

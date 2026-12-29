@@ -38,7 +38,7 @@ fun RoomSummary.toSelectRoomInfo() = info.toSelectRoomInfo()
 
 fun RoomInfo.toSelectRoomInfo() = SelectRoomInfo(
     roomId = id,
-    name = name,
+    name = cleanDisplayName(),
     avatarUrl = avatarUrl,
     heroes = heroes,
     canonicalAlias = canonicalAlias,

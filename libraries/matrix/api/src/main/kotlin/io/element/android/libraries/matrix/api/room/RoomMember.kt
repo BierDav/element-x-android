@@ -70,11 +70,12 @@ data class RoomMember(
      * If the display name is ambiguous, the user ID is appended in parentheses.
      * Otherwise, the display name is returned.
      */
-    val disambiguatedDisplayName: String = when {
-        displayName == null -> userId.value
-        isNameAmbiguous -> "${BridgeNameSuffix.strip(displayName)} ($userId)"
-        else -> BridgeNameSuffix.strip(displayName)
-    }
+    val disambiguatedDisplayName: String
+        get() = when {
+            displayName == null -> userId.value
+            isNameAmbiguous -> "${BridgeNameSuffix.strip(displayName)} ($userId)"
+            else -> BridgeNameSuffix.strip(displayName)
+        }
 
     val displayNameOrDefault: String
         get() = when {

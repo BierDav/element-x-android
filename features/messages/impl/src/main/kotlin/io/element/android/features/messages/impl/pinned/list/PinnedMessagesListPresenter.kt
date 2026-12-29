@@ -48,6 +48,7 @@ import io.element.android.libraries.featureflag.api.FeatureFlagService
 import io.element.android.libraries.featureflag.api.FeatureFlags
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
+import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.ui.strings.CommonStrings
@@ -107,7 +108,7 @@ class PinnedMessagesListPresenter(
                 TimelineRoomInfo(
                     currentUserId = room.sessionId,
                     isDm = roomInfo.isDm,
-                    name = roomInfo.name,
+                    name = roomInfo.cleanDisplayName(),
                     // The pinned events timeline never shows read receipts.
                     renderReadReceipts = false,
                     // We don't need to compute those values

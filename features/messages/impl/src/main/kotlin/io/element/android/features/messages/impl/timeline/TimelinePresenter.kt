@@ -63,6 +63,7 @@ import io.element.android.libraries.matrix.api.timeline.ReceiptType
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSendState
 import io.element.android.libraries.matrix.api.timeline.item.event.TimelineItemEventOrigin
+import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
@@ -504,7 +505,7 @@ class TimelinePresenter(
             derivedStateOf {
                 TimelineRoomInfo(
                     currentUserId = room.sessionId,
-                    name = roomInfo.name,
+                    name = roomInfo.cleanDisplayName(),
                     isDm = roomInfo.isDm,
                     renderReadReceipts = renderReadReceipts,
                     userHasPermissionToSendMessage = userEventPermissions.canSendMessage,

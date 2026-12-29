@@ -57,7 +57,6 @@ import io.element.android.libraries.matrix.api.timeline.item.event.MessageConten
 import io.element.android.libraries.matrix.api.timeline.item.event.VideoMessageType
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailInfo
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailType
-import io.element.android.libraries.matrix.ui.model.bridgeType
 import io.element.android.libraries.matrix.ui.model.cleanDisplayName
 import io.element.android.libraries.matrix.ui.room.getDirectRoomMember
 import io.element.android.libraries.matrix.ui.room.roomMemberIdentityStateChange
@@ -114,7 +113,6 @@ class RoomDetailsPresenter(
         val roomTopic by remember { derivedStateOf { roomInfo.topic } }
         val isFavorite by remember { derivedStateOf { roomInfo.isFavorite } }
         val isArchived by remember { derivedStateOf { roomInfo.isLowPriority } }
-        val bridgeType by remember { derivedStateOf { roomInfo.bridgeType() } }
         val joinRule by remember { derivedStateOf { roomInfo.joinRule } }
         val hasNewContent by remember {
             derivedStateOf {
@@ -252,7 +250,6 @@ class RoomDetailsPresenter(
             roomNotificationSettings = roomNotificationSettingsState.roomNotificationSettings(),
             isFavorite = isFavorite,
             isArchived = isArchived,
-            bridgeType = bridgeType,
             effectiveChatWallpaper = roomChatWallpaper ?: defaultChatWallpaper,
             hasRoomChatWallpaperOverride = roomChatWallpaper != null,
             chatWallpaperDimming = chatWallpaperDimming,

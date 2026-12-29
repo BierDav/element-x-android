@@ -25,6 +25,7 @@ import io.element.android.features.home.impl.roomlist.RoomListState
 import io.element.android.features.home.impl.spaces.HomeSpacesState
 import io.element.android.features.rageshake.api.RageshakeFeatureAvailability
 import io.element.android.libraries.architecture.Presenter
+import io.element.android.libraries.core.bridge.NameSuffixFilter
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarDispatcher
 import io.element.android.libraries.designsystem.utils.snackbar.collectSnackbarMessageAsState
 import io.element.android.libraries.di.annotations.AppCoroutineScope
@@ -117,6 +118,12 @@ class HomePresenter(
 
         fun handleEvent(event: HomeEvent) {
             when (event) {
+                is HomeEvent.SetNameSuffixRegex -> {
+                    val filter = NameSuffixFilter.compile(event.expression) ?: return
+                    appCoroutineScope.launch {
+                        appPreferencesStore.setNameSuffixRegex(filter.expression.takeUnless { it == NameSuffixFilter.DEFAULT })
+                    }
+                }
                 is HomeEvent.SelectHomeNavigationBarItem -> {
                     currentHomeNavigationBarItemOrdinal = event.item.ordinal
                 }
