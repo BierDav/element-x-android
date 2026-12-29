@@ -130,6 +130,7 @@ dependencyResolutionManagement {
 }
 
 apply(from = "gradle/overdub.settings.gradle.kts")
+apply(from = "gradle/schmaeh.settings.gradle.kts")
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

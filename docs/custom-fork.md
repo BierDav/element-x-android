@@ -110,6 +110,22 @@ to the installed app and the default rollout.
   A “New build required” message means a compatible native build must reach
   that feed. On older builds, select Main once to let the upgrade install.
 
+### Live translations
+
+[Schmäh](https://schmaeh.quickme.at) serves the `element-x-android` project on `stable`.
+Use the resource name under `string` or `plurals`. Keep the numbered slots and their types.
+The app sends only its catalogue digest and language to the public delivery service. Formatting
+with names, counts and other user data happens locally. Corrections apply to the matching
+catalogue and leave Android's original resources available for missing translations and
+non-Compose consumers.
+
+Keep upstream's generated XML intact. After adding or updating source strings, regenerate
+[the catalogue](../app/src/main/assets/schmaeh/catalog.json) with `python3 -B tools/fork/schmaeh.py`
+and commit it with the XML. After the commit reaches Main, use `schmaeh projects sync element-x-android`
+to carry unchanged translations forward. For a first import, `python3 -B tools/fork/schmaeh.py --seed`
+publishes existing Android translations for missing keys. Already edited keys in that catalogue
+are left alone. There is no Schmäh write token in the app.
+
 ## Try a separate development feed
 
 Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.5/docs/android-apk.md)
