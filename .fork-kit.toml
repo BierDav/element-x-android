@@ -30,6 +30,7 @@ paths = [
     "app/src/main/kotlin/io/element/android/x/**",
     "app/src/overdubApk/**",
     "app/src/test/kotlin/io/element/android/x/UpdateCheckerTest.kt",
+    "app/src/test/kotlin/io/element/android/x/intent/DefaultIntentProviderTest.kt",
     "features/login/impl/**/onboarding/OnBoarding*.kt",
     "features/login/impl/**/onboarding/OnboardingViewTest.kt",
     "features/preferences/api/**/AppUpdates.kt",
@@ -305,3 +306,12 @@ paths = [
     "features/messages/impl/**/messagecomposer/MessageComposerPresenterTest.kt",
 ]
 tests = ["BridgeNameSuffixTest", "HslColorTest", "ChatAppearancePresenterTest", "RoomListFiltersPresenterTest", "MessageComposerPresenterTest"]
+
+[[patch]]
+id = "quickme-live-preview"
+summary = "Load published Schmäh translations in Compose"
+paths = [
+    "app/src/main/assets/schmaeh/**",
+    "gradle/schmaeh.settings.gradle.kts",
+]
+tests = ["LiveTranslationsTest"]

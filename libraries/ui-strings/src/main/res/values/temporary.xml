@@ -48,6 +48,13 @@
     <string name="screen_chat_appearance_color_outgoing_text">Own messages: text</string>
     <string name="screen_chat_appearance_color_incoming_bubble">Messages from others: bubble</string>
     <string name="screen_chat_appearance_color_incoming_text">Messages from others: text</string>
+    <string name="screen_chat_appearance_list">Chat list</string>
+    <string name="screen_chat_appearance_suffix">Hide name suffixes</string>
+    <string name="screen_chat_appearance_suffix_default">Default bridge suffixes</string>
+    <string name="screen_chat_appearance_suffix_off">Show full names</string>
+    <string name="screen_chat_appearance_regex">Regular expression</string>
+    <string name="screen_chat_appearance_suffix_hint">Only matches at the end of chat and sender names are hidden. Leave blank to show full names.</string>
+    <string name="error_name_suffix_regex">Enter a valid RE2 expression of up to 512 characters.</string>
     <string name="screen_chat_appearance_filters">Filters above the chat list</string>
     <string name="screen_chat_appearance_filter_unread">Unread</string>
     <string name="screen_chat_appearance_filter_mentions">Mentions</string>
