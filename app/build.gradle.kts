@@ -41,8 +41,6 @@ plugins {
 }
 
 val forkCode = providers.gradleProperty("forkCode").map(String::toInt).orNull
-// A build of a branch has to be on the phone quickly. R8 and lint take most of the time.
-val forkTrack = providers.gradleProperty("forkTrack").map(String::toBooleanStrict).getOrElse(false)
 val quickmeDebug = providers.gradleProperty("quickmeDebug").map(String::toBooleanStrict).getOrElse(false)
 
 // Main and all branches are nightlies with this code, so that Android installs each of them over the others.
@@ -89,6 +87,7 @@ if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
     pluginManager.apply(libs.plugins.overdubApk.get().pluginId)
     extensions.configure<ApkExtension> {
         buildTypes.set(setOf("nightly"))
+        shareVariant.set("fdroidNightly")
         server.set("https://overdub.quickme.at/element-x-android")
         publicKey.set("BMTiyS1K4vmrkiw/ws6efv6uusgI+7lrCbc+RFf7igL2hJhASurUP+tBHHm3HORuomEBDBCWwTSohgd/ykdkcYE=")
         // Of the server, which signs the builds of branches.
@@ -143,7 +142,7 @@ android {
                 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle") }
 
                 // Enables building multiple APKs per ABI. This should be disabled when building an AAB.
-                isEnable = !buildingAppBundle && forkCode == null && !forkTrack
+                isEnable = !buildingAppBundle && forkCode == null
 
                 // Only 64-bit ARM is supported by QuickMe (Galaxy S24, Pixel 9).
                 // Resets the list of ABIs that Gradle should create APKs for to none.
@@ -232,7 +231,7 @@ android {
             val release = getByName("release")
             initWith(release)
             applicationIdSuffix = ".nightly"
-            versionNameSuffix = if (forkTrack) "-track" else forkCode?.let { "-nightly.$it" } ?: "-nightly"
+            versionNameSuffix = forkCode?.let { "-nightly.$it" } ?: "-nightly"
             resValue("string", "app_name", "$baseAppName nightly")
             resValue(
                 "string",
@@ -243,7 +242,7 @@ android {
             // CI signs the single universal APK in a separate job that never executes Gradle.
             signingConfig = null
             // Shrink and optimize the nightly APK too; the F-Droid flavor keeps stack traces deobfuscated.
-            optimization.enable = !forkTrack
+            optimization.enable = true
 
             firebaseAppDistribution {
                 artifactType = "APK"
@@ -269,8 +268,6 @@ android {
             }
         }
     }
-
-    if (forkTrack) lint.checkReleaseBuilds = false
 
     buildFeatures {
         buildConfig = true

@@ -10,8 +10,8 @@ import java.util.zip.ZipInputStream
 
 // Overdub publishes its betas as a Maven repository on GitHub Releases only. Use the same
 // verified repository for the app, the standalone fork build and the compiler plugin.
-val version = "0.1.0-beta.7"
-val digest = "30ba9138fac93b10d7e96245db339cb45787e95cbb623ce8745c33e7684c0ed4"
+val version = "0.1.0-beta.8"
+val digest = "453a974a1f4be08debb2947df7c99328ec5a3dec9295bdd6d59664d49d1cfe24"
 val repository = gradle.gradleUserHomeDir.resolve("caches/overdub/$digest")
 if (!repository.isDirectory) {
     check(!gradle.startParameter.isOffline) { "Run Gradle online once to cache Overdub $version" }
