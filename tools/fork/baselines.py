@@ -21,9 +21,33 @@ def native_changes(tag):
     )]
 
 
-def restore():
+def nightlies():
     releases = subprocess.check_output(["gh", "release", "list", "--exclude-drafts", "--limit", "30", "--json", "tagName"])
-    tags = sorted((r["tagName"] for r in json.loads(releases) if re.fullmatch(r"nightly-[0-9]{10}", r["tagName"])), reverse=True)
+    return sorted((r["tagName"] for r in json.loads(releases) if re.fullmatch(r"nightly-[0-9]{10}", r["tagName"])), reverse=True)
+
+
+def host(tag):
+    return HOSTS / tag.removeprefix("nightly-")
+
+
+def download(tag):
+    data = subprocess.check_output(["gh", "release", "download", tag, "--pattern", "overdub.zip", "--output", "-"])
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        files = {name: archive.read(name) for name in ("android.manifest", "android.libraries")}
+    host(tag).mkdir(parents=True)
+    for name, content in files.items():
+        (host(tag) / name).write_bytes(content)
+
+
+def keep():
+    # Live code is compared with the nightly on the phone. Changes elsewhere in the checkout do not matter for that.
+    for tag in nightlies()[:7]:
+        if not host(tag).is_dir():
+            download(tag)
+
+
+def restore():
+    tags = nightlies()
     if not tags:
         sys.exit("::error::No native release yet. A signed APK must ship first.")
     for tag in tags[:7]:
@@ -33,12 +57,7 @@ def restore():
                 sys.exit(f"::error::Native build required. {len(changes)} file(s) changed outside Overdub since {tag}, including {changes[0]}.")
             print(f"Support starts after {tag} because the native app changed.")
             break
-        data = subprocess.check_output(["gh", "release", "download", tag, "--pattern", "overdub.zip", "--output", "-"])
-        dest = HOSTS / tag.removeprefix("nightly-")
-        dest.mkdir(parents=True)
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            for name in ("android.manifest", "android.libraries"):
-                (dest / name).write_bytes(archive.read(name))
+        download(tag)
         print(f"Restored {tag}")
 
 
@@ -61,4 +80,4 @@ def verify():
 
 
 if __name__ == "__main__":
-    build() if sys.argv[1:] == ["--build"] else restore()
+    {"--build": build, "--keep": keep}.get("".join(sys.argv[1:]), restore)()

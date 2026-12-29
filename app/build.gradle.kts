@@ -11,6 +11,7 @@
 import at.quickme.overdub.gradle.ApkExtension
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
+import com.android.build.api.variant.HostTestBuilder
 import com.android.build.gradle.internal.tasks.factory.dependsOn
 import com.google.firebase.appdistribution.gradle.firebaseAppDistribution
 import config.BuildTimeConfig
@@ -40,9 +41,15 @@ plugins {
 }
 
 val forkCode = providers.gradleProperty("forkCode").map(String::toInt).orNull
+// A build of a branch has to be on the phone quickly. R8 and lint take most of the time.
+val forkTrack = providers.gradleProperty("forkTrack").map(String::toBooleanStrict).getOrElse(false)
 val quickmeDebug = providers.gradleProperty("quickmeDebug").map(String::toBooleanStrict).getOrElse(false)
 
-// Full APK upgrades are only supported on debuggable builds with a dedicated feed.
+// Main and all branches are nightlies with this code, so that Android installs each of them over the others.
+// A phone that has it never takes a lower one again. Never change it, or the app has to be installed anew.
+val nightlyVersionCode = 2_000_000_000
+
+// Development APKs have their own feed. Without one, the nightly can switch between Main and branches.
 val apkServer = providers.gradleProperty("overdubApkServer")
 val apkPublicKey = providers.gradleProperty("overdubApkPublicKey")
 if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
@@ -78,6 +85,32 @@ if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
     androidComponents.beforeVariants(androidComponents.selector().withBuildType("debug")) {
         it.minSdk = maxOf(it.minSdk ?: 0, 26)
     }
+} else {
+    pluginManager.apply(libs.plugins.overdubApk.get().pluginId)
+    extensions.configure<ApkExtension> {
+        buildTypes.set(setOf("nightly"))
+        server.set("https://overdub.quickme.at/element-x-android")
+        publicKey.set("BMTiyS1K4vmrkiw/ws6efv6uusgI+7lrCbc+RFf7igL2hJhASurUP+tBHHm3HORuomEBDBCWwTSohgd/ykdkcYE=")
+        // Of the server, which signs the builds of branches.
+        trackKey.set("BFJ+fWzAhkIvVaYOvb4LQqIjUMKgFdNKlGZ/QJ0V3wCoj0l4xnkW/K8sjZmE4QDQizSZXMgvQygUiyMFFZpWgUE=")
+        // What changes the data on the phone. A build that knows less than the phone has seen cannot be opened.
+        listOf("features", "libraries").forEach {
+            migrations.from(rootDir.resolve(it).let(::fileTree).matching { include("*/impl/src/main/sqldelight/migrations/*.sqm") })
+        }
+        val appMigrations = rootDir.resolve("features/migration/impl/src/main/kotlin/io/element/android/features/migration/impl/migrations")
+        dataVersions.put("app", appMigrations.list().orEmpty().maxOf { it.filter(Char::isDigit).ifEmpty { "0" }.toLong() })
+        // The SDK changes its own databases, and says nothing about it. Its version is a date.
+        val sdk = libs.matrix.sdk.get().version.orEmpty().substringBefore('-').split('.').map(String::toLong)
+        check(sdk.size == 3) { "The version of the Matrix SDK is not a date any more: $sdk" }
+        dataVersions.put("matrix-sdk", sdk[0] * 10_000 + sdk[1] * 100 + sdk[2])
+    }
+    androidComponents.beforeVariants(androidComponents.selector().withBuildType("nightly")) {
+        it.minSdk = maxOf(it.minSdk ?: 0, 26)
+        // Only here are the page for the branches and its tests.
+        it.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = it.flavorName == "fdroid"
+    }
+    android.testOptions.unitTests.isIncludeAndroidResources = true
+    dependencies.add("testImplementation", libs.androidx.compose.ui.test.junit)
 }
 
 android {
@@ -110,7 +143,7 @@ android {
                 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle") }
 
                 // Enables building multiple APKs per ABI. This should be disabled when building an AAB.
-                isEnable = !buildingAppBundle && forkCode == null
+                isEnable = !buildingAppBundle && forkCode == null && !forkTrack
 
                 // Only 64-bit ARM is supported by QuickMe (Galaxy S24, Pixel 9).
                 // Resets the list of ABIs that Gradle should create APKs for to none.
@@ -199,7 +232,7 @@ android {
             val release = getByName("release")
             initWith(release)
             applicationIdSuffix = ".nightly"
-            versionNameSuffix = forkCode?.let { "-nightly.$it" } ?: "-nightly"
+            versionNameSuffix = if (forkTrack) "-track" else forkCode?.let { "-nightly.$it" } ?: "-nightly"
             resValue("string", "app_name", "$baseAppName nightly")
             resValue(
                 "string",
@@ -210,7 +243,7 @@ android {
             // CI signs the single universal APK in a separate job that never executes Gradle.
             signingConfig = null
             // Shrink and optimize the nightly APK too; the F-Droid flavor keeps stack traces deobfuscated.
-            optimization.enable = true
+            optimization.enable = !forkTrack
 
             firebaseAppDistribution {
                 artifactType = "APK"
@@ -236,6 +269,8 @@ android {
             }
         }
     }
+
+    if (forkTrack) lint.checkReleaseBuilds = false
 
     buildFeatures {
         buildConfig = true
@@ -302,6 +337,12 @@ androidComponents {
             }
         }
 
+        if (variant.buildType == "nightly") {
+            // Compressed libraries make each download a third smaller. Main and branches need the same,
+            // because the upload of a branch leaves out what Main has already.
+            variant.packaging.jniLibs.useLegacyPackaging.set(true)
+        }
+
         // Assigns a different version code for each output APK
         // other than the universal APK.
         variant.outputs.forEach { output ->
@@ -311,7 +352,8 @@ androidComponents {
             val abiCode = abiVersionCodes[name] ?: 0
             // Assigns the new version code to output.versionCode, which changes the version code
             // for only the output APK, not for the variant itself.
-            output.versionCode.set(forkCode ?: ((output.versionCode.orNull ?: 0) * 10 + abiCode))
+            val fixedCode = if (variant.buildType == "nightly") nightlyVersionCode else forkCode
+            output.versionCode.set(fixedCode ?: ((output.versionCode.orNull ?: 0) * 10 + abiCode))
         }
     }
 
