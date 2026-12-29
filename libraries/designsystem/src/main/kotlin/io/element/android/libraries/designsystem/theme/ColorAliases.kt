@@ -8,17 +8,11 @@
 
 package io.element.android.libraries.designsystem.theme
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import io.element.android.compound.annotations.CoreColorToken
-import io.element.android.compound.previews.ColorListPreview
-import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.SemanticColors
 import io.element.android.compound.tokens.generated.internal.DarkColorTokens
 import io.element.android.compound.tokens.generated.internal.LightColorTokens
-import io.element.android.libraries.designsystem.preview.ElementPreview
-import io.element.android.libraries.designsystem.preview.PreviewsDayNight
-import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * Room list.
@@ -77,22 +71,3 @@ val SemanticColors.pinnedMessageBannerBorder
 
 val SemanticColors.floatingDateBadgeBackground
     get() = if (isLight) bgCanvasDefault else bgSubtlePrimary
-
-@PreviewsDayNight
-@Composable
-internal fun ColorAliasesPreview() = ElementPreview {
-    ColorListPreview(
-        backgroundColor = Color.Black,
-        foregroundColor = Color.White,
-        colors = persistentMapOf(
-            "roomListRoomName" to ElementTheme.colors.roomListRoomName,
-            "roomListRoomMessage" to ElementTheme.colors.roomListRoomMessage,
-            "roomListRoomMessageDate" to ElementTheme.colors.roomListRoomMessageDate,
-            "placeholderBackground" to ElementTheme.colors.placeholderBackground,
-            "messageFromMeBackground" to ElementTheme.colors.messageFromMeBackground,
-            "messageFromOtherBackground" to ElementTheme.colors.messageFromOtherBackground,
-            "progressIndicatorTrackColor" to ElementTheme.colors.progressIndicatorTrackColor,
-            "temporaryColorBgSpecial" to ElementTheme.colors.temporaryColorBgSpecial,
-        )
-    )
-}

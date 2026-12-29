@@ -51,3 +51,11 @@ fun SemanticColors.toMaterialColorSchemeLight(): ColorScheme = lightColorScheme(
     // Note: for dark it will be colorGray300
     scrim = LightColorTokens.colorGray1400,
 )
+
+fun SemanticColors.toMaterialColorScheme(): ColorScheme {
+    return if (isLight) {
+        toMaterialColorSchemeLight()
+    } else {
+        toMaterialColorSchemeDark()
+    }
+}
