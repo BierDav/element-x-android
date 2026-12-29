@@ -23,5 +23,5 @@ if __name__ == "__main__":
     if not has_evidence(os.environ.get("BODY", ""), os.environ.get("BRANCH", "")):
         sys.exit(
             "::error::Add pictures or a recording to the description, or the line "
-            "'No visible change: <reason>'. See docs/skills/test-element-x-app.md."
+            "'No visible change: <reason>'. See docs/skill/test-element-x-app.md."
         )

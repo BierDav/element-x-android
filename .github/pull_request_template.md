@@ -16,7 +16,7 @@
 
 <!--
 Pictures before and after, or a recording, with a caption each. Only test accounts may be visible.
-docs/skills/test-element-x-app.md says how to take and attach them.
+docs/skill/test-element-x-app.md says how to take and attach them.
 If nothing visible changed, write this line instead, with the reason:
 No visible change: …
 -->
