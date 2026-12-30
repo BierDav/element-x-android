@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.annotation.RawRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
@@ -33,12 +34,15 @@ import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.NotificationSound
+import io.element.android.libraries.preferences.api.store.NotificationSoundChannelConfig
 import io.element.android.libraries.push.api.notifications.NotificationSoundUpdater
 import io.element.android.libraries.push.impl.R
+import io.element.android.libraries.push.impl.notifications.notificationSoundFileProviderAuthority
 import io.element.android.services.toolbox.api.strings.StringProvider
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 
 /* ==========================================================================================
  * IDs for channels
@@ -102,6 +106,8 @@ class DefaultNotificationChannels(
 ) : NotificationChannels {
     @Volatile private var currentNoisyChannelId: String = NOISY_NOTIFICATION_CHANNEL_ID_BASE
     @Volatile private var currentRingingCallChannelId: String = RINGING_CALL_NOTIFICATION_CHANNEL_ID_BASE
+    @Volatile private var currentNoisySoundUri: Uri? = null
+    @Volatile private var currentRingingSoundUri: Uri? = null
 
     // Serializes concurrent recreate* calls; readers stay lock-free via @Volatile on the id fields.
     private val recreateLock = Any()
@@ -120,21 +126,9 @@ class DefaultNotificationChannels(
 
         val accentColor = NotificationConfig.NOTIFICATION_ACCENT_COLOR
 
-        // Single-snapshot read; keep this path minimal — extra ContentResolver lookups here would
-        // risk a cold-start ANR.
-        val config = runBlocking {
-            val initial = appPreferencesStore.getNotificationSoundChannelConfig()
-            // Pre-dialog builds mapped the noisy `SystemDefault` to our bundled message.mp3.
-            // Now `SystemDefault` means Android's system tone, so untouched legacy state would
-            // silently flip sound. Promote it to `ElementDefault` once, gated on version==0 so the
-            // migration is idempotent.
-            if (initial.messageSoundVersion == 0 && initial.messageSound == NotificationSound.SystemDefault) {
-                appPreferencesStore.setMessageSoundAndIncrementVersion(NotificationSound.ElementDefault, title = null)
-                appPreferencesStore.getNotificationSoundChannelConfig()
-            } else {
-                initial
-            }
-        }
+        // Single-snapshot read + startup self-healing for channels whose persisted sound URI can
+        // no longer play (legacy numeric R.raw.* IDs or missing/empty own FileProvider copies).
+        val config = loadAndRepairSoundChannelConfig()
 
         currentNoisyChannelId = noisyNotificationChannelId(config.messageSoundVersion)
         currentRingingCallChannelId = ringingCallNotificationChannelId(config.callRingtoneVersion)
@@ -167,6 +161,7 @@ class DefaultNotificationChannels(
 
         // Default notification importance: shows everywhere, makes noise, but does not visually intrude.
         val noisySoundUri = resolveNoisySoundUri(config.messageSound)
+        currentNoisySoundUri = noisySoundUri
         grantSoundUriToSystem(noisySoundUri)
         notificationManager.createNotificationChannel(
             buildNoisyChannel(
@@ -206,6 +201,7 @@ class DefaultNotificationChannels(
 
         // Register a channel for incoming call notifications which will ring the device when received
         val ringingSoundUri = resolveRingingSoundUri(config.callRingtone)
+        currentRingingSoundUri = ringingSoundUri
         grantSoundUriToSystem(ringingSoundUri)
         notificationManager.createNotificationChannel(
             buildRingingCallChannel(
@@ -214,6 +210,91 @@ class DefaultNotificationChannels(
                 accentColor = accentColor,
             )
         )
+    }
+
+    private fun loadAndRepairSoundChannelConfig(): NotificationSoundChannelConfig {
+        var config = runBlocking {
+            val initial = appPreferencesStore.getNotificationSoundChannelConfig()
+            // Pre-dialog builds mapped the noisy `SystemDefault` to our bundled message.mp3.
+            // Now `SystemDefault` means Android's system tone, so untouched legacy state would
+            // silently flip sound. Promote it to `ElementDefault` once, gated on version==0 so the
+            // migration is idempotent.
+            if (initial.messageSoundVersion == 0 && initial.messageSound == NotificationSound.SystemDefault) {
+                appPreferencesStore.setMessageSoundAndIncrementVersion(NotificationSound.ElementDefault, title = null)
+                appPreferencesStore.getNotificationSoundChannelConfig()
+            } else {
+                initial
+            }
+        }
+
+        val existingNoisyChannelId = noisyNotificationChannelId(config.messageSoundVersion)
+        val repairedNoisySound = computeRepairedChannelSound(
+            existingChannelSound = notificationManager.getNotificationChannel(existingNoisyChannelId)?.sound,
+            configuredSound = config.messageSound,
+            allowBundledRepair = true,
+            fallbackForUnreadableCopy = NotificationSound.ElementDefault,
+        )
+        if (repairedNoisySound != null) {
+            Timber.i("Repairing noisy notification channel %s with stable sound URI", existingNoisyChannelId)
+            config = runBlocking {
+                appPreferencesStore.setMessageSoundAndIncrementVersion(
+                    sound = repairedNoisySound,
+                    title = config.messageSoundDisplayName.takeIf { repairedNoisySound == config.messageSound },
+                )
+                appPreferencesStore.getNotificationSoundChannelConfig()
+            }
+        }
+
+        val existingRingingChannelId = ringingCallNotificationChannelId(config.callRingtoneVersion)
+        val repairedRingingSound = computeRepairedChannelSound(
+            existingChannelSound = notificationManager.getNotificationChannel(existingRingingChannelId)?.sound,
+            configuredSound = config.callRingtone,
+            allowBundledRepair = false,
+            fallbackForUnreadableCopy = NotificationSound.SystemDefault,
+        )
+        if (repairedRingingSound != null) {
+            Timber.i("Repairing ringing call notification channel %s", existingRingingChannelId)
+            config = runBlocking {
+                appPreferencesStore.setCallRingtoneAndIncrementVersion(
+                    sound = repairedRingingSound,
+                    title = config.callRingtoneDisplayName.takeIf { repairedRingingSound == config.callRingtone },
+                )
+                appPreferencesStore.getNotificationSoundChannelConfig()
+            }
+        }
+
+        return config
+    }
+
+    private fun computeRepairedChannelSound(
+        existingChannelSound: Uri?,
+        configuredSound: NotificationSound,
+        allowBundledRepair: Boolean,
+        fallbackForUnreadableCopy: NotificationSound,
+    ): NotificationSound? {
+        if (existingChannelSound == null) return null
+        if (allowBundledRepair && isLegacyNumericOwnResourceUri(existingChannelSound, context.packageName)) {
+            when (configuredSound) {
+                NotificationSound.ElementDefault,
+                NotificationSound.ElementFade -> return configuredSound
+                is NotificationSound.Custom -> {
+                    val configuredUri = runCatchingExceptions { configuredSound.uri.toUri() }.getOrNull()
+                    if (configuredUri != null && isLegacyNumericOwnResourceUri(configuredUri, context.packageName)) {
+                        return NotificationSound.ElementDefault
+                    }
+                }
+                NotificationSound.SystemDefault,
+                NotificationSound.Silent -> Unit
+            }
+        }
+        val ownAuthority = context.notificationSoundFileProviderAuthority()
+        if (existingChannelSound.scheme == ContentResolver.SCHEME_CONTENT &&
+            existingChannelSound.authority == ownAuthority &&
+            !isOwnStoredSoundFileReadable(existingChannelSound, context.filesDir)
+        ) {
+            return fallbackForUnreadableCopy
+        }
+        return null
     }
 
     private fun buildNoisyChannel(channelId: String, soundUri: Uri?, accentColor: Int): NotificationChannelCompat {
@@ -276,19 +357,31 @@ class DefaultNotificationChannels(
         is NotificationSound.Custom -> parseUriOrFallback(sound.uri) { Settings.System.DEFAULT_RINGTONE_URI }
     }
 
-    private fun bundledMessageSoundUri(): Uri =
-        "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/${R.raw.message}".toUri()
+    private fun bundledMessageSoundUri(): Uri = bundledRawSoundUri(R.raw.message)
 
-    private fun bundledFadeSoundUri(): Uri =
-        "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/${R.raw.element_fade}".toUri()
+    private fun bundledFadeSoundUri(): Uri = bundledRawSoundUri(R.raw.element_fade)
+
+    private fun bundledRawSoundUri(@RawRes resId: Int): Uri {
+        val typeName = context.resources.getResourceTypeName(resId)
+        val entryName = context.resources.getResourceEntryName(resId)
+        return "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/$typeName/$entryName".toUri()
+    }
+
+    private fun legacyNumericRawSoundUri(@RawRes resId: Int): Uri =
+        "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/$resId".toUri()
 
     /**
      * Lets system_server ("android") and SystemUI read our FileProvider sound URI; no-op otherwise.
      * SystemUI hosts the lock-screen notification surface on most OEMs, so a missing grant there
-     * silently mutes ringtones when the device is locked.
+     * silently mutes ringtones when the device is locked or after SystemUI restarts.
      */
     private fun grantSoundUriToSystem(uri: Uri?) {
-        if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT) return
+        if (uri == null ||
+            uri.scheme != ContentResolver.SCHEME_CONTENT ||
+            uri.authority != context.notificationSoundFileProviderAuthority()
+        ) {
+            return
+        }
         for (pkg in arrayOf("android", "com.android.systemui")) {
             runCatchingExceptions {
                 context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -318,19 +411,31 @@ class DefaultNotificationChannels(
     }
 
     override fun getChannelForIncomingCall(ring: Boolean): String {
-        return if (ring) currentRingingCallChannelId else CALL_NOTIFICATION_CHANNEL_ID
+        if (ring) {
+            grantSoundUriToSystem(currentRingingSoundUri)
+            return currentRingingCallChannelId
+        }
+        return CALL_NOTIFICATION_CHANNEL_ID
     }
 
     override fun getChannelIdForMessage(sessionId: SessionId, noisy: Boolean): String {
         return if (noisy) {
-            enterpriseService.getNoisyNotificationChannelId(sessionId)
-                ?: currentNoisyChannelId
+            val enterpriseChannelId = enterpriseService.getNoisyNotificationChannelId(sessionId)
+            if (enterpriseChannelId != null) {
+                enterpriseChannelId
+            } else {
+                grantSoundUriToSystem(currentNoisySoundUri)
+                currentNoisyChannelId
+            }
         } else {
             SILENT_NOTIFICATION_CHANNEL_ID
         }
     }
 
-    override fun getChannelIdForTest(): String = currentNoisyChannelId
+    override fun getChannelIdForTest(): String {
+        grantSoundUriToSystem(currentNoisySoundUri)
+        return currentNoisyChannelId
+    }
 
     override fun recreateNoisyChannel(sound: NotificationSound, version: Int) {
         if (!supportNotificationChannels()) return
@@ -338,6 +443,7 @@ class DefaultNotificationChannels(
             val accentColor = NotificationConfig.NOTIFICATION_ACCENT_COLOR
             val newChannelId = noisyNotificationChannelId(version)
             val soundUri = resolveNoisySoundUri(sound)
+            currentNoisySoundUri = soundUri
             grantSoundUriToSystem(soundUri)
             // Create channel before publishing the id: a reader landing between the assignment and
             // the create call would notify() against a missing id, which Android silently drops.
@@ -355,6 +461,7 @@ class DefaultNotificationChannels(
             val accentColor = NotificationConfig.NOTIFICATION_ACCENT_COLOR
             val newChannelId = ringingCallNotificationChannelId(version)
             val soundUri = resolveRingingSoundUri(sound)
+            currentRingingSoundUri = soundUri
             grantSoundUriToSystem(soundUri)
             // See recreateNoisyChannel: the channel must exist before the id is published.
             notificationManager.createNotificationChannel(
@@ -368,8 +475,8 @@ class DefaultNotificationChannels(
     override suspend fun readNoisyChannelSound(): NotificationSound? {
         return readChannelSound(
             channelId = currentNoisyChannelId,
-            bundledUri = bundledMessageSoundUri(),
-            bundledFadeUri = bundledFadeSoundUri(),
+            bundledUris = setOf(bundledMessageSoundUri(), legacyNumericRawSoundUri(R.raw.message)),
+            bundledFadeUris = setOf(bundledFadeSoundUri(), legacyNumericRawSoundUri(R.raw.element_fade)),
             systemDefaultUri = Settings.System.DEFAULT_NOTIFICATION_URI,
         )
     }
@@ -377,21 +484,21 @@ class DefaultNotificationChannels(
     override suspend fun readRingingCallChannelSound(): NotificationSound? {
         return readChannelSound(
             channelId = currentRingingCallChannelId,
-            bundledUri = null,
-            bundledFadeUri = null,
+            bundledUris = emptySet(),
+            bundledFadeUris = emptySet(),
             systemDefaultUri = Settings.System.DEFAULT_RINGTONE_URI,
         )
     }
 
     /**
      * Classifies the channel's sound URI: null → Silent, bundled → ElementDefault, bundled fade →
-     * ElementFade, system default → SystemDefault, else → Custom. Both bundled URIs are nullable
-     * because the ringing channel has no bundled tones.
+     * ElementFade, system default → SystemDefault, else → Custom. Both bundled URI sets are empty
+     * for the ringing channel because it has no bundled tones.
      */
     private suspend fun readChannelSound(
         channelId: String,
-        bundledUri: Uri?,
-        bundledFadeUri: Uri?,
+        bundledUris: Set<Uri>,
+        bundledFadeUris: Set<Uri>,
         systemDefaultUri: Uri,
     ): NotificationSound? {
         if (!supportNotificationChannels()) return null
@@ -400,10 +507,28 @@ class DefaultNotificationChannels(
         } ?: return null
         return when (val sound = channel.sound) {
             null -> NotificationSound.Silent
-            bundledUri -> NotificationSound.ElementDefault
-            bundledFadeUri -> NotificationSound.ElementFade
+            in bundledUris -> NotificationSound.ElementDefault
+            in bundledFadeUris -> NotificationSound.ElementFade
             systemDefaultUri -> NotificationSound.SystemDefault
             else -> NotificationSound.Custom(sound.toString())
         }
     }
+}
+
+private const val NOTIFICATION_SOUNDS_DIR = "notification_sounds"
+
+internal fun isLegacyNumericOwnResourceUri(uri: Uri, packageName: String): Boolean {
+    if (uri.scheme != ContentResolver.SCHEME_ANDROID_RESOURCE) return false
+    if (uri.authority != packageName) return false
+    val segments = uri.pathSegments
+    return segments.size == 1 && segments[0].isNotEmpty() && segments[0].all(Char::isDigit)
+}
+
+internal fun isOwnStoredSoundFileReadable(uri: Uri, filesDir: File): Boolean {
+    val segments = uri.pathSegments
+    if (segments.size != 2 || segments[0] != NOTIFICATION_SOUNDS_DIR) return false
+    val fileName = segments[1]
+    if (fileName.isEmpty() || fileName.contains('/') || fileName.contains("..")) return false
+    val file = File(File(filesDir, NOTIFICATION_SOUNDS_DIR), fileName)
+    return file.isFile && file.length() > 0L
 }

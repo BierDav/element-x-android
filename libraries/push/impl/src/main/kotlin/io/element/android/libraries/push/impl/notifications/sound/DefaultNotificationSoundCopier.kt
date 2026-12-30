@@ -70,17 +70,21 @@ class DefaultNotificationSoundCopier(
     override suspend fun deleteStoredSoundFor(slot: SoundSlot) {
         withContext(coroutineDispatchers.io) {
             slotMutexes.getValue(slot).withLock {
-                val dir = File(context.filesDir, DIRECTORY_NAME)
-                if (!dir.exists()) return@withLock
-                val slotBase = slotBaseFor(slot)
-                dir.listFiles { f -> f.isFile && f.name.startsWith("$slotBase.") }
-                    ?.forEach { stale ->
-                        if (!stale.delete()) {
-                            Timber.w("Could not remove stored slot file %s", stale.name)
-                        }
-                    }
+                deleteStoredSoundFilesLocked(slot)
             }
         }
+    }
+
+    private fun deleteStoredSoundFilesLocked(slot: SoundSlot) {
+        val dir = File(context.filesDir, DIRECTORY_NAME)
+        if (!dir.exists()) return
+        val slotBase = slotBaseFor(slot)
+        dir.listFiles { f -> f.isFile && f.name.startsWith("$slotBase.") }
+            ?.forEach { stale ->
+                if (!stale.delete()) {
+                    Timber.w("Could not remove stored slot file %s", stale.name)
+                }
+            }
     }
 
     private fun slotBaseFor(slot: SoundSlot): String = when (slot) {
@@ -91,26 +95,37 @@ class DefaultNotificationSoundCopier(
     private fun performCopy(sourceUriString: String, slot: SoundSlot): CopyResult {
         val source = sourceUriString.toUri()
         if (source.scheme !in ALLOWED_SOURCE_SCHEMES) return CopyResult.UnplayableSource
-        // Reject unplayable sources up front instead of persisting a known-broken pick.
         val sourceRingtone = RingtoneManager.getRingtone(context, source)
-            ?: return CopyResult.UnplayableSource
         // Capture the source's display name before copy — once persisted, the row only sees the
         // FileProvider URI, where Ringtone.getTitle() would resolve to our internal filename
         // (e.g. "call_sound.ogg"). RingtoneManager → MediaStore TITLE → OpenableColumns covers
         // system tones, MediaStore-indexed audio, and SAF-picked files respectively. The value
         // crosses our security boundary (foreign provider → persisted state → UI), so cap and
         // sanitize it.
-        val displayName = (sourceRingtone.getTitle(context)?.takeUnless { it.isBlank() }
-            ?: queryOpenableDisplayName(source))
+        val openableDisplayName = queryOpenableDisplayName(source)
+        val displayName = (sourceRingtone?.getTitle(context)?.takeUnless { it.isBlank() }
+            ?: openableDisplayName)
             ?.let(::sanitizeDisplayName)
 
-        // MIME comes from an arbitrary content provider; refuse extensions outside the platform
-        // table to keep filenames bounded to notification_sounds/.
-        val mimeMap = MimeTypeMap.getSingleton()
-        val candidateExtension = mimeMap.getExtensionFromMimeType(context.contentResolver.getType(source))
-        val extension = candidateExtension
-            ?.takeIf { it.isNotBlank() && mimeMap.hasExtension(it) }
-            ?: FALLBACK_EXTENSION
+        // Built-in system tones (content://media/internal/... and content://settings/system/...)
+        // are permanently readable by system_server and SystemUI without FileProvider grants.
+        // Keeping their native URI avoids ephemeral grant revocation across reboots/updates and
+        // preserves pre-selection in the system ringtone picker.
+        if (isSystemPersistentSoundUri(source)) {
+            deleteStoredSoundFilesLocked(slot)
+            return CopyResult.Success(sourceUriString, displayName)
+        }
+
+        // Reject unplayable sources up front instead of persisting a known-broken pick.
+        if (sourceRingtone == null) return CopyResult.UnplayableSource
+
+        // MIME comes from an arbitrary content provider; resolve a safe audio extension from the
+        // MIME type or display name so FileProvider reports an audio MIME type instead of ".bin".
+        val extension = resolveAudioExtension(
+            mimeType = context.contentResolver.getType(source),
+            displayName = openableDisplayName,
+            sourceLastPathSegment = source.lastPathSegment,
+        )
 
         val slotBase = slotBaseFor(slot)
 
@@ -131,6 +146,9 @@ class DefaultNotificationSoundCopier(
         // The finally below guarantees the temp file doesn't outlive a thrown probe / rename.
         var committed = false
         try {
+            if (bytesCopied == 0L) {
+                return CopyResult.UnplayableCopy
+            }
             // Probe through the FileProvider URI we'll actually persist (catches torn writes
             // and OEM codec quirks).
             val fileProviderUri = FileProvider.getUriForFile(
@@ -178,6 +196,78 @@ class DefaultNotificationSoundCopier(
                 }
         }.getOrNull()
     }
+}
+
+private val ALLOWED_EXTENSION_PATTERN = Regex("^[a-z0-9]{1,8}$")
+
+private val CANONICAL_AUDIO_EXTENSIONS = mapOf(
+    "audio/ogg" to "ogg",
+    "application/ogg" to "ogg",
+    "audio/mpeg" to "mp3",
+    "audio/mp3" to "mp3",
+    "audio/mp4" to "m4a",
+    "audio/x-m4a" to "m4a",
+    "audio/m4a" to "m4a",
+    "audio/wav" to "wav",
+    "audio/x-wav" to "wav",
+    "audio/flac" to "flac",
+    "audio/x-flac" to "flac",
+    "audio/aac" to "aac",
+    "audio/opus" to "opus",
+    "audio/amr" to "amr",
+    "audio/midi" to "mid",
+    "audio/x-midi" to "mid",
+)
+
+/**
+ * Returns true for system-owned ringtone/notification URIs (`content://media/internal/...` and
+ * `content://settings/system/...`) that system_server and SystemUI can always read natively
+ * without copying into our app-private FileProvider.
+ */
+internal fun isSystemPersistentSoundUri(uri: Uri): Boolean {
+    if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+    val firstSegment = uri.pathSegments.firstOrNull()
+    return when (uri.host) {
+        "media" -> firstSegment == "internal"
+        "settings" -> firstSegment == "system"
+        else -> false
+    }
+}
+
+/**
+ * Resolves a safe file extension for a copied notification sound so FileProvider reports a real
+ * audio MIME type instead of `application/octet-stream` (`.bin`).
+ */
+internal fun resolveAudioExtension(
+    mimeType: String?,
+    displayName: String?,
+    sourceLastPathSegment: String?,
+): String {
+    val mimeMap = MimeTypeMap.getSingleton()
+    val normalizedMime = mimeType?.substringBefore(';')?.trim()?.lowercase()
+    CANONICAL_AUDIO_EXTENSIONS[normalizedMime]?.let { return it }
+
+    val fromMime = normalizedMime
+        ?.takeIf { it.startsWith("audio/") || it == "application/ogg" }
+        ?.let { mimeMap.getExtensionFromMimeType(it) }
+        ?.lowercase()
+        ?.takeIf { it.isNotBlank() && mimeMap.hasExtension(it) }
+    if (fromMime != null) return fromMime
+
+    val fromName = extractAudioExtension(displayName, mimeMap)
+        ?: extractAudioExtension(sourceLastPathSegment, mimeMap)
+    return fromName ?: FALLBACK_EXTENSION
+}
+
+private fun extractAudioExtension(candidate: String?, mimeMap: MimeTypeMap): String? {
+    val name = candidate?.substringAfterLast('/') ?: return null
+    val dotIndex = name.lastIndexOf('.')
+    if (dotIndex <= 0 || dotIndex >= name.lastIndex) return null
+    val ext = name.substring(dotIndex + 1).lowercase()
+    if (!ALLOWED_EXTENSION_PATTERN.matches(ext)) return null
+    if (ext in CANONICAL_AUDIO_EXTENSIONS.values) return ext
+    val mappedMime = mimeMap.getMimeTypeFromExtension(ext) ?: return null
+    return ext.takeIf { mappedMime.startsWith("audio/") || mappedMime == "application/ogg" }
 }
 
 internal fun sanitizeDisplayName(raw: String): String? {
