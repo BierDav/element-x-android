@@ -335,13 +335,16 @@ class NotificationSettingsPresenter(
     ) {
         sessionCoroutineScope.launch {
             messageSoundLock.withLock {
-                // Re-selecting the current non-Custom sound is a no-op: skip the channel churn
-                // (delete + create round-trips through system_server) and the version bump. Custom
-                // still falls through so the copier refreshes the file from the (possibly updated)
-                // source URI.
+                // Re-selecting the current non-Custom sound is a no-op when the system channel
+                // still matches: skip the channel churn (delete + create round-trips through
+                // system_server) and the version bump. If the Android channel drifted (e.g. muted
+                // or altered externally), recreate it so re-selecting restores the requested tone.
                 if (sound !is NotificationSound.Custom && appPreferencesStore.getMessageSoundFlow().first() == sound) {
-                    onCopySuccess()
-                    return@withLock
+                    val currentChannelSound = notificationSoundUpdater.readNoisyChannelSound()
+                    if (currentChannelSound == null || currentChannelSound == sound) {
+                        onCopySuccess()
+                        return@withLock
+                    }
                 }
                 val resolved = resolvePickedSound(sound, SoundSlot.Message, onCopyError) ?: return@withLock
                 runCatchingExceptions {
@@ -368,8 +371,11 @@ class NotificationSettingsPresenter(
         sessionCoroutineScope.launch {
             callRingtoneLock.withLock {
                 if (sound !is NotificationSound.Custom && appPreferencesStore.getCallRingtoneFlow().first() == sound) {
-                    onCopySuccess()
-                    return@withLock
+                    val currentChannelSound = notificationSoundUpdater.readRingingCallChannelSound()
+                    if (currentChannelSound == null || currentChannelSound == sound) {
+                        onCopySuccess()
+                        return@withLock
+                    }
                 }
                 val resolved = resolvePickedSound(sound, SoundSlot.Call, onCopyError) ?: return@withLock
                 runCatchingExceptions {

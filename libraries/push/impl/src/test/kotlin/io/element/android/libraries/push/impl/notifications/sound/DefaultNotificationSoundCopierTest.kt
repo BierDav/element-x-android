@@ -8,6 +8,7 @@
 package io.element.android.libraries.push.impl.notifications.sound
 
 import android.content.Context
+import androidx.core.net.toUri
 import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.push.api.notifications.sound.NotificationSoundCopier
 import io.element.android.tests.testutils.robolectric.RobolectricTest
@@ -15,6 +16,7 @@ import io.element.android.tests.testutils.testCoroutineDispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
+import java.io.File
 
 class DefaultNotificationSoundCopierTest : RobolectricTest() {
     private val context: Context get() = RuntimeEnvironment.getApplication()
@@ -77,5 +79,57 @@ class DefaultNotificationSoundCopierTest : RobolectricTest() {
         val copier = DefaultNotificationSoundCopier(context, testCoroutineDispatchers())
         val result = copier.copyToAppFiles("not-a-real-uri", NotificationSoundCopier.SoundSlot.Message)
         assertThat(result).isEqualTo(NotificationSoundCopier.CopyResult.UnplayableSource)
+    }
+
+    @Test
+    fun `isSystemPersistentSoundUri - accepts internal media and system settings URIs`() {
+        assertThat(isSystemPersistentSoundUri("content://media/internal/audio/media/42".toUri())).isTrue()
+        assertThat(isSystemPersistentSoundUri("content://media/internal/audio/media/42?title=Spaceline&canonical=1".toUri())).isTrue()
+        assertThat(isSystemPersistentSoundUri("content://0@media/internal/audio/media/42".toUri())).isTrue()
+        assertThat(isSystemPersistentSoundUri("content://settings/system/notification_sound".toUri())).isTrue()
+        assertThat(isSystemPersistentSoundUri("content://settings/system/ringtone".toUri())).isTrue()
+    }
+
+    @Test
+    fun `isSystemPersistentSoundUri - rejects non-system URIs`() {
+        assertThat(isSystemPersistentSoundUri("content://media/external/audio/media/99".toUri())).isFalse()
+        assertThat(isSystemPersistentSoundUri("content://media/external_primary/audio/media/99".toUri())).isFalse()
+        assertThat(isSystemPersistentSoundUri("content://com.android.providers.downloads.documents/document/12".toUri())).isFalse()
+        assertThat(isSystemPersistentSoundUri("content://io.element.android.x.fileprovider/notification_sounds/message_sound.ogg".toUri())).isFalse()
+        assertThat(isSystemPersistentSoundUri("android.resource://io.element.android.x/raw/message".toUri())).isFalse()
+    }
+
+    @Test
+    fun `resolveAudioExtension - prefers canonical audio extensions over generic MIME or fallback`() {
+        assertThat(resolveAudioExtension("audio/ogg", null, null)).isEqualTo("ogg")
+        assertThat(resolveAudioExtension("audio/ogg; codecs=opus", null, null)).isEqualTo("ogg")
+        assertThat(resolveAudioExtension("audio/mp4", null, null)).isEqualTo("m4a")
+        assertThat(resolveAudioExtension("audio/x-m4a", null, null)).isEqualTo("m4a")
+        assertThat(resolveAudioExtension("audio/mpeg", null, null)).isEqualTo("mp3")
+        assertThat(resolveAudioExtension("audio/wav", null, null)).isEqualTo("wav")
+        assertThat(resolveAudioExtension("audio/flac", null, null)).isEqualTo("flac")
+    }
+
+    @Test
+    fun `resolveAudioExtension - falls back to validated audio extension from display name or URI path`() {
+        assertThat(resolveAudioExtension(null, "My Tone.wav", null)).isEqualTo("wav")
+        assertThat(resolveAudioExtension("application/octet-stream", "bell.mp3", null)).isEqualTo("mp3")
+        assertThat(resolveAudioExtension(null, null, "audio/chime.ogg")).isEqualTo("ogg")
+        assertThat(resolveAudioExtension(null, "notes.txt", null)).isEqualTo("bin")
+        assertThat(resolveAudioExtension(null, "../evil.exe", null)).isEqualTo("bin")
+    }
+
+    @Test
+    fun `copyToAppFiles - keeps system persistent URI directly and removes stale slot file`() = runTest {
+        val dir = File(context.filesDir, "notification_sounds").apply { mkdirs() }
+        val staleFile = File(dir, "message_sound.bin").apply { writeText("stale") }
+        val systemUri = "content://media/internal/audio/media/42"
+        val copier = DefaultNotificationSoundCopier(context, testCoroutineDispatchers())
+
+        val result = copier.copyToAppFiles(systemUri, NotificationSoundCopier.SoundSlot.Message)
+
+        assertThat(result).isInstanceOf(NotificationSoundCopier.CopyResult.Success::class.java)
+        assertThat((result as NotificationSoundCopier.CopyResult.Success).fileProviderUriString).isEqualTo(systemUri)
+        assertThat(staleFile.exists()).isFalse()
     }
 }

@@ -854,6 +854,36 @@ class NotificationSettingsPresenterTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun `present - re-selecting persisted sound recreates channel when system channel drifted`() = runTest {
+        val recreateCalls = mutableListOf<Pair<NotificationSound, Int>>()
+        val appPreferencesStore = InMemoryAppPreferencesStore(
+            messageSound = NotificationSound.ElementDefault,
+            messageSoundChannelVersion = 5,
+        )
+        val presenter = createNotificationSettingsPresenter(
+            appPreferencesStore = appPreferencesStore,
+            notificationSoundUpdater = FakeNotificationSoundUpdater(
+                readNoisyChannelSoundLambda = { NotificationSound.Silent },
+                recreateNoisyChannelLambda = { sound, version -> recreateCalls += sound to version },
+            ),
+        )
+        presenter.test {
+            val initial = consumeItemsUntilPredicate {
+                it.matrixSettings is NotificationSettingsState.MatrixSettings.Valid
+            }.last()
+
+            initial.eventSink(NotificationSettingsEvent.SelectMessageSoundPreset(NotificationSound.ElementDefault))
+            advanceUntilIdle()
+
+            val config = appPreferencesStore.getNotificationSoundChannelConfig()
+            assertThat(config.messageSoundVersion).isEqualTo(6)
+            assertThat(recreateCalls).containsExactly(NotificationSound.ElementDefault to 6)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun `present - rapid back-to-back picks settle in deterministic order`() = runTest {
         // Defends the persist+recreate window against rapid event firing (e.g. an accessibility
         // service driving the dialog). The per-slot mutex in the presenter forces copy → persist

@@ -489,6 +489,66 @@ class DefaultNotificationCreatorTest : RobolectricTest() {
         assertThat(notSharedResult.conversationTitle()).isEqualTo("roomDisplayName")
     }
 
+    @Test
+    fun `test createMessagesListNotification updates channelId on existing notification`() = runTest {
+        val sut = createNotificationCreator(
+            notificationChannels = FakeNotificationChannels(
+                channelIdForMessage = { _, noisy -> if (noisy) "NOISY_V2" else "SILENT" },
+            ),
+        )
+        val existingSilent = sut.createMessagesListNotification(
+            notificationAccountParams = aNotificationAccountParams(),
+            roomInfo = RoomEventGroupInfo(
+                sessionId = A_SESSION_ID,
+                roomId = A_ROOM_ID,
+                roomDisplayName = "roomDisplayName",
+                shouldBing = false,
+            ),
+            threadId = null,
+            largeIcon = null,
+            lastMessageTimestamp = 123_456L,
+            tickerText = "tickerText",
+            existingNotification = null,
+            imageLoader = FakeImageLoader(),
+            events = listOf(aNotifiableMessageEvent(body = "Quiet message")),
+        )
+        assertThat(existingSilent.channelId).isEqualTo("SILENT")
+
+        val updatedNoisy = sut.createMessagesListNotification(
+            notificationAccountParams = aNotificationAccountParams(),
+            roomInfo = RoomEventGroupInfo(
+                sessionId = A_SESSION_ID,
+                roomId = A_ROOM_ID,
+                roomDisplayName = "roomDisplayName",
+                shouldBing = true,
+            ),
+            threadId = null,
+            largeIcon = null,
+            lastMessageTimestamp = 123_457L,
+            tickerText = "tickerText",
+            existingNotification = existingSilent,
+            imageLoader = FakeImageLoader(),
+            events = listOf(aNotifiableMessageEvent(eventId = AN_EVENT_ID_2, body = "Loud mention")),
+        )
+        assertThat(updatedNoisy.channelId).isEqualTo("NOISY_V2")
+    }
+
+    @Test
+    fun `test createSummaryListNotification uses GROUP_ALERT_CHILDREN`() {
+        val sut = createNotificationCreator(
+            enterpriseService = FakeEnterpriseService(
+                getNoisyNotificationChannelIdResult = { null },
+            ),
+        )
+        val result = sut.createSummaryListNotification(
+            notificationAccountParams = aNotificationAccountParams(),
+            compatSummary = "compatSummary",
+            noisy = true,
+            lastMessageTimestamp = 123_456L,
+        )
+        assertThat(result.groupAlertBehavior).isEqualTo(Notification.GROUP_ALERT_CHILDREN)
+    }
+
     private suspend fun NotificationCreator.createRoomNotification(
         events: List<NotifiableMessageEvent>,
         existingNotification: Notification? = null,
