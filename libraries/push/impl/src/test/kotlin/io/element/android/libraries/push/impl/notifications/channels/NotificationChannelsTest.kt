@@ -8,6 +8,9 @@
 
 package io.element.android.libraries.push.impl.notifications.channels
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
@@ -31,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 class NotificationChannelsTest : RobolectricTest() {
     @Test
@@ -161,7 +165,7 @@ class NotificationChannelsTest : RobolectricTest() {
 
     @Test
     @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
-    fun `recreateNoisyChannel - ElementDefault uses bundled message URI`() {
+    fun `recreateNoisyChannel - ElementDefault uses stable bundled message URI`() {
         val captured = slot<NotificationChannelCompat>()
         val notificationManager = mockk<NotificationManagerCompat>(relaxed = true) {
             every { notificationChannels } returns emptyList()
@@ -171,12 +175,14 @@ class NotificationChannelsTest : RobolectricTest() {
 
         channels.recreateNoisyChannel(sound = NotificationSound.ElementDefault, version = 1)
 
-        assertThat(captured.captured.sound?.scheme).isEqualTo("android.resource")
+        val context = RuntimeEnvironment.getApplication()
+        val expected = "android.resource://${context.packageName}/raw/message".toUri()
+        assertThat(captured.captured.sound).isEqualTo(expected)
     }
 
     @Test
     @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
-    fun `recreateNoisyChannel - ElementFade uses bundled fade URI`() {
+    fun `recreateNoisyChannel - ElementFade uses stable bundled fade URI`() {
         val captured = slot<NotificationChannelCompat>()
         val notificationManager = mockk<NotificationManagerCompat>(relaxed = true) {
             every { notificationChannels } returns emptyList()
@@ -187,7 +193,7 @@ class NotificationChannelsTest : RobolectricTest() {
         channels.recreateNoisyChannel(sound = NotificationSound.ElementFade, version = 1)
 
         val context = RuntimeEnvironment.getApplication()
-        val expected = "android.resource://${context.packageName}/${io.element.android.libraries.push.impl.R.raw.element_fade}".toUri()
+        val expected = "android.resource://${context.packageName}/raw/element_fade".toUri()
         assertThat(captured.captured.sound).isEqualTo(expected)
     }
 
@@ -283,7 +289,7 @@ class NotificationChannelsTest : RobolectricTest() {
     @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
     fun `readNoisyChannelSound - classifies the bundled message URI as ElementDefault`() = runTest {
         val context = RuntimeEnvironment.getApplication()
-        val ourBundled = "android.resource://${context.packageName}/${io.element.android.libraries.push.impl.R.raw.message}".toUri()
+        val ourBundled = "android.resource://${context.packageName}/raw/message".toUri()
         val channel = mockk<android.app.NotificationChannel>(relaxed = true) {
             every { sound } returns ourBundled
         }
@@ -302,7 +308,7 @@ class NotificationChannelsTest : RobolectricTest() {
     @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
     fun `readNoisyChannelSound - classifies the bundled fade URI as ElementFade`() = runTest {
         val context = RuntimeEnvironment.getApplication()
-        val ourFade = "android.resource://${context.packageName}/${io.element.android.libraries.push.impl.R.raw.element_fade}".toUri()
+        val ourFade = "android.resource://${context.packageName}/raw/element_fade".toUri()
         val channel = mockk<android.app.NotificationChannel>(relaxed = true) {
             every { sound } returns ourFade
         }
@@ -315,6 +321,31 @@ class NotificationChannelsTest : RobolectricTest() {
         val result = channels.readNoisyChannelSound()
 
         assertThat(result).isEqualTo(NotificationSound.ElementFade)
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `readNoisyChannelSound - still classifies legacy numeric bundled message URI as ElementDefault`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val legacyNumeric = "android.resource://${context.packageName}/${io.element.android.libraries.push.impl.R.raw.message}".toUri()
+        val channel = mockk<android.app.NotificationChannel>(relaxed = true) {
+            every { sound } returns legacyNumeric
+        }
+        val notificationManager = mockk<NotificationManagerCompat>(relaxed = true) {
+            every { notificationChannels } returns emptyList()
+            every { getNotificationChannel("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v2") } returns channel
+        }
+        val channels = createNotificationChannels(
+            notificationManager = notificationManager,
+            appPreferencesStore = InMemoryAppPreferencesStore(
+                messageSound = NotificationSound.SystemDefault,
+                messageSoundChannelVersion = 2,
+            ),
+        )
+
+        val result = channels.readNoisyChannelSound()
+
+        assertThat(result).isEqualTo(NotificationSound.ElementDefault)
     }
 
     @Test
@@ -487,6 +518,223 @@ class NotificationChannelsTest : RobolectricTest() {
         assertThat(result).isEqualTo(NotificationSound.Custom(customUri.toString()))
     }
 
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `init - repairs legacy numeric bundled message URI to stable URI and is idempotent`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val legacyNumericUri = "android.resource://${context.packageName}/2131886081".toUri()
+        val stableUri = "android.resource://${context.packageName}/raw/message".toUri()
+        val legacyChannel = mockk<android.app.NotificationChannel>(relaxed = true) {
+            every { id } returns "${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v1"
+            every { sound } returns legacyNumericUri
+        }
+        val repairedChannel = mockk<android.app.NotificationChannel>(relaxed = true) {
+            every { id } returns "${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v2"
+            every { sound } returns stableUri
+        }
+        val createdChannels = mutableListOf<NotificationChannelCompat>()
+        val notificationManager = mockk<NotificationManagerCompat>(relaxed = true) {
+            every { notificationChannels } returns listOf(legacyChannel)
+            every { getNotificationChannel("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v1") } returns legacyChannel
+            every { getNotificationChannel("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v2") } returns repairedChannel
+            every { createNotificationChannel(capture(createdChannels)) } returns Unit
+        }
+        val appPreferencesStore = InMemoryAppPreferencesStore(
+            messageSound = NotificationSound.ElementDefault,
+            messageSoundChannelVersion = 1,
+        )
+
+        val firstBoot = createNotificationChannels(
+            notificationManager = notificationManager,
+            appPreferencesStore = appPreferencesStore,
+        )
+
+        assertThat(firstBoot.getChannelIdForTest()).isEqualTo("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v2")
+        val afterFirst = appPreferencesStore.getNotificationSoundChannelConfig()
+        assertThat(afterFirst.messageSound).isEqualTo(NotificationSound.ElementDefault)
+        assertThat(afterFirst.messageSoundVersion).isEqualTo(2)
+        val createdNoisy = createdChannels.first { it.id == "${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v2" }
+        assertThat(createdNoisy.sound).isEqualTo(stableUri)
+        verify { notificationManager.deleteNotificationChannel("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v1") }
+
+        // Second boot sees the stable /raw/message URI and does not bump the channel version again.
+        createNotificationChannels(
+            notificationManager = notificationManager,
+            appPreferencesStore = appPreferencesStore,
+        )
+        assertThat(appPreferencesStore.getNotificationSoundChannelConfig().messageSoundVersion).isEqualTo(2)
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `init - does not override user-customized silent or system tone channel`() = runTest {
+        val customSystemUri = "content://media/internal/audio/media/42".toUri()
+        val channel = mockk<android.app.NotificationChannel>(relaxed = true) {
+            every { sound } returns customSystemUri
+        }
+        val notificationManager = mockk<NotificationManagerCompat>(relaxed = true) {
+            every { notificationChannels } returns emptyList()
+            every { getNotificationChannel("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v2") } returns channel
+        }
+        val appPreferencesStore = InMemoryAppPreferencesStore(
+            messageSound = NotificationSound.ElementDefault,
+            messageSoundChannelVersion = 2,
+        )
+
+        createNotificationChannels(
+            notificationManager = notificationManager,
+            appPreferencesStore = appPreferencesStore,
+        )
+
+        assertThat(appPreferencesStore.getNotificationSoundChannelConfig().messageSoundVersion).isEqualTo(2)
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `init - repairs unreadable own FileProvider noisy channel back to ElementDefault`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val missingFileUri = "content://${context.packageName}.fileprovider/notification_sounds/message_sound.ogg".toUri()
+        val staleFile = File(File(context.filesDir, "notification_sounds"), "message_sound.ogg")
+        staleFile.delete()
+        val brokenChannel = mockk<android.app.NotificationChannel>(relaxed = true) {
+            every { sound } returns missingFileUri
+        }
+        val notificationManager = mockk<NotificationManagerCompat>(relaxed = true) {
+            every { notificationChannels } returns emptyList()
+            every { getNotificationChannel("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v3") } returns brokenChannel
+        }
+        val appPreferencesStore = InMemoryAppPreferencesStore(
+            messageSound = NotificationSound.Custom(missingFileUri.toString()),
+            messageSoundChannelVersion = 3,
+        )
+
+        val channels = createNotificationChannels(
+            notificationManager = notificationManager,
+            appPreferencesStore = appPreferencesStore,
+        )
+
+        val config = appPreferencesStore.getNotificationSoundChannelConfig()
+        assertThat(config.messageSound).isEqualTo(NotificationSound.ElementDefault)
+        assertThat(config.messageSoundVersion).isEqualTo(4)
+        assertThat(channels.getChannelIdForTest()).isEqualTo("${NOISY_NOTIFICATION_CHANNEL_ID_BASE}_v4")
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `init - repairs unreadable own FileProvider ringing channel back to SystemDefault`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val missingFileUri = "content://${context.packageName}.fileprovider/notification_sounds/call_sound.ogg".toUri()
+        val staleFile = File(File(context.filesDir, "notification_sounds"), "call_sound.ogg")
+        staleFile.delete()
+        val brokenChannel = mockk<android.app.NotificationChannel>(relaxed = true) {
+            every { sound } returns missingFileUri
+        }
+        val notificationManager = mockk<NotificationManagerCompat>(relaxed = true) {
+            every { notificationChannels } returns emptyList()
+            every { getNotificationChannel("${RINGING_CALL_NOTIFICATION_CHANNEL_ID_BASE}_v2") } returns brokenChannel
+        }
+        val appPreferencesStore = InMemoryAppPreferencesStore(
+            callRingtone = NotificationSound.Custom(missingFileUri.toString()),
+            callRingtoneChannelVersion = 2,
+        )
+
+        val channels = createNotificationChannels(
+            notificationManager = notificationManager,
+            appPreferencesStore = appPreferencesStore,
+        )
+
+        val config = appPreferencesStore.getNotificationSoundChannelConfig()
+        assertThat(config.callRingtone).isEqualTo(NotificationSound.SystemDefault)
+        assertThat(config.callRingtoneVersion).isEqualTo(3)
+        assertThat(channels.getChannelForIncomingCall(ring = true)).isEqualTo("${RINGING_CALL_NOTIFICATION_CHANNEL_ID_BASE}_v3")
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `getChannelIdForMessage and getChannelIdForTest - keep FileProvider read grants active`() {
+        val context = RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "notification_sounds").apply { mkdirs() }
+        val soundFile = File(dir, "message_sound.ogg").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        try {
+            val recordingContext = RecordingGrantContext(context)
+            val fileProviderUri = "content://${context.packageName}.fileprovider/notification_sounds/message_sound.ogg".toUri()
+            val channels = createNotificationChannels(
+                appPreferencesStore = InMemoryAppPreferencesStore(
+                    messageSound = NotificationSound.Custom(fileProviderUri.toString()),
+                    messageSoundChannelVersion = 1,
+                ),
+                enterpriseService = FakeEnterpriseService(getNoisyNotificationChannelIdResult = { null }),
+                context = recordingContext,
+            )
+
+            recordingContext.clearGrants()
+            channels.getChannelIdForMessage(sessionId = A_SESSION_ID, noisy = true)
+            assertThat(recordingContext.grants).containsExactly(
+                "android" to fileProviderUri,
+                "com.android.systemui" to fileProviderUri,
+            )
+
+            recordingContext.clearGrants()
+            channels.getChannelIdForTest()
+            assertThat(recordingContext.grants).containsExactly(
+                "android" to fileProviderUri,
+                "com.android.systemui" to fileProviderUri,
+            )
+        } finally {
+            soundFile.delete()
+        }
+    }
+
+    @Test
+    fun `getChannelIdForMessage and getChannelIdForTest - do not grant non-FileProvider sound URIs`() {
+        val context = RuntimeEnvironment.getApplication()
+        val recordingContext = RecordingGrantContext(context)
+        val channels = createNotificationChannels(
+            appPreferencesStore = InMemoryAppPreferencesStore(
+                messageSound = NotificationSound.SystemDefault,
+                messageSoundChannelVersion = 1,
+            ),
+            enterpriseService = FakeEnterpriseService(getNoisyNotificationChannelIdResult = { null }),
+            context = recordingContext,
+        )
+
+        recordingContext.clearGrants()
+        channels.getChannelIdForMessage(sessionId = A_SESSION_ID, noisy = true)
+        channels.getChannelIdForTest()
+
+        assertThat(recordingContext.grants).isEmpty()
+    }
+
+    @Test
+    fun `isLegacyNumericOwnResourceUri - matches only numeric android resource URIs for own package`() {
+        assertThat(isLegacyNumericOwnResourceUri("android.resource://io.element.app/2131886081".toUri(), "io.element.app")).isTrue()
+        assertThat(isLegacyNumericOwnResourceUri("android.resource://io.element.app/raw/message".toUri(), "io.element.app")).isFalse()
+        assertThat(isLegacyNumericOwnResourceUri("android.resource://other.app/2131886081".toUri(), "io.element.app")).isFalse()
+        assertThat(isLegacyNumericOwnResourceUri("content://media/internal/audio/media/42".toUri(), "io.element.app")).isFalse()
+    }
+
+    @Test
+    fun `isOwnStoredSoundFileReadable - checks existence and non-zero file length`() {
+        val context = RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "notification_sounds").apply { mkdirs() }
+        val validFile = File(dir, "valid_tone.ogg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val emptyFile = File(dir, "empty_tone.ogg").apply { writeBytes(ByteArray(0)) }
+        try {
+            val validUri = "content://${context.packageName}.fileprovider/notification_sounds/valid_tone.ogg".toUri()
+            val emptyUri = "content://${context.packageName}.fileprovider/notification_sounds/empty_tone.ogg".toUri()
+            val missingUri = "content://${context.packageName}.fileprovider/notification_sounds/missing_tone.ogg".toUri()
+            val traversalUri = "content://${context.packageName}.fileprovider/notification_sounds/../secret".toUri()
+
+            assertThat(isOwnStoredSoundFileReadable(validUri, context.filesDir)).isTrue()
+            assertThat(isOwnStoredSoundFileReadable(emptyUri, context.filesDir)).isFalse()
+            assertThat(isOwnStoredSoundFileReadable(missingUri, context.filesDir)).isFalse()
+            assertThat(isOwnStoredSoundFileReadable(traversalUri, context.filesDir)).isFalse()
+        } finally {
+            validFile.delete()
+            emptyFile.delete()
+        }
+    }
+
     private fun createNotificationChannels(
         notificationManager: NotificationManagerCompat = mockk(relaxed = true),
         enterpriseService: EnterpriseService = FakeEnterpriseService(),
@@ -494,12 +742,25 @@ class NotificationChannelsTest : RobolectricTest() {
         // doesn't fire and silently rewrite the prefs store. Tests that exercise the migration
         // construct their own store explicitly.
         appPreferencesStore: AppPreferencesStore = InMemoryAppPreferencesStore(messageSound = NotificationSound.ElementDefault),
+        context: Context = RuntimeEnvironment.getApplication(),
     ) = DefaultNotificationChannels(
         notificationManager = notificationManager,
         stringProvider = FakeStringProvider(),
-        context = RuntimeEnvironment.getApplication(),
+        context = context,
         enterpriseService = enterpriseService,
         appPreferencesStore = appPreferencesStore,
         coroutineDispatchers = CoroutineDispatchers.Default,
     )
+
+    private class RecordingGrantContext(context: Context) : ContextWrapper(context) {
+        val grants = mutableListOf<Pair<String, Uri>>()
+
+        override fun grantUriPermission(toPackage: String, uri: Uri, modeFlags: Int) {
+            grants += toPackage to uri
+        }
+
+        fun clearGrants() {
+            grants.clear()
+        }
+    }
 }

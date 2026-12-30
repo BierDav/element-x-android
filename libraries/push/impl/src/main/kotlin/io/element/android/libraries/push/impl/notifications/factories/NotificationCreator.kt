@@ -183,6 +183,9 @@ class DefaultNotificationCreator(
         }
         val builder = if (existingNotification != null) {
             NotificationCompat.Builder(context, existingNotification)
+                // Always apply the current channel ID in case the notification switches between
+                // silent and noisy, or the noisy channel was recreated under a new version.
+                .setChannelId(channelId)
                 // Clear existing actions
                 .clearActions()
         } else {
@@ -388,6 +391,8 @@ class DefaultNotificationCreator(
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             // set this notification as the summary for the group
             .setGroupSummary(true)
+            // Let child room notifications play the alert sound without the summary interrupting them.
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .configureWith(notificationAccountParams)
             .apply {
                 if (noisy) {

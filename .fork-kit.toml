@@ -344,3 +344,16 @@ paths = [
     "libraries/designsystem/**/theme/components/Text*.kt",
 ]
 tests = ["LiveTranslationsTest", "BackstackViewTest"]
+
+[[patch]]
+id = "quickme-notification-sounds"
+summary = "Keep notification sounds playable across APK updates, system tones, FileProvider grants, and updated room notifications"
+paths = [
+    "libraries/push/impl/src/main/res/raw/notification_sounds_keep.xml",
+    "libraries/push/impl/**/notifications/channels/NotificationChannels*.kt",
+    "libraries/push/impl/**/notifications/sound/DefaultNotificationSoundCopier*.kt",
+    "libraries/push/impl/**/notifications/factories/NotificationCreator.kt",
+    "libraries/push/impl/**/notifications/factories/DefaultNotificationCreatorTest.kt",
+    "features/preferences/impl/**/notifications/NotificationSettingsPresenter*.kt",
+]
+tests = ["NotificationChannelsTest", "DefaultNotificationSoundCopierTest", "DefaultNotificationCreatorTest", "NotificationSettingsPresenterTest"]
