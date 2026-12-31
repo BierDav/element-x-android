@@ -32,6 +32,7 @@ sealed interface SpaceFiltersState {
     data class Selecting(
         override val tabs: ImmutableList<SpaceTab>,
         val availableFilters: ImmutableList<SpaceServiceFilter>,
+        val previousFilter: SpaceServiceFilter?,
         val searchQuery: TextFieldState,
         val eventSink: (SpaceFiltersEvent.Selecting) -> Unit,
     ) : SpaceFiltersState {
@@ -76,9 +77,9 @@ fun SpaceFiltersState.selectTab(tab: SpaceTab) {
 fun SpaceFiltersState.selectedFilter(): SpaceServiceFilter? {
     return when (this) {
         is SpaceFiltersState.Selected -> this.selectedFilter
+        is SpaceFiltersState.Selecting -> this.previousFilter
         SpaceFiltersState.Disabled,
-        is SpaceFiltersState.Unselected,
-        is SpaceFiltersState.Selecting -> null
+        is SpaceFiltersState.Unselected -> null
     }
 }
 

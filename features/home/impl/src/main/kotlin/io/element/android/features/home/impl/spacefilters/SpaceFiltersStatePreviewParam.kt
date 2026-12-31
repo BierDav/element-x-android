@@ -60,6 +60,7 @@ fun aSelectingSpaceFiltersState(
 ) = SpaceFiltersState.Selecting(
     tabs = tabs.toImmutableList(),
     availableFilters = availableFilters.toImmutableList(),
+    previousFilter = null,
     searchQuery = TextFieldState(searchQuery),
     eventSink = eventSink,
 )

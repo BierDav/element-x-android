@@ -50,19 +50,19 @@ class SpaceFiltersPresenter(
         val unreadRooms by remember {
             matrixClient.roomListService.allRooms.summaries.map { it.unreadRoomIds() }.distinctUntilChanged()
         }.collectAsState(initial = emptySet())
-        val selectedSpaceId = (selectionMode as? SelectionMode.Selected)?.filter?.spaceRoom?.roomId
+        val selectedSpaceId = selectionMode.filter?.spaceRoom?.roomId
         val tabs = remember(availableFilters, unreadRooms, selectedSpaceId) {
             createTabs(availableFilters, unreadRooms, selectedSpaceId)
         }
 
         fun handleSelectTab(event: SpaceFiltersEvent.SelectTab) {
-            selectionMode = event.spaceFilter?.let(SelectionMode::Selected) ?: SelectionMode.Unselected
+            selectionMode = SelectionMode.of(event.spaceFilter)
         }
 
         fun handleUnselectedEvent(event: SpaceFiltersEvent.Unselected) {
             when (event) {
                 SpaceFiltersEvent.Unselected.ShowFilters -> {
-                    selectionMode = SelectionMode.Selecting
+                    selectionMode = SelectionMode.Selecting(filter = null)
                 }
                 is SpaceFiltersEvent.SelectTab -> handleSelectTab(event)
             }
@@ -71,7 +71,7 @@ class SpaceFiltersPresenter(
         fun handleSelectingEvent(event: SpaceFiltersEvent.Selecting) {
             when (event) {
                 SpaceFiltersEvent.Selecting.Cancel -> {
-                    selectionMode = SelectionMode.Unselected
+                    selectionMode = SelectionMode.of(selectionMode.filter)
                 }
                 is SpaceFiltersEvent.Selecting.SelectFilter -> {
                     selectionMode = SelectionMode.Selected(event.spaceFilter)
@@ -85,7 +85,7 @@ class SpaceFiltersPresenter(
                     selectionMode = SelectionMode.Unselected
                 }
                 SpaceFiltersEvent.Unselected.ShowFilters -> {
-                    selectionMode = SelectionMode.Selecting
+                    selectionMode = SelectionMode.Selecting(selectionMode.filter)
                 }
                 is SpaceFiltersEvent.SelectTab -> handleSelectTab(event)
             }
@@ -96,11 +96,12 @@ class SpaceFiltersPresenter(
                 tabs = tabs,
                 eventSink = ::handleUnselectedEvent,
             )
-            SelectionMode.Selecting -> {
+            is SelectionMode.Selecting -> {
                 val searchQuery = rememberTextFieldState()
                 SpaceFiltersState.Selecting(
                     tabs = tabs,
                     availableFilters = availableFilters,
+                    previousFilter = mode.filter,
                     searchQuery = searchQuery,
                     eventSink = ::handleSelectingEvent,
                 )
@@ -147,7 +148,7 @@ private fun createTabs(
     return (listOf(allChats) + spaces).toImmutableList()
 }
 
-/** The chats which the list shows as unread, without the archived ones. */
+/** The chats with unread messages, without the archived ones. Activity in muted chats does not count, even when the list has a dot for it. */
 private fun List<RoomSummary>.unreadRoomIds(): Set<RoomId> = mapNotNullTo(mutableSetOf()) { room ->
     val info = room.info
     val unreadCount = unreadIndicatorCount(
@@ -164,7 +165,17 @@ private fun List<RoomSummary>.unreadRoomIds(): Set<RoomId> = mapNotNullTo(mutabl
 }
 
 private sealed interface SelectionMode {
-    data object Unselected : SelectionMode
-    data object Selecting : SelectionMode
-    data class Selected(val filter: SpaceServiceFilter) : SelectionMode
+    val filter: SpaceServiceFilter?
+
+    data object Unselected : SelectionMode {
+        override val filter = null
+    }
+
+    /** [filter] stays in use until another one is picked. */
+    data class Selecting(override val filter: SpaceServiceFilter?) : SelectionMode
+    data class Selected(override val filter: SpaceServiceFilter) : SelectionMode
+
+    companion object {
+        fun of(filter: SpaceServiceFilter?): SelectionMode = filter?.let(::Selected) ?: Unselected
+    }
 }

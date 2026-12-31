@@ -64,6 +64,7 @@ import io.element.android.features.home.impl.spacefilters.SpaceTabsView
 import io.element.android.features.home.impl.spacefilters.aSelectedSpaceFiltersState
 import io.element.android.features.home.impl.spacefilters.aSpaceTabList
 import io.element.android.features.home.impl.spacefilters.anUnselectedSpaceFiltersState
+import io.element.android.features.home.impl.spacefilters.selectedFilter
 import io.element.android.libraries.designsystem.atomic.atoms.RedIndicatorAtom
 import io.element.android.libraries.designsystem.components.TopAppBarScrollBehaviorLayout
 import io.element.android.libraries.designsystem.components.avatar.Avatar
@@ -118,6 +119,7 @@ fun HomeTopBar(
     modifier: Modifier = Modifier,
 ) {
     val contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+    val nestedSpace = spaceFiltersState.selectedFilter()?.takeIf { it.level > 0 }
     val showArchivedHeader = isViewingArchived && selectedNavigationItem == HomeNavigationBarItem.Chats
     Column(modifier) {
         TopAppBar(
@@ -138,7 +140,12 @@ fun HomeTopBar(
                     }
                 )
                 AdaptativeTitle(
-                    title = stringResource(if (showArchivedHeader) CommonStrings.common_archived else selectedNavigationItem.labelRes),
+                    title = when {
+                        showArchivedHeader -> stringResource(CommonStrings.common_archived)
+                        // A nested space has no tab with its name
+                        selectedNavigationItem == HomeNavigationBarItem.Chats && nestedSpace != null -> nestedSpace.spaceRoom.displayName
+                        else -> stringResource(selectedNavigationItem.labelRes)
+                    },
                     style = style,
                     twoLinesStyle = ElementTheme.typography.fontHeadingSmMedium,
                 )
