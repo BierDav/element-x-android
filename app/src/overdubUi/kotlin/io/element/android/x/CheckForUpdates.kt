@@ -54,9 +54,10 @@ internal fun CheckForUpdates(state: ApkUpdateState, onCheck: () -> Unit) {
         content = { Text(stringResource(R.string.screen_overdub_check)) },
         leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Download())),
         supportingContent = result?.let { { Text(stringResource(it)) } },
+        // An update that waits for a better moment goes on after a tap, without another check.
         onClick = {
-            hasAsked = true
+            hasAsked = state == ApkUpdateState.Idle || state is ApkUpdateState.Failed
             onCheck()
-        }.takeIf { state == ApkUpdateState.Idle || state is ApkUpdateState.Failed },
+        }.takeIf { state != ApkUpdateState.Checking },
     )
 }

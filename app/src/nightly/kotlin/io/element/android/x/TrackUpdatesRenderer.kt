@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +89,10 @@ class TrackUpdatesRenderer(
         // It installs only what somebody has asked for, such as the link to a branch in a chat.
         val updates = rememberApkUpdates(safeToInstall = !inCall)
         val updateState by updates.state.collectAsState()
+        var isFromCheck by remember { mutableStateOf(false) }
+        LaunchedEffect(updateState) {
+            if (updateState !is ApkUpdateState.Failed) isFromCheck = updateState == ApkUpdateState.Checking
+        }
         val preview = state.preview
         var activity by remember(state.devServer) { mutableStateOf(DevActivity(DevPhase.CONNECTING)) }
         val hasBar = preview != null || !state.current.isMain
@@ -117,9 +122,10 @@ class TrackUpdatesRenderer(
                 }
             }
         }
-        // Nobody wants to hear of a new build in the middle of a chat or a call. What they asked for goes on.
+        // Nobody wants to hear of a check in the middle of a chat or a call. What they asked for goes on.
         val isBusy = inCall || location.navigationState is NavigationState.Room || location.navigationState is NavigationState.Thread
-        if (showPage || !isBusy || updateState !is ApkUpdateState.Available) {
+        val isUnasked = updateState is ApkUpdateState.Available || updateState is ApkUpdateState.Failed && isFromCheck
+        if (showPage || !isBusy || !isUnasked) {
             Box(Modifier.statusBarsPadding()) { OverdubUpdateDialog(updates) }
         }
         OverdubTrackDialog(tracks)

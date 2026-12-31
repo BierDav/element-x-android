@@ -60,4 +60,17 @@ class CheckForUpdatesTest : RobolectricTest() {
         state = ApkUpdateState.Idle
         newest.assertDoesNotExist()
     }
+
+    @Test
+    fun `a tap also reaches an update that waits, and putting it off does not make this the newest build`() = runAndroidComposeUiTest<ComponentActivity> {
+        var state by mutableStateOf<ApkUpdateState>(ApkUpdateState.Ready)
+        var checks = 0
+        setContent { CheckForUpdates(state) { checks++ } }
+
+        onNodeWithText(context.getString(R.string.screen_overdub_check)).performClick()
+        assertThat(checks).isEqualTo(1)
+
+        state = ApkUpdateState.Idle
+        onNodeWithText(context.getString(R.string.screen_overdub_current)).assertDoesNotExist()
+    }
 }

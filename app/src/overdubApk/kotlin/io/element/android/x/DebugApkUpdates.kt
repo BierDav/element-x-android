@@ -64,7 +64,8 @@ class DebugApkUpdates(
         val location by navigation.appNavigationState.collectAsState()
         val state by updates.state.collectAsState()
         LaunchedEffect(state) {
-            if (state == ApkUpdateState.Idle || state is ApkUpdateState.Failed) isWanted = false
+            // Not after a failure, or its Retry would wait for ever.
+            if (state == ApkUpdateState.Idle) isWanted = false
         }
         // An update ends the app, so it waits for the end of a sign-in, a chat or a call. Whoever changes the code does not.
         val isIdle = isWanted || location.navigationState is NavigationState.Session
@@ -72,7 +73,7 @@ class DebugApkUpdates(
         rememberApkUpdates(safeToInstall = isSafe)
         if (BuildConfig.OVERDUB_LOCAL_DEV) CheckOften()
         OverdubDevFrame(OverdubApp, darkTheme = !ElementTheme.isLightTheme, content = content)
-        if (isSafe || state is ApkUpdateState.Failed) {
+        if (isSafe) {
             Box(Modifier.statusBarsPadding()) { OverdubUpdateDialog(updates) }
         }
     }
