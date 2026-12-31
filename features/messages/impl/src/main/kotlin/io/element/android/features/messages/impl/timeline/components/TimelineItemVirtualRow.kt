@@ -8,7 +8,6 @@
 
 package io.element.android.features.messages.impl.timeline.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.messages.impl.timeline.TIMELINE_BOTTOM_PADDING
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.TimelineRoomInfo
@@ -64,9 +62,9 @@ fun TimelineItemVirtualRow(
             }
             is TimelineItemTypingNotificationModel -> {
                 // The typing notification is the first item of live timelines: it includes the bottom padding of the timeline, which has been removed from
-                // the LazyColumn, so its opaque background hides the new items while they slide in from below it.
+                // the LazyColumn. It has no background, which would cover the wallpaper.
                 // The padding is a Spacer next to TypingNotificationView rather than part of its modifier, which isn't laid out while it's hidden.
-                Column(modifier = Modifier.fillMaxWidth().background(ElementTheme.colors.bgCanvasDefault)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     TypingNotificationView(
                         state = timelineRoomInfo.typingNotificationState,
                     )

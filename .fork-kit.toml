@@ -120,6 +120,23 @@ paths = [
     "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/event/TimelineItemVideoView.kt",
     "features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/topbars/MessagesViewTopBar.kt",
     "features/messages/impl/src/test/kotlin/io/element/android/features/messages/impl/timeline/TimelineViewTest.kt",
+    "features/home/impl/**/components/RoomSummaryPlaceholderRow.kt",
+    "features/home/impl/src/main/res/drawable/ic_tab_chats*.xml",
+    "features/messages/impl/**/pinned/list/PinnedMessagesListView.kt",
+    "features/messages/impl/**/timeline/DefaultTimelineSampleRenderer.kt",
+    "features/messages/impl/**/timeline/components/FloatingDateBadge.kt",
+    "features/messages/impl/**/timeline/components/MessageStateEventContainer.kt",
+    "features/messages/impl/**/timeline/components/event/TimelineItemStateView.kt",
+    "features/messages/impl/**/timeline/components/event/TimelineItemVoiceView.kt",
+    "features/messages/impl/**/timeline/components/group/GroupHeaderView.kt",
+    "features/messages/impl/**/timeline/components/virtual/TimelineItemDaySeparatorView.kt",
+    "features/messages/impl/**/timeline/model/bubble/BubbleState.kt",
+    "libraries/designsystem/**/atomic/atoms/PlaybackSpeedButton.kt",
+    "libraries/designsystem/**/atomic/atoms/UnreadIndicatorAtom.kt",
+    "libraries/designsystem/src/main/res/drawable/chat_doodles.xml",
+    "libraries/matrixui/**/messages/reply/InReplyToView.kt",
+    "libraries/textcomposer/impl/**/components/VoiceMessagePreview.kt",
+    "libraries/textcomposer/impl/**/components/VoiceMessageRecording.kt",
 ]
 
 [[patch]]

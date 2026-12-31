@@ -44,7 +44,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -642,8 +641,7 @@ private fun TimelineItemEventRowContent(
                 )
             }
             if (showSender) {
-                // The time stays at the end of the bubble when the name is wider than the message
-                EqualWidthColumn {
+                NamedMessageLayout {
                     MessageSenderName(event.senderId, event.senderProfile, event.senderAvatar, onUserDataClick)
                     content()
                 }
@@ -689,6 +687,21 @@ private fun TimelineItemEventRowContent(
                         end = 16.dp
                     )
             )
+        }
+    }
+}
+
+/**
+ * Puts the name of the sender above the message, which gets at least the width of the name: so the time stays at the end of the bubble.
+ */
+@Composable
+private fun NamedMessageLayout(content: @Composable () -> Unit) {
+    Layout(content = content) { measurables, constraints ->
+        val name = measurables.first().measure(constraints)
+        val message = measurables.last().measure(constraints.copy(minWidth = name.width))
+        layout(message.width, name.height + message.height) {
+            name.placeRelative(0, 0)
+            message.placeRelative(0, name.height)
         }
     }
 }
