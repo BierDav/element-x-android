@@ -155,6 +155,7 @@ fun RoomDetailsView(
     Scaffold(
         modifier = modifier,
         containerColor = pageColor,
+        contentColor = ElementTheme.colors.textPrimary,
         topBar = {
             RoomDetailsTopBar(
                 title = state.roomName.takeIf { isNameHidden },
