@@ -65,7 +65,7 @@ internal object DropDownMenuItemDefaults {
         disabledTrailingIconColor = ElementTheme.colors.iconDisabled,
     )
 
-    val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+    val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 }
 
 @Preview(group = PreviewGroup.Menus)

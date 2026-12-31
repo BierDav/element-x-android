@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.designsystem.theme.menuBackground
 
 // Figma designs: https://www.figma.com/file/G1xy0HDZKJf5TCRFmKb5d5/Compound-Android-Components?type=design&node-id=1032%3A44063&mode=design&t=rsNegTbEVLYAXL76-1
 
@@ -36,7 +37,7 @@ fun DropdownMenu(
         onDismissRequest = onDismissRequest,
         modifier = modifier.widthIn(min = minWidth),
         shape = DropdownMenuDefaults.shape,
-        containerColor = ElementTheme.colors.bgCanvasDefaultLevel1,
+        containerColor = ElementTheme.colors.menuBackground,
         tonalElevation = 0.dp,
         shadowElevation = DropdownMenuDefaults.elevation,
         offset = offset,

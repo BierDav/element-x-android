@@ -83,6 +83,7 @@ import io.element.android.libraries.designsystem.theme.components.HorizontalDivi
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.Surface
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.menuBackground
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.collections.immutable.ImmutableList
 
@@ -221,7 +222,7 @@ private fun MenuSurface(
     Surface(
         modifier = modifier,
         shape = shape,
-        color = ElementTheme.colors.bgCanvasDefaultLevel1,
+        color = ElementTheme.colors.menuBackground,
         contentColor = ElementTheme.colors.textPrimary,
         shadowElevation = DropdownMenuDefaults.elevation,
         content = content,
