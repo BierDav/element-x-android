@@ -13,9 +13,9 @@ sealed interface SpaceFiltersEvent {
     // Only valid in Unselected and Selected state. Without a filter, all the chats are shown
     data class SelectTab(val spaceFilter: SpaceServiceFilter?) : Unselected, Selected
 
-    // Only valid in Unselected state
     sealed interface Unselected : SpaceFiltersEvent {
-        data object ShowFilters : Unselected
+        // Valid in Selected state too, to go from a tab to one of the nested spaces
+        data object ShowFilters : Unselected, Selected
     }
 
     // Only valid in Selecting state

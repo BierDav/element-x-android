@@ -84,6 +84,9 @@ class SpaceFiltersPresenter(
                 SpaceFiltersEvent.Selected.ClearSelection -> {
                     selectionMode = SelectionMode.Unselected
                 }
+                SpaceFiltersEvent.Unselected.ShowFilters -> {
+                    selectionMode = SelectionMode.Selecting
+                }
                 is SpaceFiltersEvent.SelectTab -> handleSelectTab(event)
             }
         }

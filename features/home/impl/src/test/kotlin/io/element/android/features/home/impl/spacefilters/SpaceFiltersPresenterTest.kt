@@ -162,6 +162,20 @@ class SpaceFiltersPresenterTest {
     }
 
     @Test
+    fun `present - ShowFilters event in Selected state goes from a tab to the nested spaces`() = runTest {
+        val spaceFilter = aSpaceServiceFilter(displayName = "Test Space")
+        val spaceService = FakeSpaceService()
+        createSpaceFiltersPresenter(matrixClient = FakeMatrixClient(spaceService = spaceService)).test {
+            spaceService.emitSpaceFilters(listOf(spaceFilter))
+            val unselectedState = awaitLastSequentialItem() as SpaceFiltersState.Unselected
+            unselectedState.eventSink(SpaceFiltersEvent.SelectTab(spaceFilter))
+            val selectedState = awaitLastSequentialItem() as SpaceFiltersState.Selected
+            selectedState.eventSink(SpaceFiltersEvent.Unselected.ShowFilters)
+            assertThat(awaitLastSequentialItem()).isInstanceOf(SpaceFiltersState.Selecting::class.java)
+        }
+    }
+
+    @Test
     fun `present - available filters are passed from SpaceService`() = runTest {
         val spaceFilter1 = aSpaceServiceFilter(displayName = "Work", roomId = RoomId("!work:example.com"))
         val spaceFilter2 = aSpaceServiceFilter(displayName = "Personal", roomId = RoomId("!personal:example.com"))

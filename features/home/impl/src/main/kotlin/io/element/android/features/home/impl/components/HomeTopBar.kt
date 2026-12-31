@@ -326,16 +326,20 @@ private fun SpaceFilterButton(
 ) {
     if (spaceFiltersState == SpaceFiltersState.Disabled) return
 
+    // The top level spaces have a tab, which shows that they are selected
+    val isSelected = spaceFiltersState is SpaceFiltersState.Selected && spaceFiltersState.selectedFilter.level > 0
+
     fun onClick() {
         when (spaceFiltersState) {
             is SpaceFiltersState.Unselected -> spaceFiltersState.eventSink(SpaceFiltersEvent.Unselected.ShowFilters)
-            is SpaceFiltersState.Selected -> spaceFiltersState.eventSink(SpaceFiltersEvent.Selected.ClearSelection)
+            is SpaceFiltersState.Selected -> spaceFiltersState.eventSink(
+                if (isSelected) SpaceFiltersEvent.Selected.ClearSelection else SpaceFiltersEvent.Unselected.ShowFilters
+            )
             SpaceFiltersState.Disabled,
             is SpaceFiltersState.Selecting -> Unit
         }
     }
 
-    val isSelected = spaceFiltersState is SpaceFiltersState.Selected
     IconButton(
         onClick = ::onClick,
         colors = if (isSelected) {
