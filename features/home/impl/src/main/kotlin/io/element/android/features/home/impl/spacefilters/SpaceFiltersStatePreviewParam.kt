@@ -26,12 +26,15 @@ class SpaceFiltersStatePreviewParam : PreviewParameterProvider<SpaceFiltersState
 fun aDisabledSpaceFiltersState() = SpaceFiltersState.Disabled
 
 fun anUnselectedSpaceFiltersState(
+    tabs: List<SpaceTab> = emptyList(),
     eventSink: (SpaceFiltersEvent.Unselected) -> Unit = {},
 ) = SpaceFiltersState.Unselected(
+    tabs = tabs.toImmutableList(),
     eventSink = eventSink,
 )
 
 fun aSelectingSpaceFiltersState(
+    tabs: List<SpaceTab> = emptyList(),
     availableFilters: List<SpaceServiceFilter> = listOf(
         aSpaceServiceFilter(
             displayName = "Work",
@@ -55,18 +58,32 @@ fun aSelectingSpaceFiltersState(
     searchQuery: String = "",
     eventSink: (SpaceFiltersEvent.Selecting) -> Unit = {},
 ) = SpaceFiltersState.Selecting(
+    tabs = tabs.toImmutableList(),
     availableFilters = availableFilters.toImmutableList(),
     searchQuery = TextFieldState(searchQuery),
     eventSink = eventSink,
 )
 
 fun aSelectedSpaceFiltersState(
+    tabs: List<SpaceTab> = emptyList(),
     selectedFilter: SpaceServiceFilter = aSpaceServiceFilter(displayName = "Work"),
     eventSink: (SpaceFiltersEvent.Selected) -> Unit = {},
 ) = SpaceFiltersState.Selected(
+    tabs = tabs.toImmutableList(),
     selectedFilter = selectedFilter,
     eventSink = eventSink,
 )
+
+/** All the chats, then "Work", "Family" and a space with a long name. */
+fun aSpaceTabList(
+    selectedIndex: Int? = 0,
+): List<SpaceTab> = listOf(null, "Work", "Family", "A space with quite a long name").mapIndexed { index, name ->
+    SpaceTab(
+        filter = name?.let { aSpaceServiceFilter(displayName = it, roomId = RoomId("!space$index:example.com")) },
+        isSelected = index == selectedIndex,
+        unreadCount = listOf(120, 3, 0, 12)[index],
+    )
+}
 
 fun aSpaceServiceFilter(
     displayName: String = "Space",

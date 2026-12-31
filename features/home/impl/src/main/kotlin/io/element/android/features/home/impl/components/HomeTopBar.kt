@@ -60,7 +60,9 @@ import io.element.android.features.home.impl.filters.RoomListFiltersView
 import io.element.android.features.home.impl.filters.aRoomListFiltersState
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersEvent
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersState
+import io.element.android.features.home.impl.spacefilters.SpaceTabsView
 import io.element.android.features.home.impl.spacefilters.aSelectedSpaceFiltersState
+import io.element.android.features.home.impl.spacefilters.aSpaceTabList
 import io.element.android.features.home.impl.spacefilters.anUnselectedSpaceFiltersState
 import io.element.android.libraries.designsystem.atomic.atoms.RedIndicatorAtom
 import io.element.android.libraries.designsystem.components.TopAppBarScrollBehaviorLayout
@@ -127,34 +129,16 @@ fun HomeTopBar(
                 scrolledContainerColor = ElementTheme.colors.bgCanvasDefault,
             ),
             title = {
-                val displayTitle = when {
-                    showArchivedHeader -> stringResource(CommonStrings.common_archived)
-                    selectedNavigationItem == HomeNavigationBarItem.Chats -> {
-                        when (spaceFiltersState) {
-                            is SpaceFiltersState.Selected -> spaceFiltersState.selectedFilter.spaceRoom.displayName
-                            SpaceFiltersState.Disabled,
-                            is SpaceFiltersState.Unselected,
-                            is SpaceFiltersState.Selecting -> stringResource(selectedNavigationItem.labelRes)
-                        }
+                val style = ElementTheme.typography.fontHeadingMdBold.copy(
+                    // The start page carries the color of the brand, which would be too dim on a dark background
+                    color = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats && ElementTheme.isLightTheme) {
+                        ElementTheme.colors.textActionAccent
+                    } else {
+                        ElementTheme.colors.textPrimary
                     }
-                    else -> stringResource(selectedNavigationItem.labelRes)
-                }
-                val style = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats &&
-                    spaceFiltersState is SpaceFiltersState.Selected
-                ) {
-                    ElementTheme.typography.fontHeadingSmMedium
-                } else {
-                    ElementTheme.typography.fontHeadingMdBold.copy(
-                        // The start page carries the color of the brand, which would be too dim on a dark background
-                        color = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats && ElementTheme.isLightTheme) {
-                            ElementTheme.colors.textActionAccent
-                        } else {
-                            ElementTheme.colors.textPrimary
-                        }
-                    )
-                }
+                )
                 AdaptativeTitle(
-                    title = displayTitle,
+                    title = stringResource(if (showArchivedHeader) CommonStrings.common_archived else selectedNavigationItem.labelRes),
                     style = style,
                     twoLinesStyle = ElementTheme.typography.fontHeadingSmMedium,
                 )
@@ -197,11 +181,12 @@ fun HomeTopBar(
             windowInsets = WindowInsets(left = 4.dp),
         )
         if (selectedNavigationItem == HomeNavigationBarItem.Chats && !showArchivedHeader && !areSearchResultsDisplayed) {
+            val hasTabs = spaceFiltersState.tabs.isNotEmpty()
             Row(
                 modifier = Modifier
                     .padding(contentPadding)
                     .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp)
+                    .padding(bottom = if (hasTabs) 4.dp else 12.dp)
                     .fillMaxWidth()
                     .clip(CircleShape)
                     .background(ElementTheme.colors.searchBarBackground)
@@ -216,6 +201,12 @@ fun HomeTopBar(
                     modifier = Modifier.padding(start = 8.dp),
                     color = ElementTheme.colors.textSecondary,
                     style = ElementTheme.typography.fontBodyLgRegular,
+                )
+            }
+            if (hasTabs) {
+                SpaceTabsView(
+                    state = spaceFiltersState,
+                    modifier = Modifier.padding(contentPadding),
                 )
             }
         }
@@ -500,7 +491,7 @@ internal fun HomeTopBarSpaceFiltersSelectedPreview() = ElementPreview {
         canReportBug = true,
         displayFilters = true,
         filtersState = aRoomListFiltersState(),
-        spaceFiltersState = aSelectedSpaceFiltersState(),
+        spaceFiltersState = aSelectedSpaceFiltersState(tabs = aSpaceTabList(selectedIndex = 1)),
         onMenuActionClick = {},
     )
 }
