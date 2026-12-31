@@ -66,7 +66,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -246,6 +248,8 @@ fun TimelineView(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(nestedScrollConnection)
+                    // The typing notification erases what is below it, see [TimelineItemVirtualRow]
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .then(if (state.areTimelineAnimationsEnabled) Modifier.extendViewportAbove(timelineItemResizes).redrawOnJump(lazyListState) else Modifier)
                     .testTag(TestTags.timeline),
                 state = lazyListState,
