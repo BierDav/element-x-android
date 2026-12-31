@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.MessagesMenuActions
@@ -169,8 +170,8 @@ private fun RoomAvatarAndNameRow(
         DisplayNameWithStatus(
             name = roomName ?: stringResource(CommonStrings.common_no_room_name),
             status = null,
-            modifier = Modifier.padding(start = 8.dp),
-            style = ElementTheme.typography.fontBodyLgMedium,
+            modifier = Modifier.padding(start = 12.dp),
+            style = ElementTheme.typography.fontBodyLgRegular.copy(fontSize = 17.sp, letterSpacing = 0.sp),
             nameColor = ElementTheme.colors.textPrimary,
             nameFontStyle = FontStyle.Italic.takeIf { roomName == null },
         )

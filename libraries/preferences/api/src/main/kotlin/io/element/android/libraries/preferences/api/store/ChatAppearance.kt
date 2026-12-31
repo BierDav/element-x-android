@@ -19,9 +19,9 @@ data class ChatAppearance(
     val outgoingTextColor: Int? = null,
 ) {
     companion object {
-        const val DEFAULT_GLOW_RADIUS_DP = 6
+        const val DEFAULT_GLOW_RADIUS_DP = 1
         const val MAX_GLOW_RADIUS_DP = 24
-        const val DEFAULT_GLOW_OPACITY = 0.35f
+        const val DEFAULT_GLOW_OPACITY = 0.15f
     }
 }
 

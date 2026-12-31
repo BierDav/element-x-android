@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -116,7 +118,7 @@ import io.element.android.libraries.designsystem.components.ExpandableBottomShee
 import io.element.android.libraries.designsystem.components.dialogs.ConfirmationDialog
 import io.element.android.libraries.designsystem.components.dialogs.TextFieldDialog
 import io.element.android.libraries.designsystem.components.rememberExpandableBottomSheetLayoutState
-import io.element.android.libraries.designsystem.components.wallpaper.ChatWallpaperBackground
+import io.element.android.libraries.designsystem.components.wallpaper.chatWallpaper
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.text.toAnnotatedString
@@ -264,6 +266,12 @@ fun MessagesView(
     ExpandableBottomSheetLayout(
         modifier = modifier
             .fillMaxSize()
+            // Opaque up to the edges of the window. The content keeps clear of the system bars, so without this
+            // the page below shows through behind them while a chat opens.
+            .background(ElementTheme.colors.bgCanvasDefault)
+            .statusBarsPadding()
+            // Before the padding of the keyboard, else the wallpaper would jump whenever it opens.
+            .chatWallpaper(state.chatWallpaper, state.chatWallpaperDimming, chatTheme.background().takeIf { chatTheme != ChatTheme.Default })
             .then(
                 if (emojiPickerReplacesKeyboard) {
                     // The emoji picker substitutes for the keyboard: keyboard insets stay unapplied so the layout remains
@@ -283,6 +291,8 @@ fun MessagesView(
             },
         content = {
             Scaffold(
+                containerColor = Color.Transparent,
+                contentColor = ElementTheme.colors.textPrimary,
                 contentWindowInsets = scaffoldScrollableContentInsets,
                 topBar = {
                     when {
@@ -352,7 +362,6 @@ fun MessagesView(
                     ) {
                         MessagesViewContent(
                             state = state,
-                            chatTheme = chatTheme,
                             onContentClick = ::onContentClick,
                             onGalleryItemClick = { event, index ->
                                 val hideKeyboard = onGalleryEventItemClick(
@@ -592,7 +601,6 @@ private fun ReinviteDialog(state: MessagesState) {
 @Composable
 private fun MessagesViewContent(
     state: MessagesState,
-    chatTheme: ChatTheme,
     onContentClick: (TimelineItem.Event) -> Unit,
     onUserDataClick: (MatrixUser) -> Unit,
     onLinkClick: (Link, Boolean) -> Unit,
@@ -650,17 +658,6 @@ private fun MessagesViewContent(
         }
 
         Box {
-            ChatWallpaperBackground(
-                wallpaperValue = state.chatWallpaper,
-                dimming = state.chatWallpaperDimming,
-                modifier = Modifier.fillMaxSize(),
-            )
-
-            if (chatTheme != ChatTheme.Default) {
-                val tint = chatTheme.background().copy(alpha = if (state.chatWallpaper == null) 1f else 0.25f)
-                Box(Modifier.matchParentSize().background(tint))
-            }
-
             val density = LocalDensity.current
             // Combined height of the banners overlaid above the timeline. Drives the floating
             // date badge offset so the badge sits below whichever banners are currently showing.

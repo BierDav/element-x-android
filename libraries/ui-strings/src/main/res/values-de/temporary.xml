@@ -77,4 +77,5 @@
     <string name="a11y_next_pinned_message">Nächste angepinnte Nachricht anzeigen</string>
     <string name="screen_chat_appearance_navigation">Navigation</string>
     <string name="screen_chat_appearance_spaces_tab">Spaces-Leiste unten anzeigen</string>
+    <string name="common_edited">Bearbeitet</string>
 </resources>

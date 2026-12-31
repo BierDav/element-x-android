@@ -41,7 +41,7 @@ internal fun RoomSummaryPlaceholderRow(
         modifier = modifier
             .fillMaxWidth()
             .height(minHeight)
-            .padding(horizontal = 16.dp),
+            .padding(start = 12.dp, end = 16.dp),
     ) {
         Box(
             modifier = Modifier
@@ -52,7 +52,7 @@ internal fun RoomSummaryPlaceholderRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, top = 19.dp, end = 4.dp)
+                .padding(start = 12.dp, top = 15.dp)
         ) {
             Row(
                 modifier = Modifier

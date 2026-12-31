@@ -143,11 +143,11 @@ class SpaceChatMapper(
 fun SpaceChatRow(chat: SpaceChat, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val unread = chat.unreadCount != null
     Row(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 76.dp).padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(avatarData = chat.avatar, avatarType = AvatarType.Room())
-        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = chat.avatar.name ?: chat.roomId.value,

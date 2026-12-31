@@ -25,6 +25,7 @@ import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.messageFromMeBackground
+import io.element.android.libraries.designsystem.theme.messageInsetBackground
 
 @Composable
 fun PlaybackSpeedButton(
@@ -44,7 +45,7 @@ fun PlaybackSpeedButton(
         modifier = modifier
             .clip(shape)
             .background(
-                color = ElementTheme.colors.bgCanvasDefault,
+                color = ElementTheme.colors.messageInsetBackground,
             )
             .clickable(
                 interactionSource = null,

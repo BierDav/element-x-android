@@ -33,6 +33,7 @@ import io.element.android.features.messages.impl.typing.TypingNotificationState
 import io.element.android.features.roomcall.api.RoomCallState
 import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
+import io.element.android.libraries.designsystem.components.wallpaper.chatDoodles
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.matrix.api.core.EventId
@@ -70,7 +71,7 @@ private fun TimelineSample(textSizeSp: Int, modifier: Modifier = Modifier) {
     ProvideTimelineEventRendererConfig(rendererConfig) {
         // Deliberately not TimelineView
         LazyColumn(
-            modifier = modifier,
+            modifier = modifier.chatDoodles(),
             // Lays out from the bottom up, so the newest message stays against the slider whether or not the rest fits above it.
             reverseLayout = true,
         ) {

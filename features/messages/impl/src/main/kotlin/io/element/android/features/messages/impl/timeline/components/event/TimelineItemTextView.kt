@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.sp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.messages.impl.timeline.LocalTimelineEventRendererConfig
 import io.element.android.features.messages.impl.timeline.model.event.AN_EMOJI_ONLY_TEXT
@@ -64,7 +65,8 @@ fun TimelineItemTextView(
     }
     val textStyle = when {
         emojiOnly -> ElementTheme.typography.fontHeadingMdRegular
-        else -> ElementTheme.typography.fontBodyLgRegular
+        // Denser than the text of the other screens, like in other messengers
+        else -> ElementTheme.typography.fontBodyLgRegular.copy(lineHeight = 19.5.sp, letterSpacing = 0.sp)
     }
 
     CompositionLocalProvider(

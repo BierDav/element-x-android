@@ -8,7 +8,6 @@
 
 package io.element.android.features.messages.impl.timeline.components.event
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -50,6 +49,7 @@ import io.element.android.libraries.designsystem.theme.components.CircularProgre
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.readReceiptReadColor
 import io.element.android.libraries.matrix.ui.media.contentvalidation.ContentValidationValue
 import io.element.android.libraries.ui.common.layout.ContentAvoidingLayoutData
 import io.element.android.libraries.ui.strings.CommonStrings
@@ -160,6 +160,7 @@ fun TimelineItemVoiceView(
                 state.eventSink(VoiceMessageEvent.Seek(it))
             },
             onSeekProgressChange = { draggedProgress = it },
+            cursorBrush = SolidColor(ElementTheme.colors.readReceiptReadColor),
         )
     }
 }
@@ -222,7 +223,7 @@ private fun ControlIcon(
     contentDescription: String?,
 ) {
     Icon(
-        modifier = Modifier.padding(vertical = 10.dp),
+        modifier = Modifier.size(32.dp),
         imageVector = imageVector,
         contentDescription = contentDescription,
     )
@@ -274,7 +275,6 @@ private fun CustomIconButton(
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .background(color = ElementTheme.colors.bgCanvasDefault, shape = CircleShape)
             .size(36.dp),
         enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(

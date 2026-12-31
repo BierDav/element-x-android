@@ -25,10 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -38,11 +38,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.theme.ElementThemeTextColor
-import io.element.android.features.messages.impl.timeline.model.TimelineItemGroupPosition
 import io.element.android.features.messages.impl.timeline.model.bubble.BubbleState
 import io.element.android.features.messages.impl.timeline.model.bubble.BubbleStatePreviewParam
 import io.element.android.libraries.core.extensions.to01
-import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.modifiers.onKeyboardContextMenuAction
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
@@ -59,7 +57,8 @@ import io.element.android.libraries.ui.utils.a11y.isTalkbackActive
 import io.element.android.libraries.ui.utils.graphics.drawInLayer
 
 private val BUBBLE_RADIUS = 14.dp
-private val avatarRadius = AvatarSize.TimelineSender.dp / 2
+private val TAIL_WIDTH = 7.dp
+private val TAIL_HEIGHT = 10.dp
 
 private val MIN_BUBBLE_WIDTH = 80.dp
 
@@ -75,7 +74,9 @@ fun MessageEventBubble(
     showGlow: Boolean = true,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val bubbleShape = remember(state) { MessageEventBubbleDefaults.shape(state.cutTopStart, state.groupPosition, state.isMine) }
+    // Media without a bubble has nothing to attach the tail to.
+    val hasTail = state.hasTail && customBackgroundColor == null
+    val bubbleShape = remember(hasTail, state.isMine) { MessageEventBubbleDefaults.shape(hasTail, state.isMine) }
     val clickableModifier = if (isTalkbackActive()) {
         Modifier
     } else {
@@ -90,12 +91,8 @@ fun MessageEventBubble(
     }
 
     val chatAppearance = LocalChatAppearance.current
-    val cutTopStart = state.cutTopStart
     // Ignore state.isHighlighted for now, we need a design decision on it.
     val backgroundBubbleColor by rememberUpdatedState(customBackgroundColor ?: MessageEventBubbleDefaults.backgroundBubbleColor(state.isMine))
-    val radiusPx = (avatarRadius + SENDER_AVATAR_BORDER_WIDTH).toPx()
-    val yOffsetPx = -(NEGATIVE_MARGIN_FOR_BUBBLE + avatarRadius).toPx()
-
     val updatedBorderColor by rememberUpdatedState(borderColor)
     BoxWithConstraints(
         modifier = modifier
@@ -103,8 +100,10 @@ fun MessageEventBubble(
             .drawWithCache {
                 // Calculate the outline of the background and cache it
                 val outline = bubbleShape.createOutline(size, layoutDirection, this)
+                val tail = if (hasTail) bubbleTail(isAtEnd = state.isMine == (layoutDirection == LayoutDirection.Ltr)) else null
 
                 onDrawWithContent {
+                    tail?.let { drawPath(it, backgroundBubbleColor) }
                     // Draw the contents in a layer to be able to clip them with the same outline
                     // For some reason, doing this clipping outside a layer messes up with the touch events
                     drawInLayer(
@@ -120,19 +119,6 @@ fun MessageEventBubble(
 
                         // Draw border color, if any
                         updatedBorderColor?.let { drawOutline(outline, it, style = Stroke(width = 1.dp.toPx())) }
-
-                        // And then clip the top start corner if needed to make room for the avatar
-                        if (cutTopStart) {
-                            drawCircle(
-                                color = Color.Black,
-                                center = Offset(
-                                    x = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f,
-                                    y = yOffsetPx,
-                                ),
-                                radius = radiusPx,
-                                blendMode = BlendMode.Clear,
-                            )
-                        }
                     }
                 }
             },
@@ -161,34 +147,28 @@ fun MessageEventBubble(
     }
 }
 
+/** The small triangle next to the top corner, with a soft tip. */
+private fun CacheDrawScope.bubbleTail(isAtEnd: Boolean) = Path().apply {
+    val edge = if (isAtEnd) size.width else 0f
+    val out = if (isAtEnd) TAIL_WIDTH.toPx() else -TAIL_WIDTH.toPx()
+    val height = TAIL_HEIGHT.toPx()
+    // One pixel into the bubble, so that no line shows between them.
+    val inside = edge - if (isAtEnd) 1f else -1f
+    moveTo(inside, 0f)
+    lineTo(edge + out * 0.8f, 0f)
+    quadraticTo(edge + out * 1.1f, 0f, edge + out * 0.85f, height * 0.18f)
+    lineTo(edge, height)
+    lineTo(inside, height)
+    close()
+}
+
 object MessageEventBubbleDefaults {
-    fun shape(cutTopStart: Boolean, groupPosition: TimelineItemGroupPosition, isMine: Boolean): Shape {
-        val topLeftCorner = if (cutTopStart) 0.dp else BUBBLE_RADIUS
-        return when (groupPosition) {
-            TimelineItemGroupPosition.First -> if (isMine) {
-                RoundedCornerShape(BUBBLE_RADIUS, BUBBLE_RADIUS, 0.dp, BUBBLE_RADIUS)
-            } else {
-                RoundedCornerShape(topLeftCorner, BUBBLE_RADIUS, BUBBLE_RADIUS, 0.dp)
-            }
-            TimelineItemGroupPosition.Middle -> if (isMine) {
-                RoundedCornerShape(BUBBLE_RADIUS, 0.dp, 0.dp, BUBBLE_RADIUS)
-            } else {
-                RoundedCornerShape(0.dp, BUBBLE_RADIUS, BUBBLE_RADIUS, 0.dp)
-            }
-            TimelineItemGroupPosition.Last -> if (isMine) {
-                RoundedCornerShape(BUBBLE_RADIUS, 0.dp, BUBBLE_RADIUS, BUBBLE_RADIUS)
-            } else {
-                RoundedCornerShape(0.dp, BUBBLE_RADIUS, BUBBLE_RADIUS, BUBBLE_RADIUS)
-            }
-            TimelineItemGroupPosition.None ->
-                RoundedCornerShape(
-                    topLeftCorner,
-                    BUBBLE_RADIUS,
-                    BUBBLE_RADIUS,
-                    BUBBLE_RADIUS
-                )
-        }
-    }
+    fun shape(hasTail: Boolean, isMine: Boolean): Shape = RoundedCornerShape(
+        topStart = if (hasTail && !isMine) 0.dp else BUBBLE_RADIUS,
+        topEnd = if (hasTail && isMine) 0.dp else BUBBLE_RADIUS,
+        bottomEnd = BUBBLE_RADIUS,
+        bottomStart = BUBBLE_RADIUS,
+    )
 
     @Composable
     @ReadOnlyComposable
@@ -196,8 +176,8 @@ object MessageEventBubbleDefaults {
         return LocalChatAppearance.current.bubbleColor(isMine)
     }
 
-    // Design says: The maximum width of a bubble is still 3/4 of the screen width. But try with 78% now.
-    const val BUBBLE_WIDTH_RATIO = 0.78f
+    // Design says: The maximum width of a bubble is still 3/4 of the screen width. WhatsApp uses 82%.
+    const val BUBBLE_WIDTH_RATIO = 0.82f
 }
 
 @PreviewsDayNight

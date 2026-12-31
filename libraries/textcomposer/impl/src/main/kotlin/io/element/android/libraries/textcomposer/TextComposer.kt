@@ -69,6 +69,7 @@ import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.IconColorButton
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.composerBackground
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
@@ -162,7 +163,7 @@ fun TextComposer(
     } else if (composerMode is MessageComposerMode.Attachment || composerMode is MessageComposerMode.EditCaption) {
         stringResource(id = R.string.rich_text_editor_composer_caption_placeholder)
     } else {
-        stringResource(id = R.string.rich_text_editor_composer_placeholder)
+        stringResource(id = CommonStrings.common_message)
     }
     val canSendTextMessage = markdown.isNotBlank() || composerMode is MessageComposerMode.Attachment
     val showInlineAttachments = composerMode !is MessageComposerMode.Attachment && composerMode !is MessageComposerMode.EditCaption
@@ -687,7 +688,12 @@ private fun TextInputBox(
     trailingContent: (@Composable () -> Unit)? = null,
     textInput: @Composable () -> Unit,
 ) {
-    val bgColor = ElementTheme.colors.bgSubtleSecondary
+    val bgColor = when (composerMode) {
+        // Below a picture on a plain background, where the color of the composer would not show
+        is MessageComposerMode.Attachment,
+        is MessageComposerMode.EditCaption -> ElementTheme.colors.bgSubtleSecondary
+        else -> ElementTheme.colors.composerBackground
+    }
     val roundedCorners = textInputRoundedCornerShape(composerMode = composerMode)
 
     Column(

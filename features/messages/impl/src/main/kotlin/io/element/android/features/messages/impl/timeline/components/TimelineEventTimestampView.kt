@@ -40,10 +40,13 @@ import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.model.event.isEdited
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
+import io.element.android.libraries.designsystem.theme.LocalChatAppearance
+import io.element.android.libraries.designsystem.theme.ReadReceiptOnMediaColor
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.customTextColor
+import io.element.android.libraries.designsystem.theme.messageTimestampColor
 import io.element.android.libraries.designsystem.theme.readReceiptReadColor
-import io.element.android.libraries.designsystem.theme.readReceiptSentColor
 import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSendState
 import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.testtags.testTag
@@ -72,7 +75,8 @@ fun TimelineEventTimestampView(
     val tint = when {
         hasError -> ElementTheme.colors.textCriticalPrimary
         contentColorOverride != null -> contentColorOverride
-        else -> ElementTheme.colors.textSecondary
+        LocalChatAppearance.current.customTextColor(event.isMine) != null -> ElementTheme.colors.textSecondary
+        else -> ElementTheme.colors.messageTimestampColor(event.isMine)
     }
 
     val isVerifiedUserSendFailure = event.localSendState is LocalEventSendState.Failed.VerifiedUser
@@ -126,7 +130,7 @@ fun TimelineEventTimestampView(
     ) {
         if (isMessageEdited) {
             Text(
-                stringResource(CommonStrings.common_edited_suffix),
+                stringResource(CommonStrings.common_edited),
                 style = ElementTheme.typography.fontBodyXsRegular,
                 color = tint,
             )
@@ -153,21 +157,21 @@ fun TimelineEventTimestampView(
                     Icon(
                         imageVector = CompoundIcons.Time(),
                         contentDescription = stringResource(id = CommonStrings.common_sending),
-                        tint = contentColorOverride ?: ElementTheme.colors.readReceiptSentColor,
+                        tint = tint,
                         modifier = Modifier.size(13.dp),
                     )
                 }
                 MessageReceiptStatus.Sent -> {
                     Spacer(modifier = Modifier.width(3.dp))
                     WhatsAppDoubleCheckIcon(
-                        color = contentColorOverride ?: ElementTheme.colors.readReceiptSentColor,
+                        color = tint,
                         contentDescription = stringResource(id = CommonStrings.common_sent),
                     )
                 }
                 MessageReceiptStatus.Read -> {
                     Spacer(modifier = Modifier.width(3.dp))
                     WhatsAppDoubleCheckIcon(
-                        color = ElementTheme.colors.readReceiptReadColor,
+                        color = if (contentColorOverride != null) ReadReceiptOnMediaColor else ElementTheme.colors.readReceiptReadColor,
                         contentDescription = stringResource(id = CommonStrings.a11y_read_receipts_tap_to_show_all_android),
                     )
                 }

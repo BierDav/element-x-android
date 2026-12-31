@@ -77,4 +77,5 @@
     <string name="a11y_next_pinned_message">Show the next pinned message</string>
     <string name="screen_chat_appearance_navigation">Navigation</string>
     <string name="screen_chat_appearance_spaces_tab">Show the Spaces tab</string>
+    <string name="common_edited">Edited</string>
 </resources>

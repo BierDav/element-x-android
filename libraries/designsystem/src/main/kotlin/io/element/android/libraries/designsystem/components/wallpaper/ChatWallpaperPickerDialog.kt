@@ -67,6 +67,8 @@ import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.OutlinedButton
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.TextButton
+import io.element.android.libraries.designsystem.theme.messageFromMeBackground
+import io.element.android.libraries.designsystem.theme.messageFromOtherBackground
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -290,14 +292,9 @@ private fun WallpaperLivePreviewCard(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(ElementTheme.colors.bgCanvasDefault)
+            .chatWallpaper(wallpaperValue, dimming)
             .border(1.dp, ElementTheme.colors.borderInteractiveSecondary, RoundedCornerShape(16.dp)),
     ) {
-        ChatWallpaperBackground(
-            wallpaperValue = wallpaperValue,
-            dimming = dimming,
-            modifier = Modifier.fillMaxSize(),
-        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -308,7 +305,7 @@ private fun WallpaperLivePreviewCard(
                 modifier = Modifier
                     .align(Alignment.Start)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(ElementTheme.colors.bgSubtleSecondary)
+                    .background(ElementTheme.colors.messageFromOtherBackground)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(
@@ -322,7 +319,7 @@ private fun WallpaperLivePreviewCard(
                 modifier = Modifier
                     .align(Alignment.End)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(ElementTheme.colors.bgSubtlePrimary)
+                    .background(ElementTheme.colors.messageFromMeBackground)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(

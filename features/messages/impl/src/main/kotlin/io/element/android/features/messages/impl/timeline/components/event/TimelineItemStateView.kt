@@ -26,7 +26,7 @@ fun TimelineItemStateView(
     Text(
         modifier = modifier,
         color = ElementTheme.colors.textSecondary,
-        style = ElementTheme.typography.fontBodyMdRegular,
+        style = ElementTheme.typography.fontBodySmRegular,
         text = content.body,
         textAlign = TextAlign.Center,
     )

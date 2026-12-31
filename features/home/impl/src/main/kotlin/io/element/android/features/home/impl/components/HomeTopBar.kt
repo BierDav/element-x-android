@@ -78,6 +78,7 @@ import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
+import io.element.android.libraries.designsystem.theme.searchBarBackground
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.user.DisplayedStatus
 import io.element.android.libraries.matrix.api.user.MatrixUser
@@ -143,7 +144,14 @@ fun HomeTopBar(
                 ) {
                     ElementTheme.typography.fontHeadingSmMedium
                 } else {
-                    ElementTheme.typography.fontHeadingLgBold
+                    ElementTheme.typography.fontHeadingMdBold.copy(
+                        // The start page carries the color of the brand, which would be too dim on a dark background
+                        color = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats && ElementTheme.isLightTheme) {
+                            ElementTheme.colors.textActionAccent
+                        } else {
+                            ElementTheme.colors.textPrimary
+                        }
+                    )
                 }
                 AdaptativeTitle(
                     title = displayTitle,
@@ -196,7 +204,7 @@ fun HomeTopBar(
                     .padding(bottom = 12.dp)
                     .fillMaxWidth()
                     .clip(CircleShape)
-                    .background(ElementTheme.colors.bgSubtlePrimary)
+                    .background(ElementTheme.colors.searchBarBackground)
                     .clickable(role = Role.Button, onClick = onToggleSearch)
                     .heightIn(min = 48.dp)
                     .padding(horizontal = 24.dp),
