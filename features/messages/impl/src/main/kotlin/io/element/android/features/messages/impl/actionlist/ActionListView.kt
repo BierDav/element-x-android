@@ -8,34 +8,37 @@
 
 package io.element.android.features.messages.impl.actionlist
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -45,12 +48,24 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
@@ -61,22 +76,19 @@ import io.element.android.features.messages.impl.crypto.sendfailure.VerifiedUser
 import io.element.android.features.messages.impl.crypto.sendfailure.VerifiedUserSendFailure.UnsignedDevice
 import io.element.android.features.messages.impl.timeline.a11y.a11yReactionAction
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
-import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.text.toSp
+import io.element.android.libraries.designsystem.theme.components.DropdownMenuDefaults
+import io.element.android.libraries.designsystem.theme.components.DropdownMenuItem
 import io.element.android.libraries.designsystem.theme.components.HorizontalDivider
 import io.element.android.libraries.designsystem.theme.components.Icon
-import io.element.android.libraries.designsystem.theme.components.IconSource
-import io.element.android.libraries.designsystem.theme.components.ListItem
-import io.element.android.libraries.designsystem.theme.components.ListItemStyle
-import io.element.android.libraries.designsystem.theme.components.ModalBottomSheet
+import io.element.android.libraries.designsystem.theme.components.Surface
 import io.element.android.libraries.designsystem.theme.components.Text
-import io.element.android.libraries.designsystem.theme.components.hide
+import io.element.android.libraries.designsystem.theme.menuBackground
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.collections.immutable.ImmutableList
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionListView(
     state: ActionListState,
@@ -86,70 +98,73 @@ fun ActionListView(
     onVerifiedUserSendFailureClick: (TimelineItem.Event) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        // Show all the actions at once
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-    val coroutineScope = rememberCoroutineScope()
-    val targetItem = (state.target as? ActionListState.Target.Success)?.event
+    val targetItem = (state.target as? ActionListState.Target.Success)?.event ?: return
 
-    fun onItemActionClick(
-        itemAction: TimelineItemAction
-    ) {
-        if (targetItem == null) return
-        sheetState.hide(coroutineScope) {
-            state.eventSink(ActionListEvent.Clear)
-            onSelectAction(itemAction, targetItem)
-        }
-    }
-
-    fun onEmojiReactionClick(emoji: String) {
-        if (targetItem == null) return
-        sheetState.hide(coroutineScope) {
-            state.eventSink(ActionListEvent.Clear)
-            onEmojiReactionClick(emoji, targetItem)
-        }
-    }
-
-    fun onCustomReactionClick() {
-        if (targetItem == null) return
-        sheetState.hide(coroutineScope) {
-            state.eventSink(ActionListEvent.Clear)
-            onCustomReactionClick(targetItem)
-        }
-    }
-
-    fun onDismiss() {
+    fun closeAnd(block: () -> Unit) {
         state.eventSink(ActionListEvent.Clear)
+        block()
     }
 
-    fun onVerifiedUserSendFailureClick() {
-        if (targetItem == null) return
-        sheetState.hide(coroutineScope) {
-            state.eventSink(ActionListEvent.Clear)
-            onVerifiedUserSendFailureClick(targetItem)
+    Dialog(
+        onDismissRequest = { closeAnd {} },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        // The menu lies next to this and not inside it, so that a tap on its padding does not close it.
+        val title = stringResource(CommonStrings.common_message_actions)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(targetItem.id) { detectTapGestures { closeAnd {} } }
+                .semantics {
+                    paneTitle = title
+                    dismiss {
+                        closeAnd {}
+                        true
+                    }
+                }
+        )
+        NextToPressedMessage(event = targetItem, modifier = modifier) {
+            AnimatedVisibility(
+                visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
+                enter = fadeIn() + scaleIn(initialScale = 0.9f),
+            ) {
+                ActionListViewContent(
+                    state = state,
+                    onActionClick = { action -> closeAnd { onSelectAction(action, targetItem) } },
+                    onEmojiReactionClick = { emoji -> closeAnd { onEmojiReactionClick(emoji, targetItem) } },
+                    onCustomReactionClick = { closeAnd { onCustomReactionClick(targetItem) } },
+                    onVerifiedUserSendFailureClick = { closeAnd { onVerifiedUserSendFailureClick(targetItem) } },
+                )
+            }
         }
     }
+}
 
-    if (targetItem != null) {
-        ModalBottomSheet(
-            sheetState = sheetState,
-            onDismissRequest = ::onDismiss,
-            modifier = modifier,
-            scrollable = false,
-            dragHandle = null,
-        ) {
-            ActionListViewContent(
-                state = state,
-                onActionClick = ::onItemActionClick,
-                onEmojiReactionClick = ::onEmojiReactionClick,
-                onCustomReactionClick = ::onCustomReactionClick,
-                onVerifiedUserSendFailureClick = ::onVerifiedUserSendFailureClick,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .imePadding()
+@Composable
+private fun NextToPressedMessage(
+    event: TimelineItem.Event,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val pressedMessage = LocalPressedMessage.current
+    Layout(
+        content = content,
+        modifier = modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(8.dp),
+    ) { measurables, constraints ->
+        val menu = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val origin = coordinates?.positionOnScreen() ?: Offset.Zero
+            val offset = messageMenuOffset(
+                message = pressedMessage.boundsOf(event.id)?.translate(-origin),
+                menu = IntSize(menu.width, menu.height),
+                area = IntSize(constraints.maxWidth, constraints.maxHeight),
+                gap = 8.dp.roundToPx(),
+                alignRight = event.isMine == (layoutDirection == LayoutDirection.Ltr),
             )
+            menu.place(offset)
         }
     }
 }
@@ -163,60 +178,93 @@ private fun ActionListViewContent(
     onVerifiedUserSendFailureClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when (val target = state.target) {
-        is ActionListState.Target.Loading,
-        ActionListState.Target.None -> {
-            // Crashes if sheetContent size is zero
-            Box(modifier = modifier.size(1.dp))
-        }
-
-        is ActionListState.Target.Success -> {
-            val actions = target.actions
-            LazyColumn(
-                modifier = modifier.fillMaxWidth()
+    val target = state.target as? ActionListState.Target.Success ?: return
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = if (target.event.isMine) Alignment.End else Alignment.Start,
+    ) {
+        if (target.displayEmojiReactions) {
+            MenuSurface(
+                shape = CircleShape,
+                // Make it appear after the more useful actions for the accessibility service
+                modifier = Modifier.semantics { traversalIndex = 1f },
             ) {
-                if (target.verifiedUserSendFailure != None) {
-                    item {
+                EmojiReactionsRow(
+                    recentEmojis = target.recentEmojis,
+                    highlightedEmojis = target.event.reactionsState.highlightedKeys,
+                    onEmojiReactionClick = onEmojiReactionClick,
+                    onCustomReactionClick = onCustomReactionClick,
+                )
+            }
+        }
+        val hasSendFailure = target.verifiedUserSendFailure != None
+        if (hasSendFailure || target.actions.isNotEmpty()) {
+            MenuSurface(
+                shape = DropdownMenuDefaults.shape,
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(min = DropdownMenuDefaults.minWidth)
+                        .width(IntrinsicSize.Max)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp)
+                ) {
+                    if (hasSendFailure) {
                         VerifiedUserSendFailureView(
                             sendFailure = target.verifiedUserSendFailure,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = onVerifiedUserSendFailureClick
+                            onClick = onVerifiedUserSendFailureClick,
                         )
-                        HorizontalDivider()
+                        if (target.actions.isNotEmpty()) HorizontalDivider()
                     }
-                }
-                if (target.displayEmojiReactions) {
-                    item {
-                        EmojiReactionsRow(
-                            recentEmojis = target.recentEmojis,
-                            highlightedEmojis = target.event.reactionsState.highlightedKeys,
-                            onEmojiReactionClick = onEmojiReactionClick,
-                            onCustomReactionClick = onCustomReactionClick,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        HorizontalDivider()
+                    target.actions.forEach { action ->
+                        MessageActionItem(action = action, onClick = { onActionClick(action) })
                     }
-                }
-                items(
-                    items = actions,
-                ) { action ->
-                    ListItem(
-                        onClick = {
-                            onActionClick(action)
-                        },
-                        content = {
-                            Text(text = stringResource(id = action.titleRes))
-                        },
-                        leadingContent = ListItemContent.Icon(IconSource.Resource(action.icon)),
-                        style = when {
-                            action.destructive -> ListItemStyle.Destructive
-                            else -> ListItemStyle.Default
-                        }
-                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun MenuSurface(
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = ElementTheme.colors.menuBackground,
+        contentColor = ElementTheme.colors.textPrimary,
+        shadowElevation = DropdownMenuDefaults.elevation,
+        content = content,
+    )
+}
+
+@Composable
+private fun MessageActionItem(
+    action: TimelineItemAction,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = stringResource(id = action.titleRes),
+                color = if (action.destructive) ElementTheme.colors.textCriticalPrimary else Color.Unspecified,
+            )
+        },
+        onClick = onClick,
+        modifier = Modifier.semantics { role = Role.Button },
+        leadingIcon = {
+            Icon(
+                resourceId = action.icon,
+                contentDescription = null,
+                tint = if (action.destructive) ElementTheme.colors.iconCriticalPrimary else LocalContentColor.current,
+            )
+        },
+    )
 }
 
 private val emojiRippleRadius = 20.dp
@@ -230,11 +278,11 @@ private fun EmojiReactionsRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.padding(end = 12.dp, top = 12.dp, bottom = 12.dp),
+        modifier = modifier.padding(end = 8.dp, top = 6.dp, bottom = 6.dp),
     ) {
         LazyRow(
             modifier = Modifier
-                .weight(1f, fill = true)
+                .weight(1f, fill = false)
                 // Fade the emojis out, whatever the color of the sheet is
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
@@ -316,23 +364,18 @@ private fun VerifiedUserSendFailureView(
         }
     }
 
-    ListItem(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.ErrorSolid())),
-        trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.ChevronRight())),
-        content = {
+    DropdownMenuItem(
+        text = {
             Text(
                 text = sendFailure.headline(),
                 style = ElementTheme.typography.fontBodySmMedium,
+                color = ElementTheme.colors.textCriticalPrimary,
             )
         },
-        colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent,
-            leadingIconColor = ElementTheme.colors.iconCriticalPrimary,
-            trailingIconColor = ElementTheme.colors.iconPrimary,
-            headlineColor = ElementTheme.colors.textCriticalPrimary,
-        ),
         onClick = onClick,
+        modifier = modifier.semantics { role = Role.Button },
+        leadingIcon = { Icon(CompoundIcons.ErrorSolid(), contentDescription = null, tint = ElementTheme.colors.iconCriticalPrimary) },
+        trailingIcon = { Icon(CompoundIcons.ChevronRight(), contentDescription = null, tint = ElementTheme.colors.iconPrimary) },
     )
 }
 

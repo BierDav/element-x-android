@@ -11,6 +11,7 @@
 package io.element.android.features.messages.impl
 
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -93,6 +94,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import org.junit.Test
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import kotlin.time.Duration.Companion.milliseconds
 
 class MessagesViewTest : RobolectricTest() {
@@ -435,6 +437,30 @@ class MessagesViewTest : RobolectricTest() {
         // Give time for the close animation to complete
         mainClock.advanceTimeBy(milliseconds = 1_000)
         eventsRecorder.assertSingle(MessagesEvent.HandleAction(TimelineItemAction.Edit, timelineItem))
+    }
+
+    @Test
+    fun `back closes the menu of a message`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<ActionListEvent>()
+        val state = aMessagesState()
+        setMessagesView(
+            state = state.copy(
+                actionListState = anActionListState(
+                    target = ActionListState.Target.Success(
+                        event = state.timelineState.timelineItems.first() as TimelineItem.Event,
+                        sentTimeFull = "",
+                        displayEmojiReactions = true,
+                        actions = persistentListOf(TimelineItemAction.Edit),
+                        verifiedUserSendFailure = VerifiedUserSendFailure.None,
+                        recentEmojis = persistentListOf(),
+                    ),
+                    eventSink = eventsRecorder,
+                ),
+            ),
+        )
+        waitForIdle()
+        ShadowDialog.getLatestDialog().let { (it as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        eventsRecorder.assertSingle(ActionListEvent.Clear)
     }
 
     @Test

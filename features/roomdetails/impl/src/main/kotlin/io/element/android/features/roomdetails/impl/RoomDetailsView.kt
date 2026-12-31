@@ -14,16 +14,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -31,17 +32,29 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -63,9 +76,7 @@ import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.components.avatar.AvatarType
 import io.element.android.libraries.designsystem.components.button.BackButton
-import io.element.android.libraries.designsystem.components.button.MainActionButton
 import io.element.android.libraries.designsystem.components.list.ListItemContent
-import io.element.android.libraries.designsystem.components.preferences.PreferenceCategory
 import io.element.android.libraries.designsystem.components.preferences.PreferenceSwitch
 import io.element.android.libraries.designsystem.components.wallpaper.ChatWallpaperPickerDialog
 import io.element.android.libraries.designsystem.modifiers.niceClickable
@@ -73,14 +84,17 @@ import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.preview.ElementPreviewLight
 import io.element.android.libraries.designsystem.preview.PreviewWithExtraLargeHeight
+import io.element.android.libraries.designsystem.theme.aliasScreenTitle
 import io.element.android.libraries.designsystem.theme.components.CircularProgressIndicator
 import io.element.android.libraries.designsystem.theme.components.DropdownMenu
+import io.element.android.libraries.designsystem.theme.components.DropdownMenuDefaults
 import io.element.android.libraries.designsystem.theme.components.DropdownMenuItem
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.IconSource
 import io.element.android.libraries.designsystem.theme.components.ListItem
 import io.element.android.libraries.designsystem.theme.components.ListItemStyle
+import io.element.android.libraries.designsystem.theme.components.ListSectionHeader
 import io.element.android.libraries.designsystem.theme.components.Scaffold
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
@@ -88,20 +102,18 @@ import io.element.android.libraries.designsystem.utils.lazyColumnContentPadding
 import io.element.android.libraries.designsystem.utils.scaffoldScrollableContentInsets
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarHost
 import io.element.android.libraries.designsystem.utils.snackbar.rememberSnackbarHostState
-import io.element.android.libraries.matrix.api.core.RoomAlias
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.notification.CallIntent
-import io.element.android.libraries.matrix.api.room.RoomMember
 import io.element.android.libraries.matrix.api.room.RoomNotificationMode
 import io.element.android.libraries.matrix.api.room.getBestName
-import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnail
 import io.element.android.libraries.matrix.ui.components.AttachmentThumbnailInfo
 import io.element.android.libraries.matrix.ui.model.getAvatarData
 import io.element.android.libraries.matrix.ui.model.toText
 import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.testtags.testTag
+import io.element.android.libraries.ui.strings.CommonPlurals
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.services.analytics.compose.LocalAnalyticsService
 import io.element.android.services.analyticsproviders.api.trackers.captureInteraction
@@ -137,10 +149,16 @@ fun RoomDetailsView(
 ) {
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
     var showWallpaperPicker by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+    var nameBottom by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    val isNameHidden by remember { derivedStateOf { scrollState.value > nameBottom } }
     Scaffold(
         modifier = modifier,
+        containerColor = pageColor,
+        contentColor = ElementTheme.colors.textPrimary,
         topBar = {
             RoomDetailsTopBar(
+                title = state.roomName.takeIf { isNameHidden },
                 goBack = goBack,
                 showEdit = state.canEdit,
                 onActionClick = onActionClick
@@ -152,59 +170,49 @@ fun RoomDetailsView(
         Column(
             modifier = Modifier
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .consumeWindowInsets(padding)
                 .padding(lazyColumnContentPadding)
         ) {
             leaveRoomView()
 
             when (state.roomType) {
-                RoomDetailsType.Room -> {
-                    RoomHeaderSection(
-                        avatarUrl = state.roomAvatarUrl,
-                        roomId = state.roomId,
-                        roomName = state.roomName,
-                        roomAlias = state.roomAlias,
-                        heroes = state.heroes,
-                        isTombstoned = state.isTombstoned,
-                        openAvatarPreview = { avatarUrl ->
-                            openAvatarPreview(state.roomName, avatarUrl)
-                        },
-                        onSubtitleClick = { subtitle ->
-                            state.eventSink(RoomDetailsEvent.CopyToClipboard(subtitle))
-                        }
-                    )
+                RoomDetailsType.Room -> DetailsHeader(
+                    state = state,
+                    avatarUrl = state.roomAvatarUrl,
+                    heroes = state.heroes.map { it.getAvatarData(size = AvatarSize.ContactHeader) }.toImmutableList(),
+                    onAvatarClick = { openAvatarPreview(state.roomName, it) },
+                    onNamePlaced = { nameBottom = it },
+                ) {
+                    Subtitle(pluralStringResource(CommonPlurals.common_member_count, state.memberCount.toInt(), state.memberCount))
                 }
                 is RoomDetailsType.Dm -> {
-                    DmHeaderSection(
-                        roomId = state.roomId,
-                        otherMember = state.roomType.otherMember,
-                        roomName = state.roomName,
-                        isTombstoned = state.isTombstoned,
-                        openAvatarPreview = { name, avatarUrl ->
-                            openAvatarPreview(name, avatarUrl)
-                        },
-                        onSubtitleClick = { subtitle ->
-                            state.eventSink(RoomDetailsEvent.CopyToClipboard(subtitle))
-                        }
-                    )
-                }
-            }
-            if (state.roomType is RoomDetailsType.Dm) {
-                ContactActions(state.roomCallState.hasPermissionToJoin(), onJoinCallClick, onSearch)
-                Spacer(Modifier.height(12.dp))
-                PreferenceCategory {
-                    MediaGalleryItem(onClick = openMediaGallery)
-                    if (state.mediaPreviews.isNotEmpty()) {
-                        ContactMedia(state.mediaPreviews, openMediaGallery)
+                    val otherMember = state.roomType.otherMember
+                    DetailsHeader(
+                        state = state,
+                        avatarUrl = otherMember.avatarUrl,
+                        heroes = persistentListOf(otherMember.getAvatarData(size = AvatarSize.ContactHeader)),
+                        onAvatarClick = { openAvatarPreview(otherMember.getBestName(), it) },
+                        onNamePlaced = { nameBottom = it },
+                    ) {
+                        otherMember.displayedStatus?.toText()?.let { Subtitle(it, maxLines = 1) }
+                        Subtitle(
+                            text = otherMember.userId.value,
+                            modifier = Modifier.niceClickable { state.eventSink(RoomDetailsEvent.CopyToClipboard(otherMember.userId.value)) },
+                        )
                     }
                 }
-            } else {
-                BadgeList(state.roomBadges, Modifier.align(Alignment.CenterHorizontally))
-                Spacer(Modifier.height(32.dp))
-                MainActionsSection(state, onShareRoom, invitePeople, onJoinCallClick)
             }
-            Spacer(Modifier.height(12.dp))
+            if (state.roomType is RoomDetailsType.Room) {
+                BadgeList(state.roomBadges, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
+            }
+            ActionTiles(state, onShareRoom, invitePeople, onJoinCallClick, onSearch)
+            DetailsCard {
+                MediaGalleryItem(onClick = openMediaGallery)
+                if (state.mediaPreviews.isNotEmpty()) {
+                    ContactMedia(state.mediaPreviews, openMediaGallery)
+                }
+            }
 
             if (state.roomTopic !is RoomTopicState.Hidden) {
                 TopicSection(
@@ -212,8 +220,18 @@ fun RoomDetailsView(
                     onActionClick = onActionClick,
                 )
             }
+            if (state.roomType is RoomDetailsType.Room && state.roomAlias != null) {
+                DetailsCard {
+                    ListItem(
+                        content = { Text(state.roomAlias.value) },
+                        leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Link())),
+                        trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Copy())),
+                        onClick = { state.eventSink(RoomDetailsEvent.CopyToClipboard(state.roomAlias.value)) },
+                    )
+                }
+            }
 
-            PreferenceCategory {
+            DetailsCard {
                 if (state.hasNewContent) {
                     ListItem(
                         content = {
@@ -252,10 +270,6 @@ fun RoomDetailsView(
                         ),
                     )
                 }
-            }
-            // Room content
-            PreferenceCategory {
-                if (state.roomType is RoomDetailsType.Room) MediaGalleryItem(onClick = openMediaGallery)
                 PinnedMessagesItem(
                     pinnedMessagesCount = state.pinnedMessagesCount,
                     onPinnedMessagesClick = onPinnedMessagesClick
@@ -266,7 +280,7 @@ fun RoomDetailsView(
             }
             when (state.roomType) {
                 is RoomDetailsType.Room -> {
-                    PreferenceCategory {
+                    DetailsCard {
                         MembersItem(
                             memberCount = state.memberCount,
                             hasVerificationViolations = state.hasMemberVerificationViolations,
@@ -288,32 +302,25 @@ fun RoomDetailsView(
                     }
                 }
                 is RoomDetailsType.Dm -> {
-                    if (state.canInvite) {
-                        // Note: for rooms the invite action is a Main action
-                        PreferenceCategory {
-                            InviteItem(onClick = invitePeople)
-                        }
-                    }
-                    state.dmOtherMemberDetailsState?.let { dmMemberDetails ->
-                        PreferenceCategory {
-                            ProfileItem(
-                                verificationState = dmMemberDetails.verificationState,
-                                onClick = { onProfileClick(dmMemberDetails.userId) }
-                            )
+                    val dmMemberDetails = state.dmOtherMemberDetailsState
+                    if (state.canInvite || dmMemberDetails != null) {
+                        DetailsCard {
+                            // Note: for rooms the invite action is a tile
+                            if (state.canInvite) {
+                                InviteItem(onClick = invitePeople)
+                            }
+                            if (dmMemberDetails != null) {
+                                ProfileItem(
+                                    verificationState = dmMemberDetails.verificationState,
+                                    onClick = { onProfileClick(dmMemberDetails.userId) }
+                                )
+                            }
                         }
                     }
                 }
             }
-            PreferenceCategory {
+            DetailsCard {
                 if (state.roomNotificationSettings != null) {
-                    if (state.roomType is RoomDetailsType.Dm) {
-                        val muted = state.roomNotificationSettings.mode == RoomNotificationMode.MUTE
-                        ListItem(
-                            leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.NotificationsOff())),
-                            content = { Text(stringResource(if (muted) CommonStrings.common_unmute else CommonStrings.common_mute)) },
-                            onClick = { state.eventSink(if (muted) RoomDetailsEvent.UnmuteNotification else RoomDetailsEvent.MuteNotification) },
-                        )
-                    }
                     NotificationItem(
                         isDefaultMode = state.roomNotificationSettings.isDefault,
                         openRoomNotificationSettings = openRoomNotificationSettings
@@ -342,10 +349,10 @@ fun RoomDetailsView(
                 }
             }
             if (state.roomType is RoomDetailsType.Dm) {
-                BadgeList(state.roomBadges, Modifier.align(Alignment.CenterHorizontally))
+                BadgeList(state.roomBadges, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 6.dp))
             }
             if (state.isEncrypted) {
-                PreferenceCategory(
+                DetailsCard(
                     title = stringResource(R.string.screen_room_details_security_title)
                 ) {
                     ListItem(
@@ -402,6 +409,7 @@ private fun KnockRequestsItem(knockRequestsCount: Int?, onKnockRequestsClick: ()
 
 @Composable
 private fun RoomDetailsTopBar(
+    title: String?,
     goBack: () -> Unit,
     onActionClick: (RoomDetailsAction) -> Unit,
     showEdit: Boolean,
@@ -409,7 +417,18 @@ private fun RoomDetailsTopBar(
     var showMenu by remember { mutableStateOf(false) }
 
     TopAppBar(
-        title = { },
+        title = {
+            if (title != null) {
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = ElementTheme.typography.aliasScreenTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = pageColor, scrolledContainerColor = pageColor),
         navigationIcon = { BackButton(onClick = goBack) },
         actions = {
             if (showEdit) {
@@ -422,6 +441,7 @@ private fun RoomDetailsTopBar(
                 ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(id = CommonStrings.action_edit)) },
+                        leadingIcon = { Icon(CompoundIcons.Edit(), contentDescription = null) },
                         onClick = {
                             // Explicitly close the menu before handling the action, as otherwise it stays open during the
                             // transition and renders really badly.
@@ -435,31 +455,84 @@ private fun RoomDetailsTopBar(
     )
 }
 
+private val pageColor: Color
+    @Composable @ReadOnlyComposable
+    get() = ElementTheme.colors.bgSubtleSecondaryLevel0
+
+private val cardColor: Color
+    @Composable @ReadOnlyComposable
+    get() = if (ElementTheme.colors.isLight) ElementTheme.colors.bgCanvasDefault else ElementTheme.colors.bgCanvasDefaultLevel1
+
 @Composable
-private fun ContactActions(canCall: Boolean, onCall: (CallIntent) -> Unit, onSearch: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        if (canCall) {
-            ContactAction(CompoundIcons.VoiceCall(), stringResource(CommonStrings.action_call)) { onCall(CallIntent.AUDIO) }
-            ContactAction(CompoundIcons.VideoCall(), stringResource(CommonStrings.common_video)) { onCall(CallIntent.VIDEO) }
-        }
-        ContactAction(CompoundIcons.Search(), stringResource(CommonStrings.action_search), onSearch)
+private fun DetailsCard(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(DropdownMenuDefaults.shape)
+            .background(cardColor)
+    ) {
+        if (title != null) ListSectionHeader(title = title, hasDivider = false)
+        content()
     }
 }
 
 @Composable
-private fun ContactAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        Modifier.width(88.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).heightIn(min = 72.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+private fun ActionTiles(
+    state: RoomDetailsState,
+    onShareRoom: () -> Unit,
+    onInvitePeople: () -> Unit,
+    onCall: (CallIntent) -> Unit,
+    onSearch: () -> Unit,
+) {
+    val isDm = state.roomType is RoomDetailsType.Dm
+    Row(
+        // All tiles are as high as the one with the longest label
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier.size(44.dp).background(ElementTheme.colors.bgSubtleSecondary, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = ElementTheme.colors.iconAccentPrimary)
+        when (state.roomNotificationSettings?.mode) {
+            null -> Unit
+            RoomNotificationMode.MUTE -> ActionTile(CompoundIcons.NotificationsOff(), stringResource(R.string.screen_room_details_action_unmute)) {
+                state.eventSink(RoomDetailsEvent.UnmuteNotification)
+            }
+            else -> ActionTile(CompoundIcons.Notifications(), stringResource(CommonStrings.common_mute)) {
+                state.eventSink(RoomDetailsEvent.MuteNotification)
+            }
         }
-        Text(label, style = ElementTheme.typography.fontBodySmMedium, textAlign = TextAlign.Center)
+        if (state.roomCallState.hasPermissionToJoin()) {
+            if (isDm) ActionTile(CompoundIcons.VoiceCall(), stringResource(CommonStrings.action_call)) { onCall(CallIntent.AUDIO) }
+            ActionTile(CompoundIcons.VideoCall(), stringResource(CommonStrings.common_video)) { onCall(CallIntent.VIDEO) }
+        }
+        if (isDm) {
+            ActionTile(CompoundIcons.Search(), stringResource(CommonStrings.action_search), onSearch)
+        } else {
+            if (state.canInvite) ActionTile(CompoundIcons.UserAdd(), stringResource(CommonStrings.action_invite), onInvitePeople)
+            // Share CTA should be hidden for DMs
+            ActionTile(CompoundIcons.ShareAndroid(), stringResource(CommonStrings.action_share), onShareRoom)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ActionTile(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clip(DropdownMenuDefaults.shape)
+            .background(cardColor)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = ElementTheme.colors.iconAccentPrimary)
+        Text(
+            text = label,
+            style = ElementTheme.typography.fontBodySmMedium.copy(hyphens = Hyphens.Auto),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -477,86 +550,26 @@ private fun ContactMedia(previews: ImmutableList<AttachmentThumbnailInfo>, onCli
 }
 
 @Composable
-private fun MainActionsSection(
+private fun DetailsHeader(
     state: RoomDetailsState,
-    onShareRoom: () -> Unit,
-    onInvitePeople: () -> Unit,
-    onCall: (callIntent: CallIntent) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        state.roomNotificationSettings?.let { roomNotificationSettings ->
-            if (roomNotificationSettings.mode == RoomNotificationMode.MUTE) {
-                MainActionButton(
-                    title = stringResource(CommonStrings.common_unmute),
-                    imageVector = CompoundIcons.NotificationsOff(),
-                    onClick = {
-                        state.eventSink(RoomDetailsEvent.UnmuteNotification)
-                    },
-                )
-            } else {
-                MainActionButton(
-                    title = stringResource(CommonStrings.common_mute),
-                    imageVector = CompoundIcons.Notifications(),
-                    onClick = {
-                        state.eventSink(RoomDetailsEvent.MuteNotification)
-                    },
-                )
-            }
-        }
-        if (state.roomCallState.hasPermissionToJoin()) {
-            MainActionButton(
-                title = stringResource(CommonStrings.common_video),
-                imageVector = CompoundIcons.VideoCall(),
-                onClick = { onCall(CallIntent.VIDEO) },
-            )
-        }
-        if (state.canInvite && state.roomType !is RoomDetailsType.Dm) {
-            MainActionButton(
-                title = stringResource(CommonStrings.action_invite),
-                imageVector = CompoundIcons.UserAdd(),
-                onClick = onInvitePeople,
-            )
-        }
-        if (state.roomType is RoomDetailsType.Room) {
-            // Share CTA should be hidden for DMs
-            MainActionButton(
-                title = stringResource(CommonStrings.action_share),
-                imageVector = CompoundIcons.ShareAndroid(),
-                onClick = onShareRoom
-            )
-        }
-    }
-}
-
-@Composable
-private fun RoomHeaderSection(
     avatarUrl: String?,
-    roomId: RoomId,
-    roomName: String,
-    roomAlias: RoomAlias?,
-    heroes: ImmutableList<MatrixUser>,
-    isTombstoned: Boolean,
-    openAvatarPreview: (url: String) -> Unit,
-    onSubtitleClick: (String) -> Unit,
+    heroes: ImmutableList<AvatarData>,
+    onAvatarClick: (url: String) -> Unit,
+    onNamePlaced: (bottom: Int) -> Unit,
+    subtitle: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Avatar(
-            avatarData = AvatarData(roomId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader),
+            avatarData = AvatarData(state.roomId.value, state.roomName, avatarUrl, AvatarSize.ContactHeader),
             avatarType = AvatarType.Room(
-                heroes = heroes.map { user ->
-                    user.getAvatarData(size = AvatarSize.RoomDetailsHeader)
-                }.toImmutableList(),
-                isTombstoned = isTombstoned,
+                heroes = heroes,
+                isTombstoned = state.isTombstoned,
             ),
             contentDescription = stringResource(CommonStrings.a11y_room_avatar),
             modifier = Modifier
@@ -567,7 +580,7 @@ private fun RoomHeaderSection(
                             indication = ripple(focusRingShape = CircleShape),
                             onClickLabel = stringResource(CommonStrings.action_view),
                         ) {
-                            openAvatarPreview(avatarUrl)
+                            onAvatarClick(avatarUrl)
                         }
                     } else {
                         Modifier
@@ -575,97 +588,29 @@ private fun RoomHeaderSection(
                 )
                 .testTag(TestTags.roomDetailAvatar)
         )
-        Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = roomName,
+            text = state.roomName,
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .onPlaced { onNamePlaced(it.boundsInParent().bottom.toInt()) },
             style = ElementTheme.typography.fontHeadingLgBold,
             textAlign = TextAlign.Center,
         )
-        if (roomAlias != null) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                modifier = Modifier.niceClickable { onSubtitleClick(roomAlias.value) },
-                text = roomAlias.value,
-                style = ElementTheme.typography.fontBodyLgRegular,
-                color = ElementTheme.colors.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
+        subtitle()
     }
 }
 
 @Composable
-private fun DmHeaderSection(
-    roomId: RoomId,
-    otherMember: RoomMember,
-    roomName: String,
-    isTombstoned: Boolean,
-    openAvatarPreview: (name: String, url: String) -> Unit,
-    onSubtitleClick: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val avatarUrl = otherMember.avatarUrl
-        Avatar(
-            avatarData = AvatarData(roomId.value, roomName, avatarUrl, AvatarSize.ContactHeader),
-            avatarType = AvatarType.Room(
-                heroes = persistentListOf(
-                    otherMember.getAvatarData(size = AvatarSize.ContactHeader)
-                ),
-                isTombstoned = isTombstoned,
-            ),
-            contentDescription = stringResource(CommonStrings.a11y_room_avatar),
-            modifier = Modifier
-                .then(
-                    if (avatarUrl != null) {
-                        Modifier.clickable(
-                            interactionSource = null,
-                            indication = ripple(focusRingShape = CircleShape),
-                            onClickLabel = stringResource(CommonStrings.action_view),
-                        ) {
-                            openAvatarPreview(otherMember.getBestName(), avatarUrl)
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
-                .testTag(TestTags.roomDetailAvatar)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = roomName,
-            style = ElementTheme.typography.fontHeadingLgBold,
-            textAlign = TextAlign.Center,
-        )
-        val userStatus = otherMember.displayedStatus?.toText()
-        if (userStatus != null) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = userStatus,
-                style = ElementTheme.typography.fontBodyLgMedium,
-                maxLines = 1,
-                color = ElementTheme.colors.textSecondary,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            modifier = Modifier.niceClickable { onSubtitleClick(otherMember.userId.value) },
-            text = otherMember.userId.value,
-            style = ElementTheme.typography.fontBodyLgRegular,
-            color = ElementTheme.colors.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-    }
+private fun Subtitle(text: String, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = ElementTheme.typography.fontBodyLgRegular,
+        color = ElementTheme.colors.textSecondary,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -737,10 +682,7 @@ private fun TopicSection(
     roomTopic: RoomTopicState,
     onActionClick: (RoomDetailsAction) -> Unit,
 ) {
-    PreferenceCategory(
-        title = stringResource(CommonStrings.common_topic),
-        showTopDivider = false,
-    ) {
+    DetailsCard(title = stringResource(CommonStrings.common_topic)) {
         if (roomTopic is RoomTopicState.CanAddTopic) {
             ListItem(
                 leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Plus())),
@@ -754,7 +696,7 @@ private fun TopicSection(
         } else if (roomTopic is RoomTopicState.ExistingTopic) {
             ClickableLinkText(
                 text = roomTopic.topic,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 interactionSource = remember { MutableInteractionSource() },
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = MaterialTheme.colorScheme.tertiary,
@@ -960,7 +902,7 @@ private fun OtherActionsSection(
     onLeaveRoomClick: () -> Unit,
     dmOtherMemberDetailsState: UserProfileState?,
 ) {
-    PreferenceCategory {
+    DetailsCard {
         if (dmOtherMemberDetailsState != null) {
             BlockUserSection(dmOtherMemberDetailsState)
             BlockUserDialogs(dmOtherMemberDetailsState)
@@ -992,7 +934,7 @@ private fun DebugInfoSection(
     roomVersion: String?,
     onCopyRoomIdClick: () -> Unit,
 ) {
-    PreferenceCategory {
+    DetailsCard {
         ListItem(
             content = {
                 Text("Internal room ID")

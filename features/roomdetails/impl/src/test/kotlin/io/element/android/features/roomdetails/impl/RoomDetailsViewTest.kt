@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.features.roomdetails.impl.members.aRoomMember
 import io.element.android.features.userprofile.shared.aUserProfileState
+import io.element.android.libraries.matrix.api.core.RoomAlias
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.notification.CallIntent
 import io.element.android.libraries.matrix.api.room.RoomNotificationMode
@@ -282,6 +283,42 @@ class RoomDetailsViewTest : RobolectricTest() {
         eventsRecorder.assertSingle(RoomDetailsEvent.UnmuteNotification)
     }
 
+    @Test
+    fun `click on mute in a direct chat emit expected event`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<RoomDetailsEvent>()
+        setRoomDetailView(
+            state = aRoomDetailsState(
+                eventSink = eventsRecorder,
+                roomType = RoomDetailsType.Dm(aDmRoomMember()),
+                roomNotificationSettings = aRoomNotificationSettings(mode = RoomNotificationMode.ALL_MESSAGES),
+            ),
+        )
+        clickOn(CommonStrings.common_mute)
+        eventsRecorder.assertSingle(RoomDetailsEvent.MuteNotification)
+    }
+
+    @Config(qualifiers = "h1024dp")
+    @Test
+    fun `click on the alias of a room copies it`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<RoomDetailsEvent>()
+        setRoomDetailView(state = aRoomDetailsState(eventSink = eventsRecorder, roomAlias = RoomAlias("#a_room:local.org")))
+        onNodeWithText("#a_room:local.org").performClick()
+        eventsRecorder.assertSingle(RoomDetailsEvent.CopyToClipboard("#a_room:local.org"))
+    }
+
+    @Test
+    fun `click on the user id in a direct chat copies it`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<RoomDetailsEvent>()
+        setRoomDetailView(
+            state = aRoomDetailsState(
+                eventSink = eventsRecorder,
+                roomType = RoomDetailsType.Dm(aDmRoomMember(userId = UserId("@other:local.org"))),
+            ),
+        )
+        onNodeWithText("@other:local.org").performClick()
+        eventsRecorder.assertSingle(RoomDetailsEvent.CopyToClipboard("@other:local.org"))
+    }
+
     @Config(qualifiers = "h1024dp")
     @Test
     fun `click on favorite emit expected Event`() = runAndroidComposeUiTest {
@@ -291,7 +328,7 @@ class RoomDetailsViewTest : RobolectricTest() {
                 eventSink = eventsRecorder,
             ),
         )
-        clickOn(CommonStrings.common_favourite)
+        onNodeWithText(activity!!.getString(CommonStrings.common_favourite)).performScrollTo().performClick()
         eventsRecorder.assertSingle(RoomDetailsEvent.SetFavorite(true))
     }
 
@@ -304,7 +341,7 @@ class RoomDetailsViewTest : RobolectricTest() {
                 eventSink = eventsRecorder,
             ),
         )
-        clickOn(R.string.screen_room_details_leave_room_title)
+        onNodeWithText(activity!!.getString(R.string.screen_room_details_leave_room_title)).performScrollTo().performClick()
         eventsRecorder.assertSingle(RoomDetailsEvent.LeaveRoom(needsConfirmation = true))
     }
 

@@ -29,6 +29,7 @@ import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
 import io.element.android.features.messages.impl.actionlist.ActionListEvent
 import io.element.android.features.messages.impl.actionlist.ActionListView
+import io.element.android.features.messages.impl.actionlist.LocalPressedMessage
 import io.element.android.features.messages.impl.actionlist.model.TimelineItemAction
 import io.element.android.features.messages.impl.link.LinkEvent
 import io.element.android.features.messages.impl.link.LinkView
@@ -209,7 +210,10 @@ private fun PinnedMessagesListLoaded(
         )
     }
 
+    val pressedMessage = LocalPressedMessage.current
+
     fun onMessageLongClick(event: TimelineItem.Event) {
+        pressedMessage.press(event.id)
         state.actionListState.eventSink(
             ActionListEvent.ComputeForMessage(
                 event = event,

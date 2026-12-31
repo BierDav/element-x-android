@@ -59,6 +59,10 @@ val SemanticColors.chatDoodles
 val SemanticColors.composerBackground
     get() = if (isLight) Color(0xFFFFFFFF) else Color(0xFF20272B)
 
+/** In dark mode, menus have to stand out from bubbles and from the dimmed page. */
+val SemanticColors.menuBackground
+    get() = if (isLight) Color(0xFFFFFFFF) else Color(0xFF2A3136)
+
 val SemanticColors.searchBarBackground
     get() = if (isLight) Color(0xFFF6F5F4) else Color(0xFF23282C)
 

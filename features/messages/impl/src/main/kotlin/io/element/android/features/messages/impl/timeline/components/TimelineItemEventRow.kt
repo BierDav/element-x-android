@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
+import io.element.android.features.messages.impl.actionlist.reportPressedBounds
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.TimelineRoomInfo
 import io.element.android.features.messages.impl.timeline.aTimelineItemEvent
@@ -616,7 +617,9 @@ private fun TimelineItemEventRowContent(
         }
 
         MessageEventBubble(
-            modifier = Modifier.layoutId(EventRowLayoutId.Message),
+            modifier = Modifier
+                .layoutId(EventRowLayoutId.Message)
+                .reportPressedBounds(event.id),
             state = bubbleState,
             interactionSource = interactionSource,
             onClick = onContentClick,
