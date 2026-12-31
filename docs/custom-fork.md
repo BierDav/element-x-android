@@ -67,7 +67,7 @@ what the app checks, and [share-a-build](skill/share-a-build.md) how to make suc
 * **A build says what data it can read:** the hashes of all `*.sqm` files, the highest `AppMigration`, and the date of
   the Matrix SDK. The app does not open one that knows less than the phone has seen.
 * **If a branch crashes at the start,** open its link in a browser and choose **Install Main**.
-* **Live code** covers only `fork/`. **Keep this version** holds the current state in memory until the app is closed.
+* **Live code** covers only `fork/`.
 
 ## Self-updating development build
 
@@ -76,18 +76,13 @@ is missing. It verifies the current signed Overdub offer and the APK before
 installing it. The nightly stays installed with its data. Sign in separately
 in the debug app. Use a test account because this build is debuggable.
 
-Open **Settings → Overdub** to manage the debug app’s own updates.
-On Main, **Install now** checks for a newer signed APK or installs the verified
-download. **Install when idle** waits until sign-in, calls and open conversations
-are finished. Track checks normally run on foreground entry at most once every
-15 minutes. A live dev server checks the installed APK feed every ten seconds
-in the foreground and starts installation as soon as verification succeeds,
-even in an open chat. Package replacement stops the app. Reopen it afterwards.
+**Settings → Check for updates** looks for a newer signed APK. The app also checks when it comes to the
+foreground, at most every 15 minutes. It never asks or installs during a call or in an open chat.
+Overdub shows the offer, the download and any error. Package replacement stops the app. Reopen it afterwards.
 
-To use **Enable Shizuku**, start Shizuku and grant access from Overdub settings.
-The grant covers the whole debug app, including code from live previews.
-Only authorise it if you trust every source. Revoke the grant in Shizuku.
-Android may ask you to confirm installation when Shizuku is unavailable.
+When a download is ready and [Shizuku](https://shizuku.rikka.app/) runs, the app offers to install through it
+without asking each time. The grant covers the whole debug app, including code from live previews. Only authorise
+it if you trust every source. Revoke the grant in Shizuku. Otherwise Android asks you to confirm.
 
 On pushes to `main`, the debug jobs in `fork-kit.yml` build an unsigned
 F-Droid debug APK with `-PquickmeDebug=true -PforkCode=<Unix seconds>`.
@@ -97,32 +92,18 @@ Overdub key. It publishes to the `development` channel of
 Keep that environment restricted to `main`. Keep both private keys backed
 up. Changing the Android signer prevents in-place upgrades.
 
-### Switch sources on a debug build
+### Show live code on a debug build
 
-Open **Overdub** at the top of Settings or on the first sign-in screen.
-When a preview or another track is selected, tap the bar above the app to
-open this page from anywhere. Select **Main** to end a preview and return
-to the installed app and the default rollout.
+The debug app is wrapped in Overdub’s own [development frame](https://github.com/BierDav/overdub/blob/v0.1.0-beta.9/docs/proposals/hot-reload.md#in-app-controls).
+Tap its bar at the top, or **Overdub** in Settings or on the first sign-in screen.
 
-* **Tracks** select an Overdub rollout group on the signed APK feed. Add the
-  group name configured by the publisher, then select it. Static feeds ignore
-  groups. Switching tracks changes future offers. It cannot downgrade an APK
-  or replace the configured channel, feed or verification key.
-* **Dev servers** accept the public link printed by `overdub dev --project fork --target android`.
-  Only select computers you trust with your Matrix account. Selecting one
-  runs its code with the app’s permissions. Saved links require a fresh
-  selection after process restart. A local build with `-PoverdubLocalDev=true`
-  can connect automatically to the checkout that built it. Select **Main**
-  to disable that connection. A disconnected server may leave its last
-  revision visible until you switch away.
-* **Pin live revision** stops live changes and keeps the current code as a
-  snapshot. Switch among the last five snapshots or select a server to
-  resume hot reload. Snapshots exist only in the current app process.
-* **Snapshots** pause installation. Switch back to Main or a dev server to resume.
-  A preview link only changes the live Kotlin source. It cannot change the
-  installed APK’s update feed, Android signer or Overdub verification key.
-  A “New build required” message means a compatible native build must reach
-  that feed. On older builds, select Main once to let the upgrade install.
+* **Add a server** with the public link printed by `overdub dev --project fork --target android`. Only connect
+  computers you trust with your Matrix account, because their code runs with the app’s permissions.
+* **Hold** an edit to keep looking at it while the computer goes on. **Stop** returns to the installed app.
+* A local build with `-PoverdubLocalDev=true` lists the checkout that built it. It also checks its APK feed every ten
+  seconds and installs as soon as the download is verified, even in an open chat.
+* A preview changes only the live Kotlin source. It cannot change the installed APK’s update feed, Android signer or
+  Overdub verification key. “New build needed” means that a compatible native build has to reach that feed.
 
 ### What a dev server can change
 
@@ -181,7 +162,7 @@ during a build. It never writes to the Main feed.
 
 ## Try a separate development feed
 
-Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.8/docs/android-apk.md)
+Overdub’s [APK installer](https://github.com/BierDav/overdub/blob/v0.1.0-beta.9/docs/android-apk.md)
 requires Android 8 or later. Local debug builds use the public debug keystore
 in this repository and cannot replace the Fleet build. Use a separate device
 or emulator for local testing.
@@ -201,8 +182,8 @@ or emulator for local testing.
    `overdub publish-apk app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk --key "$KEY_FILE" --to public/`.
    Serve the contents of `public/` at the feed URL. Upload the APK before its
    `latest` descriptor. Keep the same Android signer and the default `development` channel.
-4. Open **Settings → Overdub → Overdub APK updates** to check manually. Android may ask
-   for installation approval. Enabling Shizuku is optional.
+4. Open **Settings → Check for updates** to check manually. Android may ask
+   for installation approval. Shizuku is optional.
 
 Omitting all feed properties keeps the usual debug build and its Android 7 minimum.
 Release builds never include the installer, and the nightly only the one for Main and branches.

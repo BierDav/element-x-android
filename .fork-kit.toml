@@ -29,8 +29,8 @@ paths = [
     "gradle/libs.versions.toml",
     "app/src/main/kotlin/io/element/android/x/**",
     "app/src/overdubApk/**",
+    "app/src/overdubUi/**",
     "app/src/nightly/**",
-    "app/src/testNightly/**",
     "app/src/test/kotlin/io/element/android/x/UpdateCheckerTest.kt",
     "app/src/test/kotlin/io/element/android/x/intent/DefaultIntentProviderTest.kt",
     "features/login/impl/**/onboarding/OnBoarding*.kt",
@@ -44,7 +44,7 @@ paths = [
     "settings.gradle.kts",
     ".gitignore",
 ]
-tests = ["UpdateCheckerTest", "TrackPageTest", "DebugApkUpdatesTest", "OverdubSourcesTest", "PreferencesRootPresenterTest", "PreferencesRootViewTest", "OnboardingViewTest", "AppDeveloperSettingsPageTest"]
+tests = ["UpdateCheckerTest", "CheckForUpdatesTest", "PreferencesRootPresenterTest", "PreferencesRootViewTest", "OnboardingViewTest", "AppDeveloperSettingsPageTest"]
 
 [[patch]]
 id = "quickme-reporting"

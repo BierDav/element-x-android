@@ -112,11 +112,11 @@ jobs:
           java-version: '21'
       - name: Verify and install the Overdub CLI
         run: |
-          overdub_version=0.1.0-beta.8
+          overdub_version=0.1.0-beta.9
           cli=overdub-cli-$overdub_version
           cd "$RUNNER_TEMP"
           curl -fsSL --retry 3 "https://github.com/BierDav/overdub/releases/download/v$overdub_version/$cli.zip" -o cli.zip
-          echo 'fce82f88861d87f32b3db7bfb9a610eb21f337ce75948a78e198cd59399ee4d1  cli.zip' | sha256sum -c
+          echo '93039d2b3939cff5eb204de2d69e6e5c059f088cf0e169c4111fe53bba799f61  cli.zip' | sha256sum -c
           unzip -q cli.zip
           echo "$RUNNER_TEMP/$cli/bin" >> "$GITHUB_PATH"
       - name: Sign the description of the APK and publish both

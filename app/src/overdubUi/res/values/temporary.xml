@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_overdub_title">Overdub</string>
+    <string name="screen_overdub_check">Check for updates</string>
+    <string name="screen_overdub_checking">Checking…</string>
+    <string name="screen_overdub_current">This is the newest build.</string>
+</resources>
