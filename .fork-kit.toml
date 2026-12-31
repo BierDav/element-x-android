@@ -44,7 +44,7 @@ paths = [
     "settings.gradle.kts",
     ".gitignore",
 ]
-tests = ["UpdateCheckerTest", "CheckForUpdatesTest", "PreferencesRootPresenterTest", "PreferencesRootViewTest", "OnboardingViewTest", "AppDeveloperSettingsPageTest"]
+tests = ["UpdateCheckerTest", "CheckForUpdatesTest", "DevFrameTest", "PreferencesRootPresenterTest", "PreferencesRootViewTest", "OnboardingViewTest", "AppDeveloperSettingsPageTest"]
 
 [[patch]]
 id = "quickme-reporting"

@@ -96,7 +96,7 @@ up. Changing the Android signer prevents in-place upgrades.
 ### Show live code on a debug build
 
 The debug app is wrapped in Overdub’s own [development frame](https://github.com/BierDav/overdub/blob/v0.1.0-beta.9/docs/proposals/hot-reload.md#in-app-controls).
-Tap its bar at the top, or **Overdub** in Settings or on the first sign-in screen.
+Tap **Overdub** in Settings or on the first sign-in screen. Its bar then stays at the top until the app is closed.
 
 * **Add a server** with the public link printed by `overdub dev --project fork --target android`. Only connect
   computers you trust with your Matrix account, because their code runs with the app’s permissions.

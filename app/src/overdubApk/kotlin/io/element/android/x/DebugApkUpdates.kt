@@ -26,13 +26,9 @@ import at.quickme.overdub.android.ApkUpdateState
 import at.quickme.overdub.android.ApkUpdates
 import at.quickme.overdub.android.OverdubUpdateDialog
 import at.quickme.overdub.android.rememberApkUpdates
-import at.quickme.overdub.app.OverdubApp
-import at.quickme.overdub.ui.LocalOpenOverdubControls
-import at.quickme.overdub.ui.OverdubDevFrame
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
-import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.preferences.api.ApkUpdatesRenderer
 import io.element.android.libraries.designsystem.components.list.ListItemContent
@@ -58,6 +54,7 @@ class DebugApkUpdates(
 
     /** Somebody has tapped the row, also before the sign-in, so the update does not wait for a better moment. */
     private var isWanted by mutableStateOf(false)
+    private val controls = DevControls(isShown = BuildConfig.OVERDUB_LOCAL_DEV)
 
     @Composable
     override fun Observe(content: @Composable () -> Unit) {
@@ -72,7 +69,7 @@ class DebugApkUpdates(
         val isSafe = BuildConfig.OVERDUB_LOCAL_DEV || isIdle && !isInCall(foreground)
         rememberApkUpdates(safeToInstall = isSafe)
         if (BuildConfig.OVERDUB_LOCAL_DEV) CheckOften()
-        OverdubDevFrame(OverdubApp, darkTheme = !ElementTheme.isLightTheme, content = content)
+        DevFrame(controls, content)
         if (isSafe) {
             Box(Modifier.statusBarsPadding()) { OverdubUpdateDialog(updates) }
         }
@@ -94,14 +91,13 @@ class DebugApkUpdates(
 
     @Composable
     override fun Render(modifier: Modifier) {
-        val open = LocalOpenOverdubControls.current
         val state by updates.state.collectAsState()
         Column(modifier) {
             ListItem(
                 content = { Text(stringResource(R.string.screen_overdub_title)) },
                 leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Code())),
                 trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.ChevronRight())),
-                onClick = open,
+                onClick = controls::open,
             )
             CheckForUpdates(state) {
                 isWanted = true

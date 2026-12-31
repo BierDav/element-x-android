@@ -146,7 +146,8 @@ jobs:
           bash tools/fork/stamp.sh
           ./gradlew --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false --max-workers=3 \
             -Pkotlin.compiler.execution.strategy=in-process -PforkCode="$code" -PquickmeDebug=true -PuseLegacyPackaging=true \
-            :app:assembleFdroidDebug :app:testFdroidDebugUnitTest --tests io.element.android.x.CheckForUpdatesTest
+            :app:assembleFdroidDebug :app:testFdroidDebugUnitTest --tests io.element.android.x.CheckForUpdatesTest \
+            --tests io.element.android.x.DevFrameTest
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apk
