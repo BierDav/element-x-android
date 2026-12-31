@@ -215,7 +215,7 @@ fun HomeTopBar(
                 RoomListFiltersView(
                     state = filtersState,
                     modifier = Modifier
-                        .padding(bottom = 16.dp)
+                        .padding(top = if (spaceFiltersState.tabs.isNotEmpty()) 12.dp else 0.dp, bottom = 16.dp)
                         .padding(contentPadding)
                 )
             }
