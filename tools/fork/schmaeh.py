@@ -59,9 +59,9 @@ def convert(node):
 def collect():
     resources = defaultdict(dict)
     paths = subprocess.check_output(["git", "ls-files", "*/src/*/res/values*/*.xml"], cwd=ROOT, text=True)
-    for path in sorted(paths.splitlines(), key=lambda p: "/overdubApk/" in p):
+    for path in sorted(paths.splitlines()):
         xml = ROOT / path
-        if xml.name not in FILES or not re.search(r"/src/(main|overdubApk)/res/values[^/]*/", path):
+        if xml.name not in FILES or not re.search(r"/src/(main|overdubUi)/res/values[^/]*/", path):
             continue
         tag = xml.parent.name[7:].replace("-r", "-") or "en"
         locale = "id" if tag == "in" else tag

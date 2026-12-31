@@ -20,40 +20,29 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import at.quickme.overdub.android.ApkUpdateState
-import at.quickme.overdub.android.ApkUpdates
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.theme.components.IconSource
 import io.element.android.libraries.designsystem.theme.components.ListItem
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.services.appnavstate.api.AppForegroundStateService
-import io.element.android.services.appnavstate.api.AppNavigationStateService
-import io.element.android.services.appnavstate.api.NavigationState
 
-/** Nobody wants to read about an update, or lose the app to one, in the middle of a chat or a call. */
 @Composable
-internal fun isBusy(navigation: AppNavigationStateService, foreground: AppForegroundStateService): Boolean {
-    val location by navigation.appNavigationState.collectAsState()
+internal fun isInCall(foreground: AppForegroundStateService): Boolean {
     val inCall by foreground.isInCall.collectAsState()
     val ringing by foreground.hasRingingCall.collectAsState()
-    return inCall || ringing || location.navigationState is NavigationState.Room || location.navigationState is NavigationState.Thread
+    return inCall || ringing
 }
 
 /** Overdub shows what a check finds in its dialog, but not that there was nothing. */
 @Composable
-internal fun CheckForUpdates(updates: ApkUpdates) {
-    val state by updates.state.collectAsState()
-    CheckForUpdates(state) { updates.checkForUpdates(manual = true) }
-}
-
-@Composable
 internal fun CheckForUpdates(state: ApkUpdateState, onCheck: () -> Unit) {
-    // Idle also follows an update that somebody has put off.
-    var isChecking by remember { mutableStateOf(false) }
+    // The app also checks by itself, and then says nothing if it is offline or somebody has put the update off.
+    var hasAsked by remember { mutableStateOf(false) }
     var isNewest by remember { mutableStateOf(false) }
     LaunchedEffect(state) {
-        isNewest = isChecking && state == ApkUpdateState.Idle
-        isChecking = state == ApkUpdateState.Checking
+        isNewest = hasAsked && state == ApkUpdateState.Idle
+        if (state != ApkUpdateState.Checking) hasAsked = false
     }
     val result = when {
         state == ApkUpdateState.Checking -> R.string.screen_overdub_checking
@@ -65,6 +54,9 @@ internal fun CheckForUpdates(state: ApkUpdateState, onCheck: () -> Unit) {
         content = { Text(stringResource(R.string.screen_overdub_check)) },
         leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Download())),
         supportingContent = result?.let { { Text(stringResource(it)) } },
-        onClick = onCheck.takeIf { state == ApkUpdateState.Idle || state is ApkUpdateState.Failed },
+        onClick = {
+            hasAsked = true
+            onCheck()
+        }.takeIf { state == ApkUpdateState.Idle || state is ApkUpdateState.Failed },
     )
 }

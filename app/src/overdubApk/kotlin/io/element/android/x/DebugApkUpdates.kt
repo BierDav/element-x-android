@@ -8,14 +8,21 @@
 package io.element.android.x
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import at.quickme.overdub.android.ApkUpdateState
 import at.quickme.overdub.android.ApkUpdates
 import at.quickme.overdub.android.OverdubUpdateDialog
 import at.quickme.overdub.android.rememberApkUpdates
@@ -35,6 +42,7 @@ import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.services.appnavstate.api.AppForegroundStateService
 import io.element.android.services.appnavstate.api.AppNavigationStateService
+import io.element.android.services.appnavstate.api.NavigationState
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -48,14 +56,25 @@ class DebugApkUpdates(
 ) : ApkUpdatesRenderer {
     private val updates = ApkUpdates.get(context)
 
+    /** Somebody has tapped the row, also before the sign-in, so the update does not wait for a better moment. */
+    private var isWanted by mutableStateOf(false)
+
     @Composable
     override fun Observe(content: @Composable () -> Unit) {
-        // Whoever changes the code of this build waits for it, even in a chat.
-        val isSafe = BuildConfig.OVERDUB_LOCAL_DEV || !isBusy(navigation, foreground)
+        val location by navigation.appNavigationState.collectAsState()
+        val state by updates.state.collectAsState()
+        LaunchedEffect(state) {
+            if (state == ApkUpdateState.Idle || state is ApkUpdateState.Failed) isWanted = false
+        }
+        // An update ends the app, so it waits for the end of a sign-in, a chat or a call. Whoever changes the code does not.
+        val isIdle = isWanted || location.navigationState is NavigationState.Session
+        val isSafe = BuildConfig.OVERDUB_LOCAL_DEV || isIdle && !isInCall(foreground)
         rememberApkUpdates(safeToInstall = isSafe)
         if (BuildConfig.OVERDUB_LOCAL_DEV) CheckOften()
         OverdubDevFrame(OverdubApp, darkTheme = !ElementTheme.isLightTheme, content = content)
-        if (isSafe) OverdubUpdateDialog(updates)
+        if (isSafe || state is ApkUpdateState.Failed) {
+            Box(Modifier.statusBarsPadding()) { OverdubUpdateDialog(updates) }
+        }
     }
 
     /** An edit of native code comes as a new APK. */
@@ -75,6 +94,7 @@ class DebugApkUpdates(
     @Composable
     override fun Render(modifier: Modifier) {
         val open = LocalOpenOverdubControls.current
+        val state by updates.state.collectAsState()
         Column(modifier) {
             ListItem(
                 content = { Text(stringResource(R.string.screen_overdub_title)) },
@@ -82,7 +102,10 @@ class DebugApkUpdates(
                 trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.ChevronRight())),
                 onClick = open,
             )
-            CheckForUpdates(updates)
+            CheckForUpdates(state) {
+                isWanted = true
+                updates.checkForUpdates(manual = true)
+            }
         }
     }
 }

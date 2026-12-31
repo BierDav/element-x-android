@@ -13,10 +13,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import at.quickme.overdub.android.ApkUpdateState
 import at.quickme.overdub.android.OverdubTrackBar
 import at.quickme.overdub.android.OverdubTrackDialog
 import at.quickme.overdub.android.OverdubTrackList
@@ -53,6 +58,7 @@ import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.services.appnavstate.api.AppForegroundStateService
 import io.element.android.services.appnavstate.api.AppNavigationStateService
+import io.element.android.services.appnavstate.api.NavigationState
 
 /** A nightly is on Main or on the track of a branch. See docs/custom-fork.md. */
 @ContributesIntoSet(AppScope::class)
@@ -77,8 +83,11 @@ class TrackUpdatesRenderer(
     @Composable
     override fun Observe(content: @Composable () -> Unit) {
         val state by tracks.state.collectAsState()
-        val isBusy = isBusy(navigation, foreground)
-        val updates = rememberApkUpdates(safeToInstall = !isBusy)
+        val location by navigation.appNavigationState.collectAsState()
+        val inCall = isInCall(foreground)
+        // It installs only what somebody has asked for, such as the link to a branch in a chat.
+        val updates = rememberApkUpdates(safeToInstall = !inCall)
+        val updateState by updates.state.collectAsState()
         val preview = state.preview
         var activity by remember(state.devServer) { mutableStateOf(DevActivity(DevPhase.CONNECTING)) }
         val hasBar = preview != null || !state.current.isMain
@@ -87,7 +96,8 @@ class TrackUpdatesRenderer(
             if (preview != null) {
                 OverdubDevBar(activity, preview.name, onOpen = { showPage = !showPage }, darkTheme = !ElementTheme.isLightTheme)
             } else if (hasBar) {
-                Box(Modifier.background(MaterialTheme.colorScheme.secondaryContainer).statusBarsPadding()) {
+                val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                Box(Modifier.background(MaterialTheme.colorScheme.secondaryContainer).windowInsetsPadding(insets)) {
                     OverdubTrackBar(tracks, onClick = { showPage = !showPage })
                 }
             }
@@ -100,15 +110,18 @@ class TrackUpdatesRenderer(
                     BackHandler(onBack = close)
                     Surface {
                         PreferencePage(title = stringResource(R.string.screen_overdub_title), onBackClick = close) {
-                            CheckForUpdates(updates)
+                            CheckForUpdates(updateState) { updates.checkForUpdates(manual = true) }
                             OverdubTrackList(tracks)
                         }
                     }
                 }
             }
         }
-        // Nobody wants to read about an update in the middle of a chat or a call.
-        if (showPage || !isBusy) OverdubUpdateDialog(updates)
+        // Nobody wants to hear of a new build in the middle of a chat or a call. What they asked for goes on.
+        val isBusy = inCall || location.navigationState is NavigationState.Room || location.navigationState is NavigationState.Thread
+        if (showPage || !isBusy || updateState !is ApkUpdateState.Available) {
+            Box(Modifier.statusBarsPadding()) { OverdubUpdateDialog(updates) }
+        }
         OverdubTrackDialog(tracks)
     }
 

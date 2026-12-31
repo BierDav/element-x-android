@@ -77,7 +77,8 @@ installing it. The nightly stays installed with its data. Sign in separately
 in the debug app. Use a test account because this build is debuggable.
 
 **Settings → Check for updates** looks for a newer signed APK. The app also checks when it comes to the
-foreground, at most every 15 minutes. It never asks or installs during a call or in an open chat.
+foreground, at most every 15 minutes. On its own it never asks or installs during a
+sign-in, a call or an open chat.
 Overdub shows the offer, the download and any error. Package replacement stops the app. Reopen it afterwards.
 
 When a download is ready and [Shizuku](https://shizuku.rikka.app/) runs, the app offers to install through it

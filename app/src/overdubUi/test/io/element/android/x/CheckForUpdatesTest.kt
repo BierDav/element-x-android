@@ -39,7 +39,7 @@ class CheckForUpdatesTest : RobolectricTest() {
     }
 
     @Test
-    fun `only a check that finds nothing says that this is the newest build`() = runAndroidComposeUiTest<ComponentActivity> {
+    fun `only a check that somebody asked for says that this is the newest build`() = runAndroidComposeUiTest<ComponentActivity> {
         var state by mutableStateOf<ApkUpdateState>(ApkUpdateState.Idle)
         var checks = 0
         setContent { CheckForUpdates(state) { checks++ } }
@@ -54,8 +54,8 @@ class CheckForUpdatesTest : RobolectricTest() {
         state = ApkUpdateState.Idle
         newest.assertExists()
 
-        // Somebody puts an update off.
-        state = ApkUpdateState.Downloading(0.5f)
+        // The app checks by itself, for example while it is offline.
+        state = ApkUpdateState.Checking
         waitForIdle()
         state = ApkUpdateState.Idle
         newest.assertDoesNotExist()
