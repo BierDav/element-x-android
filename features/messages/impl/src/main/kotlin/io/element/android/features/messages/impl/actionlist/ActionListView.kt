@@ -55,6 +55,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -108,7 +110,19 @@ fun ActionListView(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         // The menu lies next to this and not inside it, so that a tap on its padding does not close it.
-        Box(Modifier.fillMaxSize().pointerInput(targetItem.id) { detectTapGestures { closeAnd {} } })
+        val title = stringResource(CommonStrings.common_message_actions)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(targetItem.id) { detectTapGestures { closeAnd {} } }
+                .semantics {
+                    paneTitle = title
+                    dismiss {
+                        closeAnd {}
+                        true
+                    }
+                }
+        )
         NextToPressedMessage(event = targetItem, modifier = modifier) {
             AnimatedVisibility(
                 visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
