@@ -180,8 +180,9 @@ private fun <T : Any> BaseFlowNode<T>.FlowDisplay(
     val motion = remember(keys) { motions.next(keys) }
     val edges = remember(distance) {
         NavEntryDecorator<String> { entry ->
-            // A back gesture scales the pages and draws what is around them by itself.
-            val page = if (activityBack.gesture == null && motions.current != Motion.Reveal) {
+            // A back gesture scales its pages and draws what is around them by itself. Another page can open before it has ended.
+            val isInGesture = activityBack.gesture?.let { entry.contentKey == it.closing || entry.contentKey == it.entering } == true
+            val page = if (!isInGesture && motions.current != Motion.Reveal) {
                 Modifier.slidingPage(LocalNavAnimatedContentScope.current.transition, abs(distance), motions.current == Motion.Open)
             } else {
                 Modifier

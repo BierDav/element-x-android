@@ -81,7 +81,6 @@ import kotlinx.parcelize.Parcelize
 import timber.log.Timber
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 @ContributesNode(SessionScope::class)
 @AssistedInject
@@ -116,7 +115,8 @@ class HomeFlowNode(
             onResume = {
                 analyticsService.screen(MobileScreen(screenName = MobileScreen.ScreenName.Home))
             },
-            onDestroy = { roomPreloader.preload(emptyList()) },
+            // An open chat should not share the phone with hidden ones, and Settings can clear the cache below them.
+            onPause = { roomPreloader.preload(emptyList()) },
         )
         preloadFirstRooms()
         whenChildAttached {
@@ -146,7 +146,7 @@ class HomeFlowNode(
                     .map { it.roomId }
             }
             .distinctUntilChanged()
-            .debounce(1.seconds)
+            .debounce(500.milliseconds)
             .flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
             .onEach(roomPreloader::preload)
             .launchIn(lifecycleScope)

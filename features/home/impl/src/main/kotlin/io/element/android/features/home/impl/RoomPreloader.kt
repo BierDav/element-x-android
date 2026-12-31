@@ -13,12 +13,12 @@ import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Has the first chats of the list ready with their messages, so a tap only has to show them.
+ * Has the first chats of the list ready, so a tap only has to show them. A room loads its messages by itself.
  * Call it on the main thread. A room belongs to the preloader until [take] hands it over.
  */
 @Inject
@@ -32,13 +32,8 @@ class RoomPreloader(
     fun preload(roomIds: List<RoomId>) {
         (rooms.keys - roomIds.toSet()).forEach { release(rooms.remove(it)) }
         (roomIds - rooms.keys).forEach { roomId ->
-            rooms[roomId] = scope.async { runCatchingExceptions { client.getJoinedRoom(roomId) }.getOrNull()?.also(::loadMessages) }
+            rooms[roomId] = scope.async { runCatchingExceptions { client.getJoinedRoom(roomId) }.getOrNull() }
         }
-    }
-
-    /** A timeline has messages only while somebody listens to it. */
-    private fun loadMessages(room: JoinedRoom) {
-        room.roomCoroutineScope.launch { room.liveTimeline.timelineItems.collect {} }
     }
 
     /** The caller has to destroy the room. */
@@ -52,8 +47,10 @@ class RoomPreloader(
         }
     }
 
+    /** Without a coroutine, because the scope has ended after a sign-out. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun release(room: Deferred<JoinedRoom?>?) {
-        if (room != null) scope.launch { room.await()?.destroy() }
+        room?.invokeOnCompletion { error -> if (error == null) room.getCompleted()?.destroy() }
     }
 
     companion object {

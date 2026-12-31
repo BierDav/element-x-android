@@ -152,6 +152,35 @@ class BackstackViewTest : RobolectricTest() {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a page that opens while a back gesture settles covers its edge as well`() = runAndroidComposeUiTest<ComponentActivity> {
+        val flow = runOnUiThread {
+            Flow().apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { flow.Compose() }
+        runOnIdle { flow.backstack.push("Room") }
+        onNodeWithText("Room").assertIsDisplayed()
+        val dispatcher = activity!!.onBackPressedDispatcher
+        runOnIdle {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 0f, 0.6f, BackEventCompat.EDGE_LEFT))
+        }
+        mainClock.autoAdvance = false
+        runOnUiThread { dispatcher.onBackPressed() }
+        mainClock.advanceTimeBy(208)
+        runOnUiThread { flow.backstack.push("Search") }
+        mainClock.advanceTimeBy(176)
+        assertThat(onNodeWithText("Search").fetchSemanticsNode().positionInRoot.x).isGreaterThan(4f)
+        val opening = onRoot().captureToImage().toPixelMap()
+        assertThat(opening[1, opening.height / 2]).isEqualTo(Color.Blue)
+        mainClock.autoAdvance = true
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
+    }
+
+    @Test
     fun `the page that replaces a placeholder does not slide`() = runAndroidComposeUiTest<ComponentActivity> {
         val flow = runOnUiThread {
             Flow(root = "Placeholder").apply {

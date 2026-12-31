@@ -6,54 +6,60 @@
 package io.element.android.features.home.impl
 
 import com.google.common.truth.Truth.assertThat
-import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
 import io.element.android.libraries.matrix.test.A_ROOM_ID
 import io.element.android.libraries.matrix.test.A_ROOM_ID_2
 import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.room.FakeBaseRoom
 import io.element.android.libraries.matrix.test.room.FakeJoinedRoom
-import io.element.android.libraries.matrix.test.timeline.FakeTimeline
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomPreloaderTest {
-    private val messages = MutableStateFlow(emptyList<MatrixTimelineItem>())
+    private val room = FakeJoinedRoom(baseRoom = FakeBaseRoom(roomId = A_ROOM_ID))
+    private val client = FakeMatrixClient().apply { givenGetRoomResult(A_ROOM_ID, room) }
+    private val isDestroyed get() = runCatching { room.baseRoom.assertDestroyed() }.isSuccess
 
     @Test
-    fun `a chat of the list has its messages before it is opened, and is then no longer destroyed`() = runTest {
-        val room = aRoom()
-        val preloader = RoomPreloader(FakeMatrixClient().apply { givenGetRoomResult(A_ROOM_ID, room) }, backgroundScope)
+    fun `a chat is loaded before it is opened, and then belongs to whoever opened it`() = runTest {
+        val preloader = RoomPreloader(client, backgroundScope)
 
         preloader.preload(listOf(A_ROOM_ID))
         runCurrent()
-        assertThat(messages.subscriptionCount.value).isEqualTo(1)
+        client.givenGetRoomResult(A_ROOM_ID, null)
 
         assertThat(preloader.take(A_ROOM_ID)).isSameInstanceAs(room)
         preloader.preload(emptyList())
         runCurrent()
-        assertThat(runCatching { room.baseRoom.assertDestroyed() }.isFailure).isTrue()
+        assertThat(isDestroyed).isFalse()
     }
 
     @Test
-    fun `a chat that leaves the list is destroyed`() = runTest {
-        val room = aRoom()
-        val preloader = RoomPreloader(FakeMatrixClient().apply { givenGetRoomResult(A_ROOM_ID, room) }, backgroundScope)
+    fun `a chat that leaves the list while it loads is destroyed`() = runTest {
+        val preloader = RoomPreloader(client, backgroundScope)
 
         preloader.preload(listOf(A_ROOM_ID))
         preloader.preload(listOf(A_ROOM_ID_2))
         runCurrent()
 
-        room.baseRoom.assertDestroyed()
+        assertThat(isDestroyed).isTrue()
     }
 
-    private fun TestScope.aRoom() = FakeJoinedRoom(
-        baseRoom = FakeBaseRoom(roomId = A_ROOM_ID),
-        liveTimeline = FakeTimeline(timelineItems = messages),
-        roomCoroutineScope = backgroundScope,
-    )
+    @Test
+    fun `a chat is destroyed after the session has ended`() = runTest {
+        val session = CoroutineScope(coroutineContext + Job())
+        val preloader = RoomPreloader(client, session)
+
+        preloader.preload(listOf(A_ROOM_ID))
+        runCurrent()
+        session.cancel()
+        preloader.preload(emptyList())
+
+        assertThat(isDestroyed).isTrue()
+    }
 }
