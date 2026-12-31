@@ -58,14 +58,14 @@ internal object DropDownMenuItemDefaults {
     @Composable
     fun colors() = MenuDefaults.itemColors(
         textColor = ElementTheme.colors.textPrimary,
-        leadingIconColor = ElementTheme.colors.iconPrimary,
+        leadingIconColor = ElementTheme.colors.iconSecondary,
         trailingIconColor = ElementTheme.colors.iconSecondary,
         disabledTextColor = ElementTheme.colors.textDisabled,
         disabledLeadingIconColor = ElementTheme.colors.iconDisabled,
         disabledTrailingIconColor = ElementTheme.colors.iconDisabled,
     )
 
-    val contentPadding = PaddingValues(all = 12.dp)
+    val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
 }
 
 @Preview(group = PreviewGroup.Menus)

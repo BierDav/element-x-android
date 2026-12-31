@@ -33,6 +33,8 @@ import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.knockrequests.api.banner.KnockRequestsBannerRenderer
 import io.element.android.features.messages.api.MessagesEntryPoint
 import io.element.android.features.messages.impl.actionlist.ActionListPresenter
+import io.element.android.features.messages.impl.actionlist.LocalPressedMessage
+import io.element.android.features.messages.impl.actionlist.PressedMessage
 import io.element.android.features.messages.impl.actionlist.model.TimelineItemActionPostProcessor
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.messagecomposer.MessageComposerEvent
@@ -300,6 +302,7 @@ class MessagesNode(
         val canUseOverlay = !isTalkbackActive() && !hasExternalKeyboard()
         CompositionLocalProvider(
             LocalTimelineItemPresenterFactories provides timelineItemPresenterFactories,
+            LocalPressedMessage provides remember { PressedMessage() },
             LocalEventContentValidationState provides eventContentValidationCache,
         ) {
             val state = presenter.present()

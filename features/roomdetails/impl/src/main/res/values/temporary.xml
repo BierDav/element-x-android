@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="screen_room_search_disabled">Enable message search in Settings to search this chat.</string>
+    <string name="screen_room_details_action_unmute">Unmute</string>
 </resources>

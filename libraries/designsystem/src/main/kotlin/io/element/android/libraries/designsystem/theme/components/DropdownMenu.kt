@@ -8,7 +8,6 @@
 
 package io.element.android.libraries.designsystem.theme.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,10 +34,11 @@ fun DropdownMenu(
     androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier
-            .background(color = ElementTheme.colors.bgCanvasDefaultLevel1)
-            .widthIn(min = minWidth),
-        shape = RoundedCornerShape(8.dp),
+        modifier = modifier.widthIn(min = minWidth),
+        shape = DropdownMenuDefaults.shape,
+        containerColor = ElementTheme.colors.bgCanvasDefaultLevel1,
+        tonalElevation = 0.dp,
+        shadowElevation = DropdownMenuDefaults.elevation,
         offset = offset,
         properties = properties,
         content = content
@@ -47,4 +47,8 @@ fun DropdownMenu(
 
 object DropdownMenuDefaults {
     val minWidth = 200.dp
+
+    /** Every menu and card has these corners. */
+    val shape = RoundedCornerShape(16.dp)
+    val elevation = 8.dp
 }

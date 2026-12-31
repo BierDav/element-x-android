@@ -10,10 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +28,7 @@ import io.element.android.features.messages.api.MessagesEntryPoint.ChatDestinati
 import io.element.android.libraries.designsystem.components.dialogs.AlertDialog
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
+import io.element.android.libraries.designsystem.theme.components.DropdownMenu
 import io.element.android.libraries.designsystem.theme.components.DropdownMenuItem
 import io.element.android.libraries.designsystem.theme.components.HorizontalDivider
 import io.element.android.libraries.designsystem.theme.components.Icon
@@ -74,10 +72,7 @@ internal fun ChatMenu(
         if (visible) LaunchedEffect(Unit) { refresh() }
         DropdownMenu(
             expanded = visible,
-            modifier = Modifier.widthIn(min = 208.dp),
             onDismissRequest = { panel = null },
-            shape = RoundedCornerShape(14.dp),
-            containerColor = ElementTheme.colors.bgCanvasDefaultLevel1,
         ) {
             fun select(action: () -> Unit) {
                 panel = null
