@@ -42,6 +42,7 @@ class DefaultHomeEntryPointTest : RobolectricTest() {
                 changeRoomMemberRolesEntryPoint = { _, _, _, _ -> lambdaError() },
                 leaveRoomRenderer = { _, _, _ -> lambdaError() },
                 sessionCoroutineScope = backgroundScope,
+                roomPreloader = RoomPreloader(FakeMatrixClient(), backgroundScope),
             )
         }
         val callback = object : HomeEntryPoint.Callback {

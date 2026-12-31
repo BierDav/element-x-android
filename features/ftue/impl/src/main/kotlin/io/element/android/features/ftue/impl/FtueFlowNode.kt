@@ -148,6 +148,6 @@ class FtueFlowNode(
 
     @Composable
     override fun View(modifier: Modifier) {
-        BackstackView()
+        BackstackView(isPlaceholder = { it == NavTarget.Placeholder })
     }
 }

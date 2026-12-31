@@ -199,6 +199,9 @@ android {
             )
             applicationIdSuffix = ".debug"
             if (quickmeDebug) {
+                // People install this build, so it looks like Element X. It has to stay debuggable:
+                // the installed one refuses an update that is not.
+                resValue("string", "app_name", baseAppName)
                 // Only the isolated publishing job has the permanent development signing key.
                 signingConfig = null
                 versionNameSuffix = "-dev.$forkCode"
@@ -232,7 +235,7 @@ android {
             initWith(release)
             applicationIdSuffix = ".nightly"
             versionNameSuffix = forkCode?.let { "-nightly.$it" } ?: "-nightly"
-            resValue("string", "app_name", "$baseAppName nightly")
+            resValue("string", "app_name", baseAppName)
             resValue(
                 "string",
                 "login_redirect_scheme",

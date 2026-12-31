@@ -72,7 +72,7 @@ This project is actively developed and supported. New users are recommended to u
 
 ## Install the QuickMe nightly
 
-[Install Element X QuickMe nightly](https://overdub.quickme.at/element-x-android/main.apk) on an Android phone. It then updates itself.
+[Install the Element X nightly](https://overdub.quickme.at/element-x-android/main.apk) on an Android phone. It then updates itself.
 
 This installs the latest signed Android APK from this fork.
 

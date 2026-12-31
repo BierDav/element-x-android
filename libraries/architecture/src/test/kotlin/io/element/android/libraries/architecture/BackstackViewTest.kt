@@ -10,7 +10,9 @@ package io.element.android.libraries.architecture
 import android.view.VelocityTracker
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +40,7 @@ import com.bumble.appyx.core.node.Node
 import com.bumble.appyx.core.node.node
 import com.bumble.appyx.navmodel.backstack.BackStack
 import com.bumble.appyx.navmodel.backstack.activeElement
+import com.bumble.appyx.navmodel.backstack.operation.newRoot
 import com.bumble.appyx.navmodel.backstack.operation.pop
 import com.bumble.appyx.navmodel.backstack.operation.push
 import com.google.common.truth.Truth.assertThat
@@ -50,12 +53,16 @@ class BackstackViewTest : RobolectricTest() {
     private class Flow(
         val autoPop: Boolean = true,
         val onTap: (String) -> Unit = {},
+        root: String = "Chats",
         val exitRoom: (() -> Unit)? = null,
-    ) : BaseFlowNode<String>(BackStack("Chats", null), BuildContext.root(null), emptyList()) {
+    ) : BaseFlowNode<String>(BackStack(root, null), BuildContext.root(null), emptyList()) {
         lateinit var room: BaseFlowNode<String>
 
         override fun resolve(navTarget: String, buildContext: BuildContext): Node {
-            if (navTarget != "Room") return node(buildContext) { Text(navTarget, Modifier.fillMaxSize().clickable { onTap(navTarget) }) }
+            if (navTarget != "Room") {
+                val color = if (navTarget == "Search") Color.Blue else Color.Red
+                return node(buildContext) { Text(navTarget, Modifier.fillMaxSize().background(color).clickable { onTap(navTarget) }) }
+            }
             // The chat is the only destination of an inner flow. The outer flow owns the pop.
             return object : BaseFlowNode<String>(BackStack("Timeline", null), buildContext, emptyList()) {
                 override fun resolve(navTarget: String, buildContext: BuildContext): Node = node(buildContext) {
@@ -75,7 +82,10 @@ class BackstackViewTest : RobolectricTest() {
 
         @Composable
         override fun View(modifier: Modifier) {
-            BackstackWithOverlayBox(modifier)
+            Box(modifier) {
+                BackstackView(isPlaceholder = { it == "Placeholder" })
+                OverlayView()
+            }
         }
     }
 
@@ -102,6 +112,67 @@ class BackstackViewTest : RobolectricTest() {
         mainClock.autoAdvance = true
         onNodeWithText("Chats").assertDoesNotExist()
         onNodeWithText("Search").assertIsDisplayed()
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a page that opens covers the edge it slides away from, and the page below the other one`() = runAndroidComposeUiTest<ComponentActivity> {
+        val flow = runOnUiThread {
+            Flow().apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { flow.Compose() }
+        onNodeWithText("Chats").assertIsDisplayed()
+        mainClock.autoAdvance = false
+        runOnUiThread { flow.backstack.push("Search") }
+        // The gap is widest during the fade, so the edge fades in with the page.
+        mainClock.advanceTimeBy(96)
+        val fading = onRoot().captureToImage().toPixelMap()
+        val page = fading[fading.width / 2, fading.height / 2]
+        assertThat(page.blue).isGreaterThan(0.1f)
+        assertThat(fading[1, fading.height / 2].blue).isWithin(0.02f).of(page.blue)
+        // The fade is over, and the slide is not.
+        mainClock.advanceTimeBy(80)
+        assertThat(onNodeWithText("Search").fetchSemanticsNode().positionInRoot.x).isGreaterThan(4f)
+        val opening = onRoot().captureToImage().toPixelMap()
+        assertThat(opening[1, opening.height / 2]).isEqualTo(Color.Blue)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        mainClock.autoAdvance = false
+        runOnUiThread { flow.backstack.pop() }
+        mainClock.advanceTimeBy(160)
+        assertThat(onNodeWithText("Chats").fetchSemanticsNode().positionInRoot.x).isLessThan(-4f)
+        val closing = onRoot().captureToImage().toPixelMap()
+        assertThat(closing[closing.width - 2, closing.height / 2]).isEqualTo(Color.Red)
+        mainClock.autoAdvance = true
+        runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
+    }
+
+    @Test
+    fun `the page that replaces a placeholder does not slide`() = runAndroidComposeUiTest<ComponentActivity> {
+        val flow = runOnUiThread {
+            Flow(root = "Placeholder").apply {
+                onBuilt()
+                updateLifecycleState(Lifecycle.State.RESUMED)
+            }
+        }
+        setContent { flow.Compose() }
+        onNodeWithText("Placeholder").assertIsDisplayed()
+        mainClock.autoAdvance = false
+        runOnUiThread { flow.backstack.newRoot("Chats") }
+        mainClock.advanceTimeBy(80)
+        assertThat(onNodeWithText("Chats").fetchSemanticsNode().positionInRoot.x).isEqualTo(0f)
+        assertThat(onNodeWithText("Placeholder").fetchSemanticsNode().positionInRoot.x).isEqualTo(0f)
+        mainClock.advanceTimeBy(160)
+        onNodeWithText("Placeholder").assertDoesNotExist()
+        // The next step of a flow is a page, so it slides although it replaces the one before.
+        runOnUiThread { flow.backstack.newRoot("Search") }
+        mainClock.advanceTimeBy(80)
+        assertThat(onNodeWithText("Search").fetchSemanticsNode().positionInRoot.x).isGreaterThan(0f)
+        mainClock.autoAdvance = true
         runOnIdle { flow.updateLifecycleState(Lifecycle.State.DESTROYED) }
     }
 

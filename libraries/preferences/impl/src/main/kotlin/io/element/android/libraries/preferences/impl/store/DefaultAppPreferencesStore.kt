@@ -447,7 +447,8 @@ private fun Preferences.readHomeserverHistory(): List<String> {
 
 private fun BuildMeta.defaultLogLevel(): LogLevel {
     return when (buildType) {
-        BuildType.DEBUG -> LogLevel.TRACE
+        // People also use the development build every day, and tracing makes the SDK slow. It can be turned on in the settings.
+        BuildType.DEBUG -> LogLevel.DEBUG
         BuildType.NIGHTLY -> LogLevel.DEBUG
         BuildType.RELEASE -> LogLevel.INFO
     }

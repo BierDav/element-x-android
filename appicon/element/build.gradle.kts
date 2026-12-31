@@ -15,4 +15,10 @@ android {
     buildTypes {
         register("nightly")
     }
+
+    // The builds that people install look like Element X. Only a local debug build stays yellow.
+    sourceSets.named("nightly") { res.setSrcDirs(listOf("src/release/res")) }
+    if (providers.gradleProperty("quickmeDebug").orNull == "true") {
+        sourceSets.named("debug") { res.setSrcDirs(listOf("src/release/res")) }
+    }
 }
