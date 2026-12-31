@@ -60,6 +60,7 @@ import io.element.android.features.home.impl.roomlist.RoomListEvent
 import io.element.android.features.home.impl.roomlist.toRoomListBanner
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersState
 import io.element.android.features.home.impl.spacefilters.anUnselectedSpaceFiltersState
+import io.element.android.features.home.impl.spacefilters.selectedFilter
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Button
@@ -213,7 +214,7 @@ private fun RoomsView(
     lazyListState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
-    val isSpaceFilterSelected = spaceFiltersState is SpaceFiltersState.Selected
+    val isSpaceFilterSelected = spaceFiltersState.selectedFilter() != null
     val hasAnyFilterSelected = filtersState.hasAnyFilterSelected || isSpaceFilterSelected
     if (isViewingArchived && state.summaries.isEmpty()) {
         EmptyScaffold(
