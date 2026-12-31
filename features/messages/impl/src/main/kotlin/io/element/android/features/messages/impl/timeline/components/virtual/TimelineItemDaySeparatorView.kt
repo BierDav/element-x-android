@@ -19,12 +19,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import io.element.android.compound.theme.ElementTheme
+import io.element.android.features.messages.impl.timeline.components.FloatingDateBadge
 import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemDaySeparatorModel
 import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemDaySeparatorModelPreviewParam
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
-import io.element.android.libraries.designsystem.theme.components.Text
 
 @Composable
 internal fun TimelineItemDaySeparatorView(
@@ -35,17 +34,12 @@ internal fun TimelineItemDaySeparatorView(
         modifier = modifier
             .fillMaxWidth()
             .wrapContentHeight()
-            .padding(16.dp),
+            .padding(top = 12.dp, bottom = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            modifier = Modifier
-                .semantics {
-                    heading()
-                },
-            text = model.formattedDate,
-            style = ElementTheme.typography.fontBodyMdMedium,
-            color = ElementTheme.colors.textPrimary,
+        FloatingDateBadge(
+            modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+            dateText = model.formattedDate,
         )
     }
 }

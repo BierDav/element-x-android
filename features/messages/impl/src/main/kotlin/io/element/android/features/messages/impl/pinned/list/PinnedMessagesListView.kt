@@ -50,6 +50,7 @@ import io.element.android.libraries.designsystem.atomic.molecules.IconTitleSubti
 import io.element.android.libraries.designsystem.components.BigIcon
 import io.element.android.libraries.designsystem.components.button.BackButton
 import io.element.android.libraries.designsystem.components.dialogs.ErrorDialog
+import io.element.android.libraries.designsystem.components.wallpaper.chatDoodles
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.CircularProgressIndicator
@@ -135,7 +136,7 @@ private fun PinnedMessagesListContent(
     emojiPickerRenderer: EmojiPickerRenderer,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxSize()) {
+    Box(if (state is PinnedMessagesListState.Filled) modifier.fillMaxSize().chatDoodles() else modifier.fillMaxSize()) {
         when (state) {
             PinnedMessagesListState.Failed -> {
                 ErrorDialog(

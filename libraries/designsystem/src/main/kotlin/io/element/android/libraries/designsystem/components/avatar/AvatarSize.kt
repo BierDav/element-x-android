@@ -20,7 +20,7 @@ enum class AvatarSize(val dp: Dp) {
     IncomingCall(140.dp),
     RoomDetailsHeader(96.dp),
     ContactHeader(120.dp),
-    RoomListItem(52.dp),
+    RoomListItem(48.dp),
     SearchRoomListItem(32.dp),
     ThreadsListItem(52.dp),
 
@@ -40,8 +40,8 @@ enum class AvatarSize(val dp: Dp) {
 
     DmCluster(75.dp),
 
-    TimelineRoom(32.dp),
-    TimelineSender(32.dp),
+    TimelineRoom(36.dp),
+    TimelineSender(28.dp),
     TimelineReadReceipt(16.dp),
     TimelineThreadLatestEventSender(24.dp),
 

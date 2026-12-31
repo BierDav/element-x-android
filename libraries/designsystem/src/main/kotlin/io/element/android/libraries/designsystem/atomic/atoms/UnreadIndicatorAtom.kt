@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
@@ -59,7 +60,7 @@ fun UnreadIndicatorAtom(
                 .then(if (border != null) Modifier.border(border, RoundedCornerShape(percent = 100)) else Modifier),
             containerColor = color,
             contentColor = ElementTheme.colors.bgCanvasDefault,
-            textStyle = ElementTheme.typography.fontBodySmMedium,
+            textStyle = ElementTheme.typography.fontBodySmMedium.copy(lineHeight = 20.sp, letterSpacing = 0.sp),
             contentPadding = contentPadding,
         )
     }

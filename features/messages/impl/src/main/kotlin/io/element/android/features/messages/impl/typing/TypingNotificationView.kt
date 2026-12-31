@@ -13,9 +13,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +43,7 @@ import io.element.android.features.messages.impl.R
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.floatingDateBadgeBackground
 import kotlinx.collections.immutable.ImmutableList
 
 @Suppress("MultipleEmitters") // False positive
@@ -88,7 +91,13 @@ fun TypingNotificationView(
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                TypingText(text = typingNotificationText, textModifier = Modifier.padding(horizontal = 24.dp))
+                TypingText(
+                    text = typingNotificationText,
+                    textModifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .background(ElementTheme.colors.floatingDateBadgeBackground, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp),
+                )
             }
         }
     }

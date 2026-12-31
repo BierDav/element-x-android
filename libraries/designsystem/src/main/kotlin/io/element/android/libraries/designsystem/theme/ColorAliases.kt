@@ -33,19 +33,40 @@ val SemanticColors.messageFromMeBackground
     get() = if (isLight) Color(0xFFD9FDD3) else Color(0xFF144D37)
 
 val SemanticColors.messageFromOtherBackground
-    get() = if (isLight) Color(0xFFF0F2F5) else Color(0xFF1F272A)
+    get() = if (isLight) Color(0xFFFFFFFF) else Color(0xFF20272B)
 
 val SemanticColors.readReceiptReadColor
-    get() = Color(0xFF53BDEB)
+    get() = if (isLight) Color(0xFF007BFC) else ReadReceiptOnMediaColor
 
-val SemanticColors.readReceiptSentColor
-    get() = if (isLight) Color(0xFF667781) else Color(0xFF8696A0)
+/** Pictures darken what is below the time, so this one has to be bright in both themes. */
+val ReadReceiptOnMediaColor = Color(0xFF53BDEB)
+
+fun SemanticColors.messageTimestampColor(isMine: Boolean) = when {
+    isMine -> if (isLight) Color(0xFF4E5F57) else Color(0xFFA1B8AF)
+    else -> if (isLight) Color(0xFF596064) else Color(0xFFA6A8AA)
+}
+
+/** What a quoted message or a player button lies on inside a bubble. */
+val SemanticColors.messageInsetBackground
+    get() = if (isLight) Color(0x0D0A1014) else Color(0x330A1014)
+
+val SemanticColors.chatBackground
+    get() = if (isLight) Color(0xFFF5F1EB) else Color(0xFF0A1014)
+
+val SemanticColors.chatDoodles
+    get() = if (isLight) Color(0xFFEAE0D3) else Color(0xFF23282C)
+
+val SemanticColors.composerBackground
+    get() = if (isLight) Color(0xFFFFFFFF) else Color(0xFF20272B)
+
+val SemanticColors.searchBarBackground
+    get() = if (isLight) Color(0xFFF6F5F4) else Color(0xFF23282C)
 
 val SemanticColors.navBarSelectedIndicatorContainer
-    get() = if (isLight) Color(0xFFD8FDD2) else Color(0xFF103629)
+    get() = if (isLight) Color(0xFFD9FDD3) else Color(0xFF103529)
 
 val SemanticColors.navBarSelectedIndicatorIcon
-    get() = if (isLight) Color(0xFF103529) else Color(0xFFD5FCDD)
+    get() = if (isLight) Color(0xFF15603E) else Color(0xFFD9FDD3)
 
 // This color is not present in Semantic color, so put hard-coded value for now
 @OptIn(CoreColorToken::class)
@@ -70,4 +91,4 @@ val SemanticColors.pinnedMessageBannerBorder
     get() = if (isLight) LightColorTokens.colorAlphaGray400 else DarkColorTokens.colorAlphaGray400
 
 val SemanticColors.floatingDateBadgeBackground
-    get() = if (isLight) bgCanvasDefault else bgSubtlePrimary
+    get() = if (isLight) Color(0xFFFDFDFC) else Color(0xFF12181C)

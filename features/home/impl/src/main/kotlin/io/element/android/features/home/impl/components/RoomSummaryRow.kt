@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,10 +34,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
@@ -69,7 +72,11 @@ import io.element.android.libraries.matrix.ui.model.InviteSender
 import io.element.android.libraries.ui.strings.CommonStrings
 import timber.log.Timber
 
-internal val minHeight = 72.dp
+internal val minHeight = 76.dp
+
+/** Between the size of the names and of the times. */
+private val messageStyle: TextStyle
+    @Composable @ReadOnlyComposable get() = ElementTheme.typography.fontBodyMdRegular.copy(fontSize = 15.sp, letterSpacing = 0.sp)
 
 @Composable
 internal fun RoomSummaryRow(
@@ -198,7 +205,7 @@ private fun RoomSummaryScaffoldRow(
             .fillMaxWidth()
             .heightIn(min = minHeight)
             .then(clickModifier)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)
             .height(IntrinsicSize.Min),
         verticalAlignment = verticalAlignment,
     ) {
@@ -214,7 +221,7 @@ private fun RoomSummaryScaffoldRow(
             },
             hideImage = hideAvatarImage,
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(
             modifier = Modifier.fillMaxWidth(),
             content = content,
@@ -232,7 +239,8 @@ private fun NameAndTimestampRow(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = spacedBy(16.dp)
+        horizontalArrangement = spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         val displayName = name?.toSafeLength(ellipsize = true) ?: stringResource(id = CommonStrings.common_no_room_name)
         DisplayNameWithStatus(
@@ -246,7 +254,7 @@ private fun NameAndTimestampRow(
         // Timestamp
         Text(
             text = timestamp.orEmpty(),
-            style = ElementTheme.typography.fontBodySmMedium,
+            style = if (isHighlighted) ElementTheme.typography.fontBodySmMedium else ElementTheme.typography.fontBodySmRegular,
             color = if (isHighlighted) {
                 ElementTheme.colors.textActionAccent
             } else {
@@ -288,13 +296,14 @@ private fun MessagePreviewAndIndicatorRow(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (room.isTombstoned) {
             Text(
                 modifier = Modifier.weight(1f),
                 text = stringResource(R.string.screen_roomlist_tombstoned_room_description),
                 color = ElementTheme.colors.roomListRoomMessage,
-                style = ElementTheme.typography.fontBodyMdRegular,
+                style = messageStyle,
                 minLines = 1,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -315,7 +324,7 @@ private fun MessagePreviewAndIndicatorRow(
                     modifier = Modifier.weight(1f),
                     text = stringResource(CommonStrings.common_message_failed_to_send),
                     color = ElementTheme.colors.textCriticalPrimary,
-                    style = ElementTheme.typography.fontBodyMdRegular,
+                    style = messageStyle,
                     minLines = 1,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -340,7 +349,7 @@ private fun MessagePreviewAndIndicatorRow(
                         .clipToBounds(),
                     text = annotatedMessagePreview,
                     color = ElementTheme.colors.roomListRoomMessage,
-                    style = ElementTheme.typography.fontBodyMdRegular,
+                    style = messageStyle,
                     minLines = 1,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
