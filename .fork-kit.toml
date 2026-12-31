@@ -122,6 +122,8 @@ paths = [
     "features/messages/impl/src/test/kotlin/io/element/android/features/messages/impl/timeline/TimelineViewTest.kt",
     "features/home/impl/**/components/RoomSummaryPlaceholderRow.kt",
     "features/home/impl/src/main/res/drawable/ic_tab_chats*.xml",
+    "features/messages/impl/**/messagecomposer/ComposerEmojiPicker.kt",
+    "features/messages/impl/**/typing/TypingNotificationView.kt",
     "features/messages/impl/**/pinned/list/PinnedMessagesListView.kt",
     "features/messages/impl/**/timeline/DefaultTimelineSampleRenderer.kt",
     "features/messages/impl/**/timeline/components/FloatingDateBadge.kt",
