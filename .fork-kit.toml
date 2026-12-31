@@ -87,6 +87,7 @@ paths = [
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomeView.kt",
     "features/home/impl/src/main/kotlin/io/element/android/features/home/impl/HomePresenter.kt",
     "features/home/impl/**/spaces/HomeSpaces*.kt",
+    "features/home/impl/**/spacefilters/Space*.kt",
     "features/home/impl/src/main/res/values/temporary.xml",
     "features/space/impl/**/root/Space*.kt",
     "features/space/impl/build.gradle.kts",

@@ -60,8 +60,11 @@ import io.element.android.features.home.impl.filters.RoomListFiltersView
 import io.element.android.features.home.impl.filters.aRoomListFiltersState
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersEvent
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersState
+import io.element.android.features.home.impl.spacefilters.SpaceTabsView
 import io.element.android.features.home.impl.spacefilters.aSelectedSpaceFiltersState
+import io.element.android.features.home.impl.spacefilters.aSpaceTabList
 import io.element.android.features.home.impl.spacefilters.anUnselectedSpaceFiltersState
+import io.element.android.features.home.impl.spacefilters.selectedFilter
 import io.element.android.libraries.designsystem.atomic.atoms.RedIndicatorAtom
 import io.element.android.libraries.designsystem.components.TopAppBarScrollBehaviorLayout
 import io.element.android.libraries.designsystem.components.avatar.Avatar
@@ -116,6 +119,7 @@ fun HomeTopBar(
     modifier: Modifier = Modifier,
 ) {
     val contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+    val nestedSpace = spaceFiltersState.selectedFilter()?.takeIf { it.level > 0 }
     val showArchivedHeader = isViewingArchived && selectedNavigationItem == HomeNavigationBarItem.Chats
     Column(modifier) {
         TopAppBar(
@@ -127,34 +131,21 @@ fun HomeTopBar(
                 scrolledContainerColor = ElementTheme.colors.bgCanvasDefault,
             ),
             title = {
-                val displayTitle = when {
-                    showArchivedHeader -> stringResource(CommonStrings.common_archived)
-                    selectedNavigationItem == HomeNavigationBarItem.Chats -> {
-                        when (spaceFiltersState) {
-                            is SpaceFiltersState.Selected -> spaceFiltersState.selectedFilter.spaceRoom.displayName
-                            SpaceFiltersState.Disabled,
-                            is SpaceFiltersState.Unselected,
-                            is SpaceFiltersState.Selecting -> stringResource(selectedNavigationItem.labelRes)
-                        }
+                val style = ElementTheme.typography.fontHeadingMdBold.copy(
+                    // The start page carries the color of the brand, which would be too dim on a dark background
+                    color = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats && ElementTheme.isLightTheme) {
+                        ElementTheme.colors.textActionAccent
+                    } else {
+                        ElementTheme.colors.textPrimary
                     }
-                    else -> stringResource(selectedNavigationItem.labelRes)
-                }
-                val style = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats &&
-                    spaceFiltersState is SpaceFiltersState.Selected
-                ) {
-                    ElementTheme.typography.fontHeadingSmMedium
-                } else {
-                    ElementTheme.typography.fontHeadingMdBold.copy(
-                        // The start page carries the color of the brand, which would be too dim on a dark background
-                        color = if (!showArchivedHeader && selectedNavigationItem == HomeNavigationBarItem.Chats && ElementTheme.isLightTheme) {
-                            ElementTheme.colors.textActionAccent
-                        } else {
-                            ElementTheme.colors.textPrimary
-                        }
-                    )
-                }
+                )
                 AdaptativeTitle(
-                    title = displayTitle,
+                    title = when {
+                        showArchivedHeader -> stringResource(CommonStrings.common_archived)
+                        // A nested space has no tab with its name
+                        selectedNavigationItem == HomeNavigationBarItem.Chats && nestedSpace != null -> nestedSpace.spaceRoom.displayName
+                        else -> stringResource(selectedNavigationItem.labelRes)
+                    },
                     style = style,
                     twoLinesStyle = ElementTheme.typography.fontHeadingSmMedium,
                 )
@@ -197,11 +188,12 @@ fun HomeTopBar(
             windowInsets = WindowInsets(left = 4.dp),
         )
         if (selectedNavigationItem == HomeNavigationBarItem.Chats && !showArchivedHeader && !areSearchResultsDisplayed) {
+            val hasTabs = spaceFiltersState.tabs.isNotEmpty()
             Row(
                 modifier = Modifier
                     .padding(contentPadding)
                     .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp)
+                    .padding(bottom = if (hasTabs) 4.dp else 12.dp)
                     .fillMaxWidth()
                     .clip(CircleShape)
                     .background(ElementTheme.colors.searchBarBackground)
@@ -218,13 +210,19 @@ fun HomeTopBar(
                     style = ElementTheme.typography.fontBodyLgRegular,
                 )
             }
+            if (hasTabs) {
+                SpaceTabsView(
+                    state = spaceFiltersState,
+                    modifier = Modifier.padding(contentPadding),
+                )
+            }
         }
         if (displayFilters && !showArchivedHeader && filtersState.filterSelectionStates.isNotEmpty()) {
             TopAppBarScrollBehaviorLayout(scrollBehavior = scrollBehavior) {
                 RoomListFiltersView(
                     state = filtersState,
                     modifier = Modifier
-                        .padding(bottom = 16.dp)
+                        .padding(top = if (spaceFiltersState.tabs.isNotEmpty()) 12.dp else 0.dp, bottom = 16.dp)
                         .padding(contentPadding)
                 )
             }
@@ -335,16 +333,20 @@ private fun SpaceFilterButton(
 ) {
     if (spaceFiltersState == SpaceFiltersState.Disabled) return
 
+    // The top level spaces have a tab, which shows that they are selected
+    val isSelected = spaceFiltersState is SpaceFiltersState.Selected && spaceFiltersState.selectedFilter.level > 0
+
     fun onClick() {
         when (spaceFiltersState) {
             is SpaceFiltersState.Unselected -> spaceFiltersState.eventSink(SpaceFiltersEvent.Unselected.ShowFilters)
-            is SpaceFiltersState.Selected -> spaceFiltersState.eventSink(SpaceFiltersEvent.Selected.ClearSelection)
+            is SpaceFiltersState.Selected -> spaceFiltersState.eventSink(
+                if (isSelected) SpaceFiltersEvent.Selected.ClearSelection else SpaceFiltersEvent.Unselected.ShowFilters
+            )
             SpaceFiltersState.Disabled,
             is SpaceFiltersState.Selecting -> Unit
         }
     }
 
-    val isSelected = spaceFiltersState is SpaceFiltersState.Selected
     IconButton(
         onClick = ::onClick,
         colors = if (isSelected) {
@@ -500,7 +502,7 @@ internal fun HomeTopBarSpaceFiltersSelectedPreview() = ElementPreview {
         canReportBug = true,
         displayFilters = true,
         filtersState = aRoomListFiltersState(),
-        spaceFiltersState = aSelectedSpaceFiltersState(),
+        spaceFiltersState = aSelectedSpaceFiltersState(tabs = aSpaceTabList(selectedIndex = 1)),
         onMenuActionClick = {},
     )
 }

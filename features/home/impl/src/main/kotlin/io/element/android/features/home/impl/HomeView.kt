@@ -60,6 +60,7 @@ import io.element.android.features.home.impl.search.RoomListSearchView
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersEvent
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersState
 import io.element.android.features.home.impl.spacefilters.SpaceFiltersView
+import io.element.android.features.home.impl.spacefilters.swipeSpaceTabs
 import io.element.android.features.home.impl.spaces.HomeSpacesView
 import io.element.android.libraries.androidutils.throttler.FirstThrottler
 import io.element.android.libraries.core.bridge.BridgeNameSuffix
@@ -336,6 +337,14 @@ private fun HomeScaffold(
                             contentPadding = lazyColumnContentPadding + contentPadding,
                             isViewingArchived = roomListState.isViewingArchived,
                             modifier = Modifier
+                                .swipeSpaceTabs(
+                                    state = roomListState.spaceFiltersState,
+                                    isEnabled = state.isChatListVisible,
+                                    onTabChange = {
+                                        roomsLazyListState.requestScrollToItem(0)
+                                        scrollBehavior.state.heightOffset = 0f
+                                    },
+                                )
                                 .padding(outerPadding)
                                 .consumeWindowInsets(outerPadding)
                         )
