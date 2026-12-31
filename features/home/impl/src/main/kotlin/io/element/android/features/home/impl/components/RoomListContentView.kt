@@ -8,8 +8,12 @@
 
 package io.element.android.features.home.impl.components
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -337,14 +342,20 @@ private fun RoomListBannerContainer(
     modifier: Modifier = Modifier,
     content: @Composable (RoomListBanner) -> Unit,
 ) {
+    // What a banner needs to know comes a moment after the rooms. Opening it then would push the list down as the app starts.
+    val shownAt = remember { SystemClock.uptimeMillis() }
     AnimatedContent(
         targetState = banner,
         // Fill the width so that only the height is animated
         modifier = modifier.fillMaxWidth(),
         transitionSpec = {
-            fadeIn(tween(durationMillis = HALF_DURATION_MILLIS, delayMillis = HALF_DURATION_MILLIS)) togetherWith
-                fadeOut(tween(durationMillis = HALF_DURATION_MILLIS)) using
-                SizeTransform { _, _ -> tween(durationMillis = 2 * HALF_DURATION_MILLIS) }
+            if (SystemClock.uptimeMillis() - shownAt < STARTUP_MILLIS) {
+                EnterTransition.None togetherWith ExitTransition.None using SizeTransform { _, _ -> snap() }
+            } else {
+                fadeIn(tween(durationMillis = HALF_DURATION_MILLIS, delayMillis = HALF_DURATION_MILLIS)) togetherWith
+                    fadeOut(tween(durationMillis = HALF_DURATION_MILLIS)) using
+                    SizeTransform { _, _ -> tween(durationMillis = 2 * HALF_DURATION_MILLIS) }
+            }
         },
         contentAlignment = Alignment.Center,
         label = "RoomListBannerContainer",
@@ -356,6 +367,7 @@ private fun RoomListBannerContainer(
 }
 
 private const val HALF_DURATION_MILLIS = 150
+private const val STARTUP_MILLIS = 1000
 
 @Composable
 private fun RoomListBannerView(

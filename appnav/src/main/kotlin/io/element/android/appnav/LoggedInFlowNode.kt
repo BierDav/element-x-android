@@ -694,7 +694,7 @@ class LoggedInFlowNode(
                         Box(modifier = contentModifier) {
                             val ftueState by ftueService.state.collectAsState()
                             ProvideRoomSpaceAvatars(matrixClient.spaceService) {
-                                BackstackView()
+                                BackstackView(isPlaceholder = { it == NavTarget.Placeholder })
                             }
                             if (ftueState is FtueState.Complete) {
                                 PermanentChild(permanentNavModel = permanentNavModel, navTarget = NavTarget.LoggedInPermanent)

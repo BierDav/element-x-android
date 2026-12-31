@@ -1,0 +1,8 @@
+# Compiled when the app is installed. Without it, each update starts with slow code until Android has learned what is used.
+HSPLio/element/android/**;->**(**)**
+HSPLat/quickme/**;->**(**)**
+HSPLcom/bumble/appyx/**;->**(**)**
+HSPLapp/cash/molecule/**;->**(**)**
+HSPLcoil3/**;->**(**)**
+HSPLkotlinx/collections/immutable/**;->**(**)**
+HSPLorg/matrix/rustcomponents/sdk/**;->**(**)**

@@ -18,7 +18,7 @@ paths = ["AGENTS.md"]
 [[patch]]
 id = "quickme-nightly"
 summary = "Install the independently signed F-Droid nightly alongside Element X"
-paths = ["README.md", "app/build.gradle.kts", "app/src/main/res/xml/locales_config.xml", "plugins/src/main/kotlin/config/BuildTimeConfig.kt"]
+paths = ["README.md", "app/build.gradle.kts", "appicon/element/build.gradle.kts", "app/src/main/res/xml/locales_config.xml", "plugins/src/main/kotlin/config/BuildTimeConfig.kt"]
 
 [[patch]]
 id = "overdub"
@@ -141,6 +141,7 @@ paths = [
     "appnav/**/RootFlowNode.kt",
     "appnav/**/RoomFlowNode.kt",
     "appnav/**/JoinedRoomFlowNode.kt",
+    "features/ftue/impl/**/FtueFlowNode.kt",
     "features/startchat/impl/**/StartChatFlowNode.kt",
     "features/messages/api/**/MessagesEntryPoint.kt",
     "features/messages/impl/**/MessagesNode.kt",
@@ -357,3 +358,14 @@ paths = [
     "features/preferences/impl/**/notifications/NotificationSettingsPresenter*.kt",
 ]
 tests = ["NotificationChannelsTest", "DefaultNotificationSoundCopierTest", "DefaultNotificationCreatorTest", "NotificationSettingsPresenterTest"]
+
+[[patch]]
+id = "quickme-performance"
+summary = "Open the first chats of the list from memory, compile hot code ahead of time and log less"
+paths = [
+    "app/src/main/baseline-prof.txt",
+    "features/home/impl/**/RoomPreloader*.kt",
+    "libraries/matrix/impl/**/tracing/RustTracingService.kt",
+    "libraries/preferences/impl/**/DefaultAppPreferencesStore.kt",
+]
+tests = ["RoomPreloaderTest"]

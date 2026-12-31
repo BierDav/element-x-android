@@ -1,11 +1,11 @@
-# Element X QuickMe nightly
+# Element X nightly
 
 ## Install on either Android phone
 
 1. Open <https://overdub.quickme.at/element-x-android/main.apk> on the phone, or take the same
    [universal APK](https://github.com/BierDav/element-x-android/releases/latest/download/Element-X.apk) from GitHub.
    No GitHub account or developer key is needed.
-2. Allow the browser to install apps when Android asks. Install **Element X QuickMe nightly**.
+2. Allow the browser to install apps when Android asks. Install **Element X**.
 3. Sign in and verify the new Matrix device. The separate package
    `at.quickme.element.nightly` has its own data. Keep the official client until you
    have verified the new session and can read encrypted history.

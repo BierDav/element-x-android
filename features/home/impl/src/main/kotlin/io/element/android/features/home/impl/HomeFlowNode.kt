@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
+import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.bumble.appyx.core.lifecycle.subscribe
 import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
@@ -35,6 +37,8 @@ import io.element.android.annotations.ContributesNode
 import io.element.android.features.home.api.HomeEntryPoint
 import io.element.android.features.home.impl.components.RoomListMenuAction
 import io.element.android.features.home.impl.model.RoomListRoomSummary
+import io.element.android.features.home.impl.model.RoomSummaryDisplayType
+import io.element.android.features.home.impl.roomlist.RoomListContentState
 import io.element.android.features.home.impl.roomlist.RoomListEvent
 import io.element.android.features.invite.api.InviteData
 import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteView
@@ -59,9 +63,15 @@ import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.services.analytics.api.AnalyticsService
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -87,6 +97,7 @@ class HomeFlowNode(
     private val changeRoomMemberRolesEntryPoint: ChangeRoomMemberRolesEntryPoint,
     private val leaveRoomRenderer: LeaveRoomRenderer,
     @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
+    private val roomPreloader: RoomPreloader,
 ) : BaseFlowNode<HomeFlowNode.NavTarget>(
     backstack = BackStack(
         initialElement = NavTarget.Root,
@@ -103,8 +114,11 @@ class HomeFlowNode(
         lifecycle.subscribe(
             onResume = {
                 analyticsService.screen(MobileScreen(screenName = MobileScreen.ScreenName.Home))
-            }
+            },
+            // An open chat should not share the phone with hidden ones, and Settings can clear the cache below them.
+            onPause = { roomPreloader.preload(emptyList()) },
         )
+        preloadFirstRooms()
         whenChildAttached {
             commonLifecycle: Lifecycle,
             changeRoomMemberRolesNode: ChangeRoomMemberRolesEntryPoint.NodeProxy,
@@ -119,6 +133,23 @@ class HomeFlowNode(
                 }
             }
         }
+    }
+
+    /** Once the list is still, so that neither the start of the app nor a sync has to wait for it. */
+    @OptIn(FlowPreview::class)
+    private fun preloadFirstRooms() {
+        stateFlow
+            .map { state ->
+                (state.roomListState.contentState as? RoomListContentState.Rooms)?.summaries.orEmpty()
+                    .filter { it.displayType == RoomSummaryDisplayType.ROOM && !it.isSpace }
+                    .take(RoomPreloader.MAX_ROOMS)
+                    .map { it.roomId }
+            }
+            .distinctUntilChanged()
+            .debounce(500.milliseconds)
+            .flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
+            .onEach(roomPreloader::preload)
+            .launchIn(lifecycleScope)
     }
 
     sealed interface NavTarget : Parcelable {
@@ -197,7 +228,7 @@ class HomeFlowNode(
 
                 val job = sessionCoroutineScope.launch {
                     runCatchingExceptions {
-                        matrixClient.getJoinedRoom(roomId)
+                        roomPreloader.take(roomId)
                     }.fold(
                         onSuccess = { joinedRoom ->
                             if (isActive) {

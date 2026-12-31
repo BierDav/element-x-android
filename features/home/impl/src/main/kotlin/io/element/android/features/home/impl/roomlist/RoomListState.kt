@@ -38,7 +38,8 @@ data class RoomListState(
     val archivedRoomsCount: Int = 0,
     val eventSink: (RoomListEvent) -> Unit,
 ) {
-    val displayFilters = contentState is RoomListContentState.Rooms && !isViewingArchived
+    // Also while the rooms are loading, or the list would move down when they are there.
+    val displayFilters = contentState !is RoomListContentState.Empty && !isViewingArchived
 
     sealed interface ContextMenu {
         data object Hidden : ContextMenu

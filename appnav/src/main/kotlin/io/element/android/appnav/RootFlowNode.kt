@@ -363,7 +363,7 @@ class RootFlowNode(
             modifier = modifier,
             onOpenBugReport = this::onOpenBugReport,
         ) {
-            BackstackView()
+            BackstackView(isPlaceholder = { it == NavTarget.SplashScreen })
             announcementService.Render(Modifier)
             // Displayed on top of everything else, renders nothing when no session is signed out.
             // Wait for the nav state to be observed: on process recreation, the root is restored asynchronously and the first

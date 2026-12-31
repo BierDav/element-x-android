@@ -92,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "nightly-$CODE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Element X QuickMe nightly $CODE" --notes "Universal Android APK · $GITHUB_SHA" \
+            --title "Element X nightly $CODE" --notes "Universal Android APK · $GITHUB_SHA" \
             Element-X.apk overdub.zip SHA256SUMS
 
   track:

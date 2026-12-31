@@ -23,9 +23,10 @@ import org.matrix.rustcomponents.sdk.reloadTracingFileWriter
 import timber.log.Timber
 
 @ContributesBinding(AppScope::class)
-class RustTracingService(private val buildMeta: BuildMeta) : TracingService {
+class RustTracingService : TracingService {
     override fun createTimberTree(target: String): Timber.Tree {
-        return RustTracingTree(target = target, retrieveFromStackTrace = buildMeta.isDebuggable)
+        // A stack trace for each line is too slow for a debug build that people use every day.
+        return RustTracingTree(target = target, retrieveFromStackTrace = false)
     }
 
     override fun updateWriteToFilesConfiguration(config: WriteToFilesConfiguration) {
