@@ -21,7 +21,7 @@ def watch_command():
         args += ["--watch-non-recursive", str(module)]
         if (ROOT / module / "src").is_dir():
             args += ["--watch", str(module / "src")]
-    for pattern in ("**/src/main/**", "**/src/debug/**", "**/src/overdubApk/**", "**/src/fdroid/**",
+    for pattern in ("**/src/main/**", "**/src/debug/**", "**/src/overdubApk/**", "**/src/overdubUi/**", "**/src/fdroid/**",
                     "**/*.gradle.kts", "gradle/**", "gradle.properties", "fork/live-sources.txt"):
         args += ["--filter", pattern]
     for path in (ROOT / "fork/live-sources.txt").read_text().splitlines():

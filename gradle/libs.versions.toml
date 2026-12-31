@@ -9,7 +9,7 @@ kotlin = "2.5.0"
 kotlinpoet = "2.4.0"
 ksp = "2.3.16"
 firebaseAppDistribution = "5.3.1"
-overdub = "0.1.0-beta.8"
+overdub = "0.1.0-beta.9"
 
 # AndroidX
 core = "1.19.1"
@@ -69,6 +69,7 @@ element_call = "0.2.0"
 
 [libraries]
 # Project
+overdub-dev-ui = { module = "at.quickme.overdub:overdub-dev-ui", version.ref = "overdub" }
 overdub-runtime = { module = "at.quickme.overdub:overdub-runtime", version.ref = "overdub" }
 android_gradle_plugin = { module = "com.android.tools.build:gradle", version.ref = "android_gradle_plugin" }
 compose_compiler_plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
@@ -107,7 +108,6 @@ androidx_workmanager_runtime = { module = "androidx.work:work-runtime-ktx", vers
 
 androidx_recyclerview = "androidx.recyclerview:recyclerview:1.4.0"
 androidx_browser = "androidx.browser:browser:1.10.0"
-shizuku-api = { module = "dev.rikka.shizuku:api", version = "13.1.5" }
 androidx_navigation3_ui = { module = "androidx.navigation3:navigation3-ui", version = "1.2.2" }
 androidx_lifecycle_runtime = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx_lifecycle_process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }

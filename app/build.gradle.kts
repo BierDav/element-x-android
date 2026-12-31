@@ -52,7 +52,7 @@ val apkServer = providers.gradleProperty("overdubApkServer")
 val apkPublicKey = providers.gradleProperty("overdubApkPublicKey")
 if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
     pluginManager.apply(libs.plugins.overdubApk.get().pluginId)
-    dependencies.add("debugImplementation", libs.shizuku.api)
+    dependencies.add("debugImplementation", libs.overdub.dev.ui)
     android.buildTypes.named("debug") {
         val localDev = providers.gradleProperty("overdubLocalDev").orNull == "true"
         buildConfigField("boolean", "OVERDUB_LOCAL_DEV", localDev.toString())
@@ -72,11 +72,11 @@ if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
         }
     }
     android.sourceSets.named("debug") {
-        kotlin.directories.add("src/overdubApk/kotlin")
-        res.directories.add("src/overdubApk/res")
+        kotlin.directories.addAll(listOf("src/overdubApk/kotlin", "src/overdubUi/kotlin"))
+        res.directories.add("src/overdubUi/res")
     }
     android.sourceSets.named("testDebug") {
-        kotlin.directories.add("src/overdubApk/test")
+        kotlin.directories.addAll(listOf("src/overdubApk/test", "src/overdubUi/test"))
     }
     android.testOptions.unitTests.isIncludeAndroidResources = true
     dependencies.add("testDebugImplementation", libs.androidx.compose.ui.test.junit)
@@ -102,6 +102,15 @@ if (quickmeDebug || apkServer.isPresent || apkPublicKey.isPresent) {
         val sdk = libs.matrix.sdk.get().version.orEmpty().substringBefore('-').split('.').map(String::toLong)
         check(sdk.size == 3) { "The version of the Matrix SDK is not a date any more: $sdk" }
         dataVersions.put("matrix-sdk", sdk[0] * 10_000 + sdk[1] * 100 + sdk[2])
+    }
+    // The build type is registered further down.
+    android.sourceSets.configureEach {
+        if (name == "nightly") {
+            kotlin.directories.add("src/overdubUi/kotlin")
+            res.directories.add("src/overdubUi/res")
+        } else if (name == "testNightly") {
+            kotlin.directories.add("src/overdubUi/test")
+        }
     }
     androidComponents.beforeVariants(androidComponents.selector().withBuildType("nightly")) {
         it.minSdk = maxOf(it.minSdk ?: 0, 26)
@@ -366,6 +375,7 @@ setupDependencyInjection(generateNodeFactories = false)
 dependencies {
     implementation("at.quickme:element-fork:1")
     implementation(libs.overdub.runtime)
+    "nightlyImplementation"(libs.overdub.dev.ui)
     implementation("io.github.bierdav.schmaeh:runtime:0.1.1-nightly.20261223")
     implementation("io.ktor:ktor-client-okhttp:3.6.2")
     allLibrariesImpl()

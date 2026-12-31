@@ -10,7 +10,6 @@ package io.element.android.features.preferences.impl.root
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -45,8 +44,7 @@ internal fun AppUpdatesPreference(
     }
     ListItem(
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        // The APK preview uses this resource ID for its differently named Overdub page.
-        content = { Text(LocalContext.current.getString(R.string.screen_settings_overdub_title)) },
+        content = { Text(stringResource(R.string.screen_settings_overdub_title)) },
         supportingContent = { Text(stringResource(message)) },
         leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Download())),
         trailingContent = when (status) {
